@@ -1,9 +1,9 @@
 {
   "name": "christmas-todo-forest",
-  "productName": "크리스마스 할 일 숲",
+  "productName": "todo snow",
   "version": "0.1.3",
   "private": true,
-  "description": "할 일을 끝내 눈덩이를 모으고 트리를 꾸미는 데스크톱 할 일 앱",
+  "description": "todo를 끝내 눈덩이를 모으고 트리를 꾸미는 데스크톱 todo 앱",
   "author": "maiteun",
   "main": "main.js",
   "scripts": {
@@ -14,7 +14,7 @@
   },
   "build": {
     "appId": "com.christmas.todoforest",
-    "productName": "크리스마스 할 일 숲",
+    "productName": "todo snow",
     "files": [
       "index.html",
       "wallpaper.html",
@@ -42,7 +42,7 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "shortcutName": "크리스마스 할 일 숲",
+      "shortcutName": "todo snow",
       "artifactName": "todo-snow-setup-${version}.${ext}"
     },
     "mac": {

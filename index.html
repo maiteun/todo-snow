@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>크리스마스 할 일 숲</title>
+<title>todo snow</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -40,6 +40,14 @@ button.glass:active{transform:scale(.96)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
 .chip{padding:6px 13px;border-radius:999px;font-size:12.5px;display:flex;gap:8px;align-items:center}
 .chip b{font-weight:400;font-family:'Jua'}
+.dday .dd{font:400 15px 'Jua';color:var(--gold)}
+.dday small,.carol small{color:var(--muted);font-size:11px}
+.carol{cursor:pointer;max-width:272px;border-radius:18px;padding:7px 12px}
+.carol .ct{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.carol .ct b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.carol .ct small{font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.carol i{font-style:normal;color:var(--muted);padding:0 2px;font-size:15px;line-height:1}
+.carol i:hover{color:var(--text)}
 .meter{width:64px;height:6px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
 .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe9a8,#ffc548);border-radius:9px;transition:width .6s}
 .res span{display:flex;align-items:center;gap:4px}
@@ -283,7 +291,7 @@ body.throwing .bottom .primary,body.throwing .emotes,body.placing .bottom .prima
 .card .btn.cta{background:var(--accent);color:#fff;box-shadow:none}
 .card .btn.cta:hover{filter:brightness(1.08)}
 
-/* 할 일 바구니 */
+/* todo 바구니 */
 .drawer{position:fixed;z-index:9;top:16px;right:16px;bottom:16px;width:min(360px,calc(100% - 32px));border-radius:24px;background:var(--glass-strong);
   display:flex;flex-direction:column;transform:translateX(calc(100% + 24px));transition:transform .3s}
 .drawer.open{transform:none}
@@ -361,30 +369,32 @@ body.wall .tag:not(.me){display:none}
     <div class="avatar">⛄</div>
     <div>
       <div class="pname">포근한 눈뭉치의 숲</div>
-      <div class="pstatus"><i class="dot"></i><span id="remainTxt">남은 할 일 0개</span></div>
+      <div class="pstatus"><i class="dot"></i><span id="remainTxt">남은 todo 0개</span></div>
     </div>
   </div>
-  <div class="chip glass" title="할 일을 끝낸 개수로 레벨이 올라요. 레벨이 오르면 상점에 새 색과 장식이 열려요">🌟 <b id="lvName">Lv.1</b> <span class="meter"><i id="lvMeter"></i></span> <span id="lvTxt">0/3</span></div>
-  <div class="chip glass res" title="할 일 1개 = 눈송이 1개 · 눈송이 3개 = 눈덩이 1개 · 트리를 맞히면 별가루 +1">
+  <div class="chip glass" title="todo를 끝낸 개수로 레벨이 올라요. 레벨이 오르면 상점에 새 색과 장식이 열려요">🌟 <b id="lvName">Lv.1</b> <span class="meter"><i id="lvMeter"></i></span> <span id="lvTxt">0/3</span></div>
+  <div class="chip glass res" title="todo 1개 = 눈송이 1개 · 눈송이 3개 = 눈덩이 1개 · 트리를 맞히면 별가루 +1">
     <span id="rFlake">❄️ 0/3</span><span id="rBall">⚪ 0</span><span id="rDust">✨ 0</span>
   </div>
+  <div class="chip glass dday" title="크리스마스(12월 25일)까지 남은 날">🎄 <span class="dd" id="ddNum">D-?</span> <small id="ddSub"></small></div>
+  <div class="chip glass carol" id="carol" title="오늘의 캐롤 · 누르면 유튜브에서 들어요"><span id="carolEmo">🎵</span><span class="ct"><b id="carolT"></b><small id="carolA"></small></span><i id="carolNext" title="다른 곡 추천">↻</i></div>
   <div class="chip glass" title="눈덩이로 트리를 맞혀 칠한 비율">🎨 눈 덮임 <b id="covTxt">0%</b></div>
 </div>
 
 <div class="hud top-right">
-  <button class="iconbtn glass" id="pinBtn" data-tip="플로팅 할 일 창 · 화면 오른쪽에 띄우기" style="display:none">📌</button>
+  <button class="iconbtn glass" id="pinBtn" data-tip="플로팅 todo 창 · 화면 오른쪽에 띄우기" style="display:none">📌</button>
   <button class="iconbtn glass" id="forestBtn" data-tip="친구 숲 · 동료와 함께">🌲</button>
   <button class="iconbtn glass" id="helpBtn" data-tip="사용법 다시 보기">❓</button>
   <button class="iconbtn glass" id="soundBtn" data-tip="소리 켜기/끄기">🔔</button>
   <button class="iconbtn glass" id="dataBtn" data-tip="내 데이터 백업 · 다른 PC로 옮기기">💾</button>
-  <button class="iconbtn glass" id="listBtn" data-tip="할 일 바구니 (L)">🧺</button>
+  <button class="iconbtn glass" id="listBtn" data-tip="todo 바구니 (L)">🧺</button>
   <button class="iconbtn glass" id="fsBtn" data-tip="전체화면">⛶</button>
 </div>
 
 <div id="hint" class="glass"><span id="hintTxt"></span><button class="pill" id="hintBtn"></button></div>
 
 <div class="hud bottom">
-  <button class="primary glass" id="addBtn"><span class="s">＋</span> 할 일 추가</button>
+  <button class="primary glass" id="addBtn"><span class="s">＋</span> todo 추가</button>
   <div class="navrow">
     <button class="glass" id="treeBtn">🎄 트리 보기</button>
     <button class="glass" id="throwBtn">⚪ 눈덩이 던지기 <span class="cnt" id="throwCnt">0</span></button>
@@ -395,7 +405,7 @@ body.wall .tag:not(.me){display:none}
     <button data-emote="heart"><span>💗</span>하트</button>
     <button data-emote="dance"><span>💃</span>춤추기</button>
     <button data-emote="say"><span>💬</span>한마디</button>
-    <button data-emote="list"><span>📋</span>할 일</button>
+    <button data-emote="list"><span>📋</span>todo</button>
   </div>
 </div>
 
@@ -404,11 +414,11 @@ body.wall .tag:not(.me){display:none}
 
 <div class="modal" id="addModal">
   <div class="sheet glass">
-    <h3>할 일 바구니에 담기</h3>
-    <p class="sub">할 일을 하나 끝낼 때마다 눈송이 ❄️ 1개. 눈송이 3개가 모이면 눈덩이 ⚪가 돼요.</p>
+    <h3>todo 바구니에 담기</h3>
+    <p class="sub">todo를 하나 끝낼 때마다 눈송이 ❄️ 1개. 눈송이 3개가 모이면 눈덩이 ⚪가 돼요.</p>
     <input class="text" id="todoInput" maxlength="300" placeholder="예) 신년 이벤트 기획하기 · 또는 Slack/Jira 링크 붙여넣기" autocomplete="off">
-    <div class="linkhint">💡 이 창을 열지 않아도 화면에서 바로 <b>Ctrl+V</b> 하거나, 링크를 끌어다 놓으면 할 일이 담겨요</div>
-    <div class="field"><label>하위 할 일 (선택 · 한 줄에 하나씩)</label>
+    <div class="linkhint">💡 이 창을 열지 않아도 화면에서 바로 <b>Ctrl+V</b> 하거나, 링크를 끌어다 놓으면 todo가 담겨요</div>
+    <div class="field"><label>하위 todo (선택 · 한 줄에 하나씩)</label>
       <textarea class="text subta" id="subInput" placeholder="디자인팀께 시안 요청&#10;개발팀 일정 확인&#10;초안 공유하기"></textarea></div>
     <div class="actions">
       <button class="btn" id="toImport" style="margin-right:auto">📋 Jira 붙여넣기</button>
@@ -422,7 +432,7 @@ body.wall .tag:not(.me){display:none}
   <div class="sheet glass" style="width:min(520px,calc(100% - 32px))">
     <h3>Jira에서 복사해서 붙여넣기</h3>
     <p class="sub">Jira 이슈 목록, 보드, 이슈 링크를 드래그해서 복사(Ctrl+C)한 뒤 아래에 붙여넣으세요.<br>
-      들여쓰기(또는 - 로 시작)한 줄이나 하위 작업은 하위 할 일로 들어가요. 이미 담긴 이슈 키는 건너뛰어요.</p>
+      들여쓰기(또는 - 로 시작)한 줄이나 하위 작업은 하위 todo로 들어가요. 이미 담긴 이슈 키는 건너뛰어요.</p>
     <textarea class="text subta" id="importInput" style="min-height:150px;font-size:12.5px"
       placeholder="FLT-123  신년 이벤트 기획하기&#10;  - 디자인팀께 시안 요청&#10;  - 개발팀 일정 확인&#10;https://회사.atlassian.net/browse/FLT-130  회고 정리"></textarea>
     <div class="ipreview" id="importPreview"></div>
@@ -511,7 +521,7 @@ body.wall .tag:not(.me){display:none}
 <div class="modal" id="dataModal">
   <div class="sheet glass" style="width:min(460px,calc(100% - 32px))">
     <h3>💾 내 데이터 옮기기</h3>
-    <p class="sub">할 일, 칠한 트리, 레벨, 눈덩이, 별가루, 산 물건을 파일 하나로 저장해요.<br>다른 PC에서 <b>가져오기</b> 하면 그대로 이어서 할 수 있어요.</p>
+    <p class="sub">todo, 칠한 트리, 레벨, 눈덩이, 별가루, 산 물건을 파일 하나로 저장해요.<br>다른 PC에서 <b>가져오기</b> 하면 그대로 이어서 할 수 있어요.</p>
     <div class="jstatus" id="dataSummary"></div>
     <p class="sub" style="margin:12px 0 0">Jira 로그인 상태는 옮겨지지 않아요. 새 PC에서 한 번 다시 로그인해 주세요.<br><span id="dataWhere"></span></p>
     <div class="actions" style="flex-wrap:wrap">
@@ -552,9 +562,9 @@ body.wall .tag:not(.me){display:none}
     </div>
     <p class="to"><span id="cJira"></span></p>
     <input class="ctext" id="cText" maxlength="60">
-    <div class="subhead"><span>하위 할 일</span><span class="garland"><i id="cGarland"></i></span><span id="cSubCount">0/0</span></div>
+    <div class="subhead"><span>하위 todo</span><span class="garland"><i id="cGarland"></i></span><span id="cSubCount">0/0</span></div>
     <ul class="subs" id="cSubs"></ul>
-    <label class="subadd"><span>＋</span><input id="cSubAdd" maxlength="60" placeholder="하위 할 일 추가 (Enter)"></label>
+    <label class="subadd"><span>＋</span><input id="cSubAdd" maxlength="60" placeholder="하위 todo 추가 (Enter)"></label>
     <div class="subhead"><span>메모</span></div>
     <textarea class="cnote" id="cNote" placeholder="Slack 스레드 내용을 여기에 붙여넣어 두세요"></textarea>
     <div class="cmeta" id="cMeta"></div>
@@ -566,23 +576,23 @@ body.wall .tag:not(.me){display:none}
 </div>
 
 <aside class="drawer glass" id="drawer">
-  <header>할 일 바구니 <button class="x" id="dClose" title="닫기">✕</button></header>
+  <header>todo 바구니 <button class="x" id="dClose" title="닫기">✕</button></header>
   <div class="dsub">끝낼 때마다 ❄️ +1 · 링크는 Ctrl+V 나 끌어다 놓기로 바로 담겨요</div>
   <div class="listbody" id="listBody"></div>
   <footer>
     <button class="btn" id="clearDone">완료 정리</button>
     <button class="btn" id="dImport">📋 Jira</button>
-    <button class="btn cta" id="dAdd">＋ 할 일</button>
+    <button class="btn cta" id="dAdd">＋ todo</button>
   </footer>
 </aside>
 
 <div id="wallMini" class="glass">
   <span id="wallTxt">🌟 Lv.1 · 🎨 0%</span>
-  <button id="wallAdd" title="할 일 추가">＋</button>
+  <button id="wallAdd" title="todo 추가">＋</button>
   <button id="wallUi" title="메뉴 보기/숨기기">☰</button>
 </div>
 
-<div id="dropzone"><div><span class="big">🎯</span><b>여기로 링크를 던져요</b><small>Slack 스레드 · Jira 이슈 · 문서 링크가 바로 할 일이 돼요</small></div></div>
+<div id="dropzone"><div><span class="big">🎯</span><b>여기로 링크를 던져요</b><small>Slack 스레드 · Jira 이슈 · 문서 링크가 바로 todo가 돼요</small></div></div>
 
 <div id="loading"><div><span>⛄</span>숲에 눈을 뿌리는 중…</div></div>
 
@@ -608,10 +618,10 @@ function lsSet(k, v){ try { localStorage.setItem(k, v); } catch {} }
 const WALL = window.WALLPAPER_MODE === true || /wallpaper/.test(location.search + location.hash);
 if (WALL) document.body.classList.add('wall');
 
-// 할 일
+// todo
 let todos = [];
 try { todos = JSON.parse(lsGet(STORE)) || []; } catch { todos = []; }
-if (lsGet(STORE + ':cleared-1') !== '1') { // 예시 할 일 비우기 (한 번만): 직접 붙여넣어서 시작
+if (lsGet(STORE + ':cleared-1') !== '1') { // 예시 todo 비우기 (한 번만): 직접 붙여넣어서 시작
   todos = []; lsSet(STORE, '[]'); lsSet(STORE + ':cleared-1', '1'); lsSet(STORE + ':seeded', '1');
 }
 todos.forEach(t => { if (!Array.isArray(t.subs)) t.subs = []; });
@@ -622,13 +632,13 @@ const subStat = t => ({ n:t.subs.length, d:t.subs.filter(s => s.done).length });
 const GKEY = STORE + ':game2';
 let G = null, isNewPlayer = false;
 try { G = JSON.parse(lsGet(GKEY)); } catch {}
-if (!G || lsGet(STORE + ':reset-game-2') !== '1') { // 예시 할 일로 쌓인 테스트 보상은 한 번 초기화 (공짜 눈덩이 없음)
+if (!G || lsGet(STORE + ':reset-game-2') !== '1') { // 예시 todo로 쌓인 테스트 보상은 한 번 초기화 (공짜 눈덩이 없음)
   isNewPlayer = !G; G = { flakes:0, balls:0, dust:0, done:0, paints:['white'], paint:'white', decor:[], inv:{}, placed:[], splats:[], ballSrc:[], flakeSrc:[] };
   todos.forEach(t => { delete t.rw; }); lsSet(STORE + ':reset-game-2', '1'); lsSet(GKEY, JSON.stringify(G));
 }
-// 눈덩이마다 "어떤 할 일로 만들었는지" 기록 (flakeSrc: 모으는 중인 눈송이, ballSrc: 만들어진 눈덩이 순서대로)
-if (!Array.isArray(G.ballSrc)) G.ballSrc = Array.from({ length:G.balls }, () => [isNewPlayer ? '🎁 환영 선물' : '이전에 끝낸 할 일']);
-if (!Array.isArray(G.flakeSrc)) G.flakeSrc = Array.from({ length:G.flakes }, () => '이전에 끝낸 할 일');
+// 눈덩이마다 "어떤 todo로 만들었는지" 기록 (flakeSrc: 모으는 중인 눈송이, ballSrc: 만들어진 눈덩이 순서대로)
+if (!Array.isArray(G.ballSrc)) G.ballSrc = Array.from({ length:G.balls }, () => [isNewPlayer ? '🎁 환영 선물' : '이전에 끝낸 todo']);
+if (!Array.isArray(G.flakeSrc)) G.flakeSrc = Array.from({ length:G.flakes }, () => '이전에 끝낸 todo');
 const syncCounts = () => { G.balls = G.ballSrc.length; G.flakes = G.flakeSrc.length; };
 syncCounts();
 const saveGame = () => lsSet(GKEY, JSON.stringify(G));
@@ -657,7 +667,7 @@ const DECOR = [
   { id:'lights',  name:'꼬마전구',    lv:2, price:4,  emoji:'💡', desc:'트리 전체에 반짝이' },
   { id:'gifts',   name:'선물 상자',   lv:2, price:3,  emoji:'🎁', desc:'트리 아래 선물 더미' },
   { id:'garland', name:'금빛 가랜드', lv:3, price:5,  emoji:'〰️', desc:'층마다 금색 줄' },
-  { id:'star',    name:'꼭대기 별',   lv:4, price:8,  emoji:'⭐', desc:'오늘 할 일만큼 밝아져요' },
+  { id:'star',    name:'꼭대기 별',   lv:4, price:8,  emoji:'⭐', desc:'오늘 todo만큼 밝아져요' },
   { id:'aura',    name:'반짝이 오라', lv:5, price:12, emoji:'✨', desc:'트리를 도는 금빛 가루' },
 ];
 const paintById = id => PAINTS.find(p => p.id === id) || PAINTS[0];
@@ -1125,7 +1135,7 @@ player.position.copy(PLAYER_HOME); player.rotation.y = .1; scene.add(player);
 const meLabel = addLabel(player, '<b>나</b>포근한 눈뭉치', 'me', .05); // 내 이름은 발밑에 글자만
 const cabinLabelsInit = (() => { cabinGroups.forEach(g => cabinLabels.push(addLabel(g, '', 'house', 4.3))); })();
 const npcs = []; // 동료(친구 숲 멤버)의 눈사람이 여기에 들어와요
-const CHATTER = ['💗','❄️','🎄','✨','👋','메리 크리스마스!','코코아 마실 사람? ☕','오늘도 화이팅!','트리 예쁘다 🎨','눈 온다~','할 일 끝내고 눈싸움!'];
+const CHATTER = ['💗','❄️','🎄','✨','👋','메리 크리스마스!','코코아 마실 사람? ☕','오늘도 화이팅!','트리 예쁘다 🎨','눈 온다~','todo 끝내고 눈싸움!'];
 function updateNpcs(dt, t){
   for (const n of npcs) {
     if (!n.s.visible) continue;
@@ -1204,7 +1214,7 @@ function updateHint(){
   updateBallTag();
   if (mode === 'throw') {
     const p = paintById(G.paint);
-    $('hintTxt').textContent = G.balls ? `⚪ ${G.balls}개 · 아래로 당겼다 놓아요 (좌우로 방향)` : '⚪ 눈덩이가 없어요 · 할 일을 끝내면 ❄️가 모여요';
+    $('hintTxt').textContent = G.balls ? `⚪ ${G.balls}개 · 아래로 당겼다 놓아요 (좌우로 방향)` : '⚪ 눈덩이가 없어요 · todo를 끝내면 ❄️가 모여요';
     btn.innerHTML = ''; const d = document.createElement('i'); d.className = 'sdot' + (p.hex ? '' : ' rainbow'); d.style.setProperty('--c', p.hex || '#fff');
     btn.append(d, document.createTextNode(p.name + ' · 바꾸기')); btn.onclick = openShop; btn.style.display = '';
     h.classList.add('show');
@@ -1219,7 +1229,7 @@ function updateHint(){
 // ---- 던지기 ----
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 const heldBall = new THREE.Mesh(OG.unit, new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.8 })); heldBall.scale.setScalar(.17); heldBall.castShadow = true; heldBall.visible = false; scene.add(heldBall);
-const ballTag = addLabel(heldBall, '', 'balltag', .5); // 손에 든 눈덩이 위: 어떤 할 일로 만든 눈덩이인지
+const ballTag = addLabel(heldBall, '', 'balltag', .5); // 손에 든 눈덩이 위: 어떤 todo로 만든 눈덩이인지
 const PREV_N = 70;
 const prevGeo = new THREE.BufferGeometry(); prevGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PREV_N*3), 3)); prevGeo.setDrawRange(0, 0);
 const prevPts = new THREE.Points(prevGeo, new THREE.PointsMaterial({ size:.14, map:dotTex, transparent:true, depthWrite:false, opacity:.85, color:0xffffff })); scene.add(prevPts);
@@ -1311,7 +1321,7 @@ function unplace(pid){ const i = G.placed.findIndex(p => p.id === pid); if (i < 
   toast(`${ornById(pl.oid).emoji} 가방에 다시 넣었어요`); }
 
 /* =========================================================
-   할 일 → 보상
+   todo → 보상
    ========================================================= */
 function award(){ // 완료/해제 변화만 반영 (빼거나 정리해도 받은 보상은 유지)
   let gained = 0, lost = 0, made = 0;
@@ -1323,7 +1333,7 @@ function award(){ // 완료/해제 변화만 반영 (빼거나 정리해도 받�
     else if (!t.done && t.rw) { t.rw = 0; lost++;
       const i = G.flakeSrc.lastIndexOf(name);
       if (i >= 0) G.flakeSrc.splice(i, 1);
-      else { const bi = G.ballSrc.findLastIndex(b => b.includes(name)), b = bi >= 0 ? G.ballSrc.splice(bi, 1)[0] : null; // 그 할 일이 들어간 눈덩이를 다시 풀어요
+      else { const bi = G.ballSrc.findLastIndex(b => b.includes(name)), b = bi >= 0 ? G.ballSrc.splice(bi, 1)[0] : null; // 그 todo가 들어간 눈덩이를 다시 풀어요
         if (b) { b.splice(b.indexOf(name), 1); G.flakeSrc.push(...b); while (G.flakeSrc.length >= 3) G.ballSrc.push(G.flakeSrc.splice(0, 3)); } }
     }
   }
@@ -1355,7 +1365,7 @@ function sync({ quiet = false } = {}){
 }
 function updateHud(){
   const total = todos.length, done = todos.filter(t => t.done).length, pending = total - done;
-  $('remainTxt').textContent = total === 0 ? '할 일을 담아보세요' : pending ? `남은 할 일 ${pending}개` : '모두 끝냈어요! 🎉';
+  $('remainTxt').textContent = total === 0 ? 'todo를 담아보세요' : pending ? `남은 todo ${pending}개` : '모두 끝냈어요! 🎉';
   const L = levelOf(G.done), next = LV[L];
   $('lvName').textContent = `Lv.${L}`;
   $('lvTxt').textContent = next !== undefined ? `${G.done}/${next}` : 'MAX';
@@ -1363,11 +1373,11 @@ function updateHud(){
   $('rFlake').textContent = `❄️ ${G.flakes}/3`; $('rBall').textContent = `⚪ ${G.balls}`; $('rDust').textContent = `✨ ${G.dust}`;
   $('covTxt').textContent = Math.round(coverPct) + '%'; $('throwCnt').textContent = G.balls;
   $('throwBtn').classList.toggle('empty', !G.balls);
-  if (!G.balls && mode === 'throw' && !flying.length) later(.8, () => { if (!G.balls && mode === 'throw' && !flying.length) { toast('⚪ 눈덩이를 다 던졌어요 · 할 일을 끝내면 또 생겨요'); setMode('view'); } });
+  if (!G.balls && mode === 'throw' && !flying.length) later(.8, () => { if (!G.balls && mode === 'throw' && !flying.length) { toast('⚪ 눈덩이를 다 던졌어요 · todo를 끝내면 또 생겨요'); setMode('view'); } });
   $('wallTxt').textContent = `🌟 Lv.${L} · 🎨 ${Math.round(coverPct)}% · ⚪ ${G.balls}`;
   const all = total > 0 && pending === 0; if (all && !wasAllDone) celebrate(); wasAllDone = all;
 }
-function celebrate(){ later(.4, () => { toast('🎉 바구니의 할 일을 모두 끝냈어요!'); chime([1046.5, 1318.5, 1568, 2093, 2637]);
+function celebrate(){ later(.4, () => { toast('🎉 바구니의 todo를 모두 끝냈어요!'); chime([1046.5, 1318.5, 1568, 2093, 2637]);
   for (let i = 0; i < 5; i++) later(i*.25, () => burst(new THREE.Vector3((Math.random()-.5)*5, 3 + Math.random()*6, (Math.random()-.5)*5), { count:50, speed:4, size:.22, life:1.6 }));
   [player, ...npcs.map(n => n.s)].forEach((s, i) => later(i*.15, () => playAnim(s, 'dance'))); }); }
 
@@ -1377,7 +1387,7 @@ function addTodo(text, subs = []){
 }
 function setDone(id, done){ const t = todos.find(x => x.id === id); if (!t || t.done === done) return; t.done = done; t.doneAt = done ? Date.now() : null; sync(); }
 function setSubDone(t, sid, done){ const s = t.subs.find(x => x.id === sid); if (!s || s.done === done) return; s.done = done; if (done) chime([1760]); sync();
-  const { n, d } = subStat(t); if (done && n && d === n && !t.done) toast(`🎀 '${short(t.text)}' 하위 할 일을 다 끝냈어요!`, { label:'끝내기 ❄️', fn:() => setDone(t.id, true) }); }
+  const { n, d } = subStat(t); if (done && n && d === n && !t.done) toast(`🎀 '${short(t.text)}' 하위 todo를 다 끝냈어요!`, { label:'끝내기 ❄️', fn:() => setDone(t.id, true) }); }
 function removeTodo(id){ const i = todos.findIndex(x => x.id === id); if (i < 0) return;
   const [t] = todos.splice(i, 1); if (detailId === id) closeDetail(); sync({ quiet:true });
   toast(`'${short(t.text)}' 바구니에서 뺐어요`, { label:'되돌리기', fn:() => { todos.splice(Math.min(i, todos.length), 0, t); sync({ quiet:true }); } }); }
@@ -1393,12 +1403,12 @@ function toast(msg, action){
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, action ? 5000 : 3000);
 }
 const shakeEl = el => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); el.focus(); };
-// 할 일 추가
+// todo 추가
 function openAdd(){ $('todoInput').value = ''; $('subInput').value = ''; $('addModal').classList.add('open'); $('todoInput').focus(); }
 function closeAdd(){ $('addModal').classList.remove('open'); }
 function confirmAdd(){ const v = $('todoInput').value.trim(); if (!v) return shakeEl($('todoInput'));
   const subs = $('subInput').value.split('\n').map(s => s.replace(/^\s*[-*•·]\s*/, '').trim()).filter(Boolean).map(s => s.slice(0, 60));
-  if (HAS_URL.test(v)) { // 제목 칸에 링크를 넣었으면 링크 할 일로
+  if (HAS_URL.test(v)) { // 제목 칸에 링크를 넣었으면 링크 todo로
     closeAdd(); const title = v.replace(URL_G, '').trim(); const url = v.match(URL_G)[0];
     throwLinks((title ? title + '\n' : '') + url + (subs.length ? '\n' + subs.map(s => '- ' + s).join('\n') : '')); return; }
   closeAdd(); addTodo(v.slice(0, 60), subs); }
@@ -1439,7 +1449,7 @@ function renderImportPreview(){
   const ph = document.createElement('div'); ph.className = 'ph'; box.appendChild(ph);
   if (!items.length) { ph.textContent = '붙여넣으면 여기서 미리 볼 수 있어요.'; return; }
   const fresh = items.filter(it => !isDup(it)), dup = items.length - fresh.length;
-  ph.textContent = `할 일 ${fresh.length}개 · 하위 할 일 ${fresh.reduce((a, it) => a + it.subs.length, 0)}개를 찾았어요` + (dup ? ` · 이미 담긴 ${dup}개는 건너뛰어요` : '');
+  ph.textContent = `todo ${fresh.length}개 · 하위 todo ${fresh.reduce((a, it) => a + it.subs.length, 0)}개를 찾았어요` + (dup ? ` · 이미 담긴 ${dup}개는 건너뛰어요` : '');
   for (const it of items) { const d = document.createElement('div'); d.className = 'pi' + (isDup(it) ? ' dup' : '');
     if (it.key) d.appendChild(jiraChip(it.key, false)); d.appendChild(document.createTextNode(it.title));
     for (const s of it.subs) { const sm = document.createElement('small'); sm.textContent = '└ ' + s; d.appendChild(sm); } box.appendChild(d); }
@@ -1458,7 +1468,7 @@ $('importConfirm').onclick = () => {
   closeImport(); wasAllDone = false; sync(); chime([1318.5, 1568, 2093]); toast(`📋 Jira에서 ${items.length}개를 바구니에 담았어요`);
 };
 
-// ---- 링크 던지기: Ctrl+V / 끌어다 놓기 → 바로 할 일 ----
+// ---- 링크 던지기: Ctrl+V / 끌어다 놓기 → 바로 todo ----
 const URL_G = /https?:\/\/[^\s<>"'`)\]]+/g, HAS_URL = /https?:\/\/\S/;
 function linkInfo(url){
   let u; try { u = new URL(url); } catch { return null; }
@@ -1477,7 +1487,7 @@ function linkInfo(url){
 // Slack에서 복사한 글의 "이름  오후 3:21", "답글 3개" 같은 줄은 제목 후보에서 빼요
 const META = /(오전|오후)\s*\d{1,2}:\d{2}|\b\d{1,2}:\d{2}\s*(AM|PM)?\b|^\[.*\d{1,2}:\d{2}.*\]$|^(답글|replies|reply|스레드|thread|편집됨|edited|저장됨|saved)\b|^:\w+:$|^\d+$/i;
 const BULLET = /^([-*•·▸◦]|\d+[.)])\s+/;
-function readContent(text){ // 붙여넣은 글 → 제목 / 하위 할 일 / 원문 메모
+function readContent(text){ // 붙여넣은 글 → 제목 / 하위 todo / 원문 메모
   const raw = text.replace(/\r/g, '').replace(URL_G, '').replace(/\n{3,}/g, '\n\n').trim();
   const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
   const bullets = lines.filter(l => BULLET.test(l)).map(l => l.replace(BULLET, '').slice(0, 60));
@@ -1493,8 +1503,8 @@ function parseLinks(text){
   return [...new Set(urls)].map(url => { const line = lines.find(l => l.includes(url)) || ''; const rest = line.replace(URL_G, '').replace(/^[\s\-*•·:|]+|[\s\-*•·:|]+$/g, '').trim();
     return { url, title:rest ? rest.slice(0, 60) : null, subs:[], note:'' }; });
 }
-// ---- 여러 줄 목록 → 한 줄에 할 일 하나씩 (Slack 나에게 보내기 목록 등) ----
-// 목록 표시(•, -, 1.) 바로 아래에 표시 없이 이어지는 긴 글은 그 할 일의 카드 메모로 들어가요
+// ---- 여러 줄 목록 → 한 줄에 todo 하나씩 (Slack 나에게 보내기 목록 등) ----
+// 목록 표시(•, -, 1.) 바로 아래에 표시 없이 이어지는 긴 글은 그 todo의 카드 메모로 들어가요
 const LIST_MARK = /^\s*([-*•·▸◦▪‣]|\d+[.)]|[☐☑✅✔]|\[[ xX]\])\s*/;
 const normT = x => x.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 function struckSet(html){ // 서식이 있으면 취소선이 그어진 글(이미 끝낸 것)을 알 수 있어요
@@ -1531,7 +1541,7 @@ function openSplit(items, text, from){
   const have = new Set(todos.map(t => t.text));
   items.forEach(it => { it.dup = have.has(it.title); it.on = !it.struck && !it.dup; });
   splitState = { items, text, from };
-  $('splitSub').textContent = `${items.length}개를 찾았어요. 한 줄에 할 일 하나씩 담고, 아래에 이어진 긴 글은 카드 메모로 넣어요. 빼고 싶은 건 체크를 풀어주세요.` + (items.some(i => i.struck) ? ' 취소선이 그어진 줄은 이미 끝낸 일 같아서 기본으로 빼 뒀어요.' : '');
+  $('splitSub').textContent = `${items.length}개를 찾았어요. 한 줄에 todo 하나씩 담고, 아래에 이어진 긴 글은 카드 메모로 넣어요. 빼고 싶은 건 체크를 풀어주세요.` + (items.some(i => i.struck) ? ' 취소선이 그어진 줄은 이미 끝낸 일 같아서 기본으로 빼 뒀어요.' : '');
   const box = $('splitList'); box.innerHTML = '';
   items.forEach(it => { const l = document.createElement('label'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = it.on;
     cb.onchange = () => { it.on = cb.checked; updSplit(); };
@@ -1561,7 +1571,7 @@ function throwText(text, from, html, auto){
     else { openSplit(items, text, from); return true; } }
   return throwTextOne(text, from);
 }
-function throwTextOne(text, from){ // 링크 없이 스레드 글만 붙여넣어도 할 일로
+function throwTextOne(text, from){ // 링크 없이 스레드 글만 붙여넣어도 todo로
   const c = readContent(text); if (!c.title) return false;
   const t = { id:uid(), text:c.title, done:false, createdAt:Date.now(), doneAt:null, note:c.note, subs:c.subs.map((s, j) => ({ id:uid() + j, text:s, done:false })) };
   todos.push(t); wasAllDone = false; sync({ quiet:true }); chime([1318.5, 1760]); flyToBasket('📝', from);
@@ -1632,7 +1642,7 @@ function closeDetail(){ detailId = null; $('detail').classList.remove('open'); $
 $('cardDim').onclick = closeDetail;
 function renderDetail(){
   const t = todos.find(x => x.id === detailId); if (!t) return closeDetail();
-  $('cState').textContent = (t.done ? '✨ 끝낸 할 일' : '진행 중인 할 일') + (t.jstatus ? ` · Jira: ${t.jstatus}` : '');
+  $('cState').textContent = (t.done ? '✨ 끝낸 todo' : '진행 중인 todo') + (t.jstatus ? ` · Jira: ${t.jstatus}` : '');
   if (document.activeElement !== $('cText')) $('cText').value = t.text;
   $('cJira').innerHTML = ''; const lc = t.link && linkChip(t, true);
   if (lc) $('cJira').appendChild(lc); else if (t.jira) $('cJira').appendChild(jiraChip(t.jira, true));
@@ -1641,7 +1651,7 @@ function renderDetail(){
   for (const s of t.subs) { const li = document.createElement('li'); if (s.done) li.className = 'done';
     const c = document.createElement('button'); c.className = 'sc'; c.textContent = '✓'; c.onclick = () => setSubDone(t, s.id, !s.done);
     const tx = document.createElement('span'); tx.className = 'st'; tx.textContent = s.text; tx.title = '더블클릭해서 수정';
-    tx.ondblclick = () => { const v = prompt('하위 할 일 수정', s.text); if (v && v.trim()) { s.text = v.trim().slice(0, 60); sync({ quiet:true }); } };
+    tx.ondblclick = () => { const v = prompt('하위 todo 수정', s.text); if (v && v.trim()) { s.text = v.trim().slice(0, 60); sync({ quiet:true }); } };
     const x = document.createElement('button'); x.className = 'sx'; x.textContent = '✕'; x.onclick = () => { t.subs = t.subs.filter(y => y.id !== s.id); sync({ quiet:true }); };
     li.append(c, tx, x); ul.appendChild(li); }
   if (document.activeElement !== $('cNote')) $('cNote').value = t.note || '';
@@ -1658,18 +1668,18 @@ $('cSubAdd').addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isCom
   const t = todos.find(x => x.id === detailId), v = $('cSubAdd').value.trim(); if (!t || !v) return;
   t.subs.push({ id:uid(), text:v, done:false }); $('cSubAdd').value = ''; sync({ quiet:true }); });
 
-// 할 일 바구니
+// todo 바구니
 function renderList(){
   const body = $('listBody'); body.innerHTML = '';
-  if (!todos.length) { body.innerHTML = '<div class="empty">바구니가 비어 있어요.<br>할 일을 담고 끝내서 눈송이를 모아요 ❄️</div>'; return; }
-  for (const [title, list] of [['진행 중', todos.filter(t => !t.done)], ['끝낸 할 일', todos.filter(t => t.done)]]) { if (!list.length) continue;
+  if (!todos.length) { body.innerHTML = '<div class="empty">바구니가 비어 있어요.<br>todo를 담고 끝내서 눈송이를 모아요 ❄️</div>'; return; }
+  for (const [title, list] of [['진행 중', todos.filter(t => !t.done)], ['끝낸 todo', todos.filter(t => t.done)]]) { if (!list.length) continue;
     const h = document.createElement('div'); h.className = 'sec'; h.textContent = `${title} · ${list.length}`; body.appendChild(h);
     for (const t of list) {
       const row = document.createElement('div'); row.className = 'item' + (t.done ? ' done' : '');
       const chk = document.createElement('button'); chk.className = 'chk'; chk.textContent = '✓'; chk.title = t.done ? '다시 진행 중으로' : '끝내기 (❄️ +1)'; chk.onclick = () => setDone(t.id, !t.done);
       const tx = document.createElement('span'); tx.className = 'txt'; tx.textContent = t.text; tx.title = '카드 열기'; tx.onclick = () => openDetail(t.id);
       const { n, d } = subStat(t);
-      if (n && !t.done) { const next = t.subs.find(s => !s.done), sl = document.createElement('span'); sl.className = 'subline'; sl.textContent = next ? `└ 다음: ${next.text}` : '└ 하위 할 일 모두 완료!'; tx.appendChild(sl); }
+      if (n && !t.done) { const next = t.subs.find(s => !s.done), sl = document.createElement('span'); sl.className = 'subline'; sl.textContent = next ? `└ 다음: ${next.text}` : '└ 하위 todo 모두 완료!'; tx.appendChild(sl); }
       const del = document.createElement('button'); del.className = 'del'; del.textContent = '✕'; del.title = '빼기'; del.onclick = () => removeTodo(t.id);
       row.append(chk, tx); if (n) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = `${d}/${n}`; row.append(b); } row.append(del);
       body.appendChild(row);
@@ -1677,9 +1687,9 @@ function renderList(){
 }
 $('listBtn').onclick = () => $('drawer').classList.toggle('open');
 $('dClose').onclick = () => $('drawer').classList.remove('open');
-$('clearDone').onclick = () => { const n = todos.filter(t => t.done).length; if (!n) return toast('정리할 끝낸 할 일이 없어요');
+$('clearDone').onclick = () => { const n = todos.filter(t => t.done).length; if (!n) return toast('정리할 끝낸 todo가 없어요');
   const backup = todos.slice(); todos = todos.filter(t => !t.done); wasAllDone = true; sync({ quiet:true });
-  toast(`🧹 끝낸 할 일 ${n}개를 정리했어요 (받은 보상은 그대로)`, { label:'되돌리기', fn:() => { todos = backup; sync({ quiet:true }); } }); };
+  toast(`🧹 끝낸 todo ${n}개를 정리했어요 (받은 보상은 그대로)`, { label:'되돌리기', fn:() => { todos = backup; sync({ quiet:true }); } }); };
 
 // 상점
 function openShop(){ renderShop(); $('shopModal').classList.add('open'); }
@@ -1724,7 +1734,7 @@ function renderShop(){
 // 버튼들
 $('treeBtn').onclick = () => { placingId = null; setMode('view'); const v = treeView(); flyTo(v.pos, v.target, 1.4); };
 $('throwBtn').onclick = () => { if (mode === 'throw') { setMode('view'); return; }
-  if (!G.balls) { toast(`⚪ 아직 눈덩이가 없어요 · 할 일 ${3 - G.flakes}개만 더 끝내면 하나 생겨요`, { label:'바구니 열기', fn:() => $('drawer').classList.add('open') }); bump('rFlake'); return; }
+  if (!G.balls) { toast(`⚪ 아직 눈덩이가 없어요 · todo ${3 - G.flakes}개만 더 끝내면 하나 생겨요`, { label:'바구니 열기', fn:() => $('drawer').classList.add('open') }); bump('rFlake'); return; }
   setMode('throw'); };
 $('shopBtn').onclick = openShop;
 $('fsBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); };
@@ -1754,7 +1764,7 @@ const cv = renderer.domElement;
 cv.addEventListener('pointerdown', e => {
   down = { x:e.clientX, y:e.clientY }; lastInteract = performance.now(); controls.autoRotate = false;
   if (mode === 'throw') {
-    if (!G.balls) { toast('⚪ 눈덩이가 없어요 · 할 일을 끝내서 ❄️ 3개를 모아요'); return; }
+    if (!G.balls) { toast('⚪ 눈덩이가 없어요 · todo를 끝내서 ❄️ 3개를 모아요'); return; }
     if (flying.length > 2) return;
     pull = { sx:e.clientX, sy:e.clientY, dx:0, dy:0, lastTick:0 }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing';
   }
@@ -1824,7 +1834,7 @@ function collectData(){
   return data;
 }
 function openData(){
-  $('dataSummary').textContent = `할 일 ${todos.length}개 · Lv.${levelOf(G.done)} · ⚪ ${G.balls} · ✨ ${G.dust} · 🎨 ${Math.round(coverPct)}% · 건 오너먼트 ${G.placed.length}개 · 장식 ${G.decor.length}개`;
+  $('dataSummary').textContent = `todo ${todos.length}개 · Lv.${levelOf(G.done)} · ⚪ ${G.balls} · ✨ ${G.dust} · 🎨 ${Math.round(coverPct)}% · 건 오너먼트 ${G.placed.length}개 · 장식 ${G.decor.length}개`;
   $('dataModal').classList.add('open');
 }
 function exportData(){
@@ -1843,7 +1853,7 @@ function importData(file){
     if (!p || p.app !== DATA_APP || !p.data || typeof p.data !== 'object') return toast('⚠️ 이 앱의 백업 파일이 아니에요');
     let n = 0, g = {}; try { n = JSON.parse(p.data[STORE] || '[]').length; g = JSON.parse(p.data[GKEY] || '{}'); } catch {}
     const when = p.exportedAt ? fmt(Date.parse(p.exportedAt)) : '';
-    if (!confirm(`백업으로 바꿀까요? (${when} 백업 · 할 일 ${n}개 · 눈덩이 ${g.balls ?? 0}개)\n\n지금 이 PC의 할 일과 트리는 백업 내용으로 덮어써져요.`)) return;
+    if (!confirm(`백업으로 바꿀까요? (${when} 백업 · todo ${n}개 · 눈덩이 ${g.balls ?? 0}개)\n\n지금 이 PC의 todo와 트리는 백업 내용으로 덮어써져요.`)) return;
     try {
       Object.keys(localStorage).filter(k => k.startsWith(STORE)).forEach(k => localStorage.removeItem(k));
       for (const [k, v] of Object.entries(p.data)) if (k.startsWith(STORE) && typeof v === 'string') localStorage.setItem(k, v);
@@ -1854,13 +1864,13 @@ function importData(file){
   r.readAsText(file);
 }
 function resetData(){
-  if (!confirm(`정말 처음부터 다시 할까요?\n\n지금 할 일 ${todos.length}개, 칠한 트리, 레벨, 눈덩이 ${G.balls}개, 별가루 ${G.dust}개, 산 물건이 모두 지워져요.\n먼저 💾 내보내기로 백업해 두면 나중에 되돌릴 수 있어요.`)) return;
+  if (!confirm(`정말 처음부터 다시 할까요?\n\n지금 todo ${todos.length}개, 칠한 트리, 레벨, 눈덩이 ${G.balls}개, 별가루 ${G.dust}개, 산 물건이 모두 지워져요.\n먼저 💾 내보내기로 백업해 두면 나중에 되돌릴 수 있어요.`)) return;
   try { [STORE, GKEY, STORE + ':jiraSyncedAt'].forEach(k => localStorage.removeItem(k)); } catch {}
   location.reload(); // 소리·Jira 주소 설정과 Jira 로그인은 그대로 둬요
 }
 $('dataResetBtn').onclick = resetData;
 $('dataWhere').textContent = window.desktop
-  ? '저장 위치: 이 PC의 %APPDATA%\\크리스마스 할 일 숲 폴더 (앱 전용)'
+  ? '저장 위치: 이 PC의 %APPDATA%\\크리스마스 할 일 숲 폴더 (앱 이름을 바꿔도 예전 이름 그대로예요)'
   : '저장 위치: 지금 쓰는 브라우저 안 (브라우저마다 따로)';
 $('dataBtn').onclick = openData;
 $('dataExportBtn').onclick = exportData;
@@ -1941,7 +1951,7 @@ function setupJira(){
 if (window.desktop?.onQuickAdd) {
   window.desktop.onQuickAdd(text => {
     const n0 = todos.length, ok = throwPaste(text, undefined, null, true), added = todos.slice(n0).map(t => t.text);
-    return { added, reason: added.length ? '' : ok ? '이미 바구니에 있는 링크예요' : '할 일로 만들 내용을 못 찾았어요' };
+    return { added, reason: added.length ? '' : ok ? '이미 바구니에 있는 링크예요' : 'todo로 만들 내용을 못 찾았어요' };
   });
   setupJira();
   window.desktop.onWidgetDone && window.desktop.onWidgetDone(id => setDone(id, true));      // 플로팅 창에서 체크하면 여기서 진짜로 끝내요
@@ -1965,8 +1975,8 @@ if (window.desktop?.onQuickAdd) {
 const JIRA_DEFAULT_SITE = 'https://jira-flitto.atlassian.net';
 const hasDesk = !!window.desktop?.jira;
 const TOUR = [
-  { icon:'🧺', title:'링크를 던지듯 할 일 담기', html:`<ol class="how"><li>Slack·Jira·문서 <b>링크를 복사</b>해요</li><li>이 앱 <b>화면 아무 데나 붙여넣기</b> (Ctrl+V, 맥은 ⌘+V)</li><li>위쪽 <b>🧺 바구니</b>에 담겨요</li></ol>` },
-  { icon:'❄️', title:'끝내면 눈이 쌓여요', html:`<ol class="how"><li>할 일을 <b>체크</b> → 눈송이 ❄️ (3개 = 눈덩이 ⚪)</li><li><b>던지기</b>로 트리에 던져 칠하면 별가루 ✨</li><li>별가루로 <b>상점</b>에서 장식 구입</li></ol>` },
+  { icon:'🧺', title:'링크를 던지듯 todo 담기', html:`<ol class="how"><li>Slack·Jira·문서 <b>링크를 복사</b>해요</li><li>이 앱 <b>화면 아무 데나 붙여넣기</b> (Ctrl+V, 맥은 ⌘+V)</li><li>위쪽 <b>🧺 바구니</b>에 담겨요</li></ol>` },
+  { icon:'❄️', title:'끝내면 눈이 쌓여요', html:`<ol class="how"><li>todo를 <b>체크</b> → 눈송이 ❄️ (3개 = 눈덩이 ⚪)</li><li><b>던지기</b>로 트리에 던져 칠하면 별가루 ✨</li><li>별가루로 <b>상점</b>에서 장식 구입</li></ol>` },
 ];
 let tourI = 0;
 function renderTour(){
@@ -1988,7 +1998,7 @@ $('helpBtn').onclick = startTour;
 
 /* =========================================================
    친구 숲 (Supabase): 초대 코드로 모여서 서로의 눈사람과 집을 봐요
-   공유하는 것: 이름표, 색, 레벨, 끝낸 개수, 눈 덮임 / 보내지 않는 것: 할 일 제목, 링크, 메모
+   공유하는 것: 이름표, 색, 레벨, 끝낸 개수, 눈 덮임 / 보내지 않는 것: todo 제목, 링크, 메모
    ========================================================= */
 const SUPA_URL = 'https://hwagbuiyjeninalofbtj.supabase.co';
 const SUPA_KEY = 'sb_publishable_MhzqWvqtLeV7-90ax2PIPw_ENwnGPDb'; // 앱에 넣어도 되는 공개용(publishable) 키
@@ -2137,7 +2147,7 @@ function renderForest(){
   if (!F) {
     box.append(h('h3', '', '🌲 친구 숲'));
     const sub = h('p', 'sub', '동료와 한 숲에 모이면 서로의 눈사람과 집이 광장에 나타나요. 인사 👋 와 하트 ❤️ 도 보낼 수 있어요.'); box.append(sub);
-    box.append(h('p', 'sub fsafe', '🔒 이름표, 색, 레벨, 끝낸 개수, 눈 덮임만 공유돼요. 할 일 제목·링크·메모는 어디에도 올라가지 않아요.'));
+    box.append(h('p', 'sub fsafe', '🔒 이름표, 색, 레벨, 끝낸 개수, 눈 덮임만 공유돼요. todo 제목·링크·메모는 어디에도 올라가지 않아요.'));
     const nf = h('div', 'field'); nf.append(h('label', '', '내 이름표'));
     const ni = h('input', 'text'); ni.id = 'fNick'; ni.maxLength = 20; ni.placeholder = '동료들이 보게 될 이름'; ni.value = lsGet(STORE + ':nick') || String((jiraState && jiraState.user) || '').split('/')[0].trim(); nf.append(ni, colorRow()); box.append(nf);
     const mk = h('div', 'field'); mk.append(h('label', '', '새 숲 만들기'));
@@ -2176,9 +2186,9 @@ function openFriend(uid){
   top.append(dot, h('div', '', h('h3', '', m.nickname + (me ? ' (나)' : '')), h('small', 'fstate', on ? '🟢 지금 숲에 있어요' : '💤 자리를 비웠어요'))); box.append(top);
   if (m.tree && m.tree.msg) box.append(h('div', 'fsay', '💬 ' + m.tree.msg));
   const g = h('div', 'fstats');
-  [['⭐', 'Lv.' + m.level, '레벨'], ['✅', m.done_count + '개', '끝낸 할 일'], ['🎨', Math.round(m.coverage) + '%', '눈 덮임'], ['⚪', m.balls + '개', '눈덩이']].forEach(([i, v, l]) => g.append(h('div', 'fstat', h('span', '', i), h('b', '', v), h('small', '', l))));
+  [['⭐', 'Lv.' + m.level, '레벨'], ['✅', m.done_count + '개', '끝낸 todo'], ['🎨', Math.round(m.coverage) + '%', '눈 덮임'], ['⚪', m.balls + '개', '눈덩이']].forEach(([i, v, l]) => g.append(h('div', 'fstat', h('span', '', i), h('b', '', v), h('small', '', l))));
   box.append(g);
-  box.append(h('p', 'sub', '🔒 할 일 제목은 서로 공개되지 않아요'));
+  box.append(h('p', 'sub', '🔒 todo 제목은 서로 공개되지 않아요'));
   if (!me) { const row = h('div', 'frow2'); const w = h('button', 'btn', '👋 인사하기'), hb = h('button', 'btn cta', '❤️ 하트 보내기');
     w.onclick = () => sendFolk(m, 'wave'); hb.onclick = () => sendFolk(m, 'heart'); row.append(w, hb); box.append(row); }
   $('friendModal').classList.add('open');
@@ -2206,6 +2216,29 @@ $('msgModal').addEventListener('click', e => { if (e.target === $('msgModal') ||
 if (F) { pickColor = F.color || pickColor; setTimeout(forestTick, 1500); } else syncFolks();
 
 /* =========================================================
+   크리스마스 D-day + 오늘의 캐롤
+   ========================================================= */
+const CAROLS = [
+  ['All I Want for Christmas Is You', 'Mariah Carey', '💘'], ['Last Christmas', 'Wham!', '💔'], ['Jingle Bell Rock', 'Bobby Helms', '🕺'],
+  ['White Christmas', 'Bing Crosby', '❄️'], ["Rockin' Around the Christmas Tree", 'Brenda Lee', '🎄'], ['Santa Baby', 'Eartha Kitt', '🎅'],
+  ['Christmas (Baby Please Come Home)', 'Darlene Love', '🥁'], ['Fairytale of New York', 'The Pogues & Kirsty MacColl', '🍻'], ["Do They Know It's Christmas?", 'Band Aid', '🤝'],
+  ['Happy Xmas (War Is Over)', 'John Lennon & Yoko Ono', '🕊️'], ['Driving Home for Christmas', 'Chris Rea', '🚗'], ['Wonderful Christmastime', 'Paul McCartney', '🎹'],
+  ['Merry Xmas Everybody', 'Slade', '🎸'], ['Underneath the Tree', 'Kelly Clarkson', '🎁'], ['Mistletoe', 'Justin Bieber', '💋'],
+  ["It's the Most Wonderful Time of the Year", 'Andy Williams', '✨'], ['Have Yourself a Merry Little Christmas', 'Judy Garland', '🕯️'], ['Let It Snow! Let It Snow! Let It Snow!', 'Dean Martin', '☃️'],
+  ['Santa Tell Me', 'Ariana Grande', '🛷'], ['Christmas Lights', 'Coldplay', '💡'], ['Cozy Little Christmas', 'Katy Perry', '🧦'], ['Merry Christmas Mr. Lawrence', 'Ryuichi Sakamoto', '🎼'],
+  ['The Christmas Song', 'Nat King Cole', '🔥'], ['Sleigh Ride', 'The Ronettes', '🔔'], ['Feliz Navidad', 'José Feliciano', '🪇'], ['Little Saint Nick', 'The Beach Boys', '🏄'],
+  ['Please Come Home for Christmas', 'Eagles', '🏠'], ['Blue Christmas', 'Elvis Presley', '💙'], ['Step Into Christmas', 'Elton John', '🎩'], ['Merry Christmas', 'Ed Sheeran & Elton John', '🎄'],
+];
+function daysToXmas(){ const n = new Date(), t0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()); let x = new Date(n.getFullYear(), 11, 25); if (t0 > x) x = new Date(n.getFullYear() + 1, 11, 25); return Math.round((x - t0)/86400000); }
+function renderDday(){ const d = daysToXmas(); $('ddNum').textContent = d === 0 ? 'D-DAY' : 'D-' + d; $('ddSub').textContent = d === 0 ? '메리 크리스마스! 🎅' : d === 1 ? '내일이 크리스마스예요' : '크리스마스까지'; }
+let carolShift = 0;
+function carolOfToday(){ const n = new Date(), doy = Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(n.getFullYear(), 0, 0))/86400000); return CAROLS[(doy*7 + carolShift) % CAROLS.length]; }
+function renderCarol(){ const c = carolOfToday(); $('carolEmo').textContent = c[2]; $('carolT').textContent = c[0]; $('carolA').textContent = c[1] + ' · 오늘의 캐롤'; }
+$('carol').onclick = e => { if (e.target.id === 'carolNext') { carolShift++; renderCarol(); return; }
+  const c = carolOfToday(); window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(c[0] + ' ' + c[1]), '_blank'); };
+renderDday(); renderCarol(); setInterval(() => { renderDday(); if (!carolShift) renderCarol(); }, 3600000);
+
+/* =========================================================
    시작 & 루프
    ========================================================= */
 for (const s of G.splats) paint(s.k, s.u, s.v, s.c, false);
@@ -2215,8 +2248,8 @@ applyDecor();
 wasAllDone = todos.length > 0 && todos.every(t => t.done);
 { const before = G.done; sync({ quiet:true });
   if (!lsGet(STORE + ':onboarded') && !WALL) later(.8, startTour);
-  else if (!todos.length) later(1.2, () => toast('📋 Slack 스레드나 Jira 링크를 Ctrl+V 해서 첫 할 일을 담아보세요'));
-  else if (G.done > before) later(1.2, () => toast(`❄️ 지금까지 끝낸 할 일로 눈송이를 받았어요`)); }
+  else if (!todos.length) later(1.2, () => toast('📋 Slack 스레드나 Jira 링크를 Ctrl+V 해서 첫 todo를 담아보세요'));
+  else if (G.done > before) later(1.2, () => toast(`❄️ 지금까지 끝낸 todo로 눈송이를 받았어요`)); }
 saveGame();
 
 const clock = new THREE.Clock();

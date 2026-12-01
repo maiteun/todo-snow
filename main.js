@@ -1,12 +1,14 @@
-// 크리스마스 할 일 숲 - 데스크톱 앱 (Electron)
+// todo snow - 데스크톱 앱 (Electron)
 // - 창을 닫아도 트레이에 남아 있어요
-// - Ctrl+Alt+T: 지금 복사해 둔 링크/글을 바로 할 일 바구니에 담아요
+// - Ctrl+Alt+T: 지금 복사해 둔 링크/글을 바로 todo 바구니에 담아요
 const { app, BrowserWindow, Tray, Menu, globalShortcut, clipboard, Notification, nativeImage, ipcMain, shell, session, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const zlib = require('zlib');
+// 앱 이름이 바뀌어도 데이터 폴더는 예전 이름 그대로 써서, 이미 담아 둔 todo와 설정이 사라지지 않게 해요
+app.setPath('userData', path.join(app.getPath('appData'), '크리스마스 할 일 숲'));
 
-const APP_NAME = '크리스마스 할 일 숲';
+const APP_NAME = 'todo snow';
 const HOTKEY = 'CommandOrControl+Alt+T';
 let win = null, tray = null, quitting = false, pageReady = false;
 const pending = [];
@@ -92,7 +94,7 @@ function buildTrayMenu() {
     { label: '🎄 열기', click: showWin },
     { label: `📋 복사한 내용 바구니에 담기  (${hotkeyLabel()})`, click: quickAdd },
     { type: 'separator' },
-    { label: '📌 플로팅 할 일 창 (화면 오른쪽)', type: 'checkbox', checked: !!widget, click: (item) => setWidget(item.checked) },
+    { label: '📌 플로팅 todo 창 (화면 오른쪽)', type: 'checkbox', checked: !!widget, click: (item) => setWidget(item.checked) },
     { label: IS_MAC ? '로그인할 때 실행' : 'Windows 시작할 때 실행', type: 'checkbox', checked: auto, click: (item) => { app.setLoginItemSettings(loginItemOpts(item.checked)); } },
     { type: 'separator' },
     { label: '종료', click: () => { quitting = true; app.quit(); } },
@@ -105,7 +107,7 @@ function createTray() {
   buildTrayMenu();
 }
 
-/* ---------- 플로팅 할 일 창: 화면 오른쪽에 반투명하게 떠 있어요 ---------- */
+/* ---------- 플로팅 todo 창: 화면 오른쪽에 반투명하게 떠 있어요 ---------- */
 let widget = null;
 const wCfgPath = () => path.join(app.getPath('userData'), 'widget.json');
 const loadW = () => { try { return JSON.parse(fs.readFileSync(wCfgPath(), 'utf8')); } catch { return {}; } };
@@ -149,7 +151,7 @@ function quickAdd() {
 ipcMain.on('quick-add-result', (_e, r) => {
   const added = (r && r.added) || [];
   if (added.length) notify(`🎄 바구니에 ${added.length}개 담았어요`, added.slice(0, 4).join('\n') + (added.length > 4 ? `\n외 ${added.length - 4}개` : ''));
-  else notify('담지 못했어요', (r && r.reason) || '할 일로 만들 내용을 못 찾았어요');
+  else notify('담지 못했어요', (r && r.reason) || 'todo로 만들 내용을 못 찾았어요');
 });
 
 /* ---------- Jira: 앱 안에서 웹 로그인 ----------
@@ -226,7 +228,7 @@ ipcMain.handle('jira:mine', async () => {
     const all = data.issues || [];
     const parents = new Set(all.filter(i => !(i.fields.issuetype && i.fields.issuetype.subtask)).map(i => i.key));
     const issues = all
-      .filter(i => !(i.fields.issuetype && i.fields.issuetype.subtask) || !(i.fields.parent && parents.has(i.fields.parent.key))) // 부모가 목록에 있으면 하위 할 일로만
+      .filter(i => !(i.fields.issuetype && i.fields.issuetype.subtask) || !(i.fields.parent && parents.has(i.fields.parent.key))) // 부모가 목록에 있으면 하위 todo로만
       .map(i => ({
         key: i.key, url: `${site}/browse/${i.key}`, title: i.fields.summary || i.key, status: i.fields.status && i.fields.status.name,
         note: adfToText(i.fields.description).slice(0, 4000),
