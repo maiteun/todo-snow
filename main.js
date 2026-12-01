@@ -327,6 +327,49 @@ ipcMain.handle('jira:login', async (_e, siteIn) => {
     lw.loadURL(site + '/jira/your-work');
   });
 });
+/* ---------- Confluence 문서: 링크만 붙여넣어도 제목·목차·내용·체크리스트를 가져와요 ----------
+   Jira 와 같은 "앱 안 웹 로그인"을 써요 (토큰 저장 없음, 읽기만 해요) */
+async function confFetch(origin, p) {
+  prepJiraSession();
+  const r = await jiraSes().fetch(origin + p, { headers: { Accept: 'application/json' } });
+  if (r.status === 401 || r.status === 403) throw new Error('LOGIN');
+  if (!r.ok) throw new Error('Confluence 응답 오류 ' + r.status);
+  try { return await r.json(); } catch { throw new Error('LOGIN'); }
+}
+const decodeEnt = (s) => s.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&');
+const confText = (h) => decodeEnt(String(h || '')
+  .replace(/<ac:structured-macro[^>]*ac:name="(?:code|noformat)"[\s\S]*?<\/ac:structured-macro>/g, ' ')
+  .replace(/<ac:task-id>[\s\S]*?<\/ac:task-id>/g, '').replace(/<ac:task-status>incomplete<\/ac:task-status>/g, '☐ ').replace(/<ac:task-status>complete<\/ac:task-status>/g, '☑ ')
+  .replace(/<(?:br|\/p|\/div|\/tr|\/h[1-6]|\/li|\/ac:task-body)[^>]*>/gi, '\n').replace(/<li[^>]*>/gi, '- ').replace(/<[^>]+>/g, ''))
+  .replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{2,}/g, '\n').trim();
+function parseConfluence(j) {
+  const html = (j.body && j.body.storage && j.body.storage.value) || '', tasks = [], heads = [];
+  for (const m of html.matchAll(/<ac:task>[\s\S]*?<ac:task-status>(complete|incomplete)<\/ac:task-status>[\s\S]*?<ac:task-body>([\s\S]*?)<\/ac:task-body>/g)) { const t = confText(m[2]).replace(/\n/g, ' ').trim(); if (t) tasks.push({ title: t, done: m[1] === 'complete' }); }
+  for (const m of html.matchAll(/<h([1-3])[^>]*>([\s\S]*?)<\/h\1>/g)) { const t = confText(m[2]).replace(/\n/g, ' ').trim(); if (t) heads.push(t.slice(0, 40)); }
+  return { title: j.title || '', space: (j.space && j.space.name) || '', headings: heads.slice(0, 12), tasks: tasks.slice(0, 20), text: confText(html).slice(0, 3500) };
+}
+ipcMain.handle('confluence:page', async (_e, url) => {
+  let u; try { u = new URL(url); } catch { return { ok: false, error: '주소를 읽을 수 없어요' }; }
+  const origin = normSite(u.origin); if (!origin) return { ok: false, error: '회사 Atlassian 주소가 아니에요' };
+  const m = u.pathname.match(/\/pages\/(\d+)/) || [null, u.searchParams.get('pageId')]; const id = m[1]; if (!id || !/^\d+$/.test(id)) return { ok: false, error: '문서 번호를 찾지 못했어요' };
+  try { return { ok: true, ...parseConfluence(await confFetch(origin, '/wiki/rest/api/content/' + id + '?expand=body.storage,space')) }; }
+  catch (e) { return { ok: false, error: e.message, origin }; }
+});
+ipcMain.handle('confluence:login', (_e, originIn) => {
+  const origin = normSite(originIn); if (!origin) return { ok: false, error: '주소를 확인할 수 없어요' };
+  prepJiraSession();
+  return new Promise((resolve) => {
+    const lw = new BrowserWindow({ width: 560, height: 760, title: 'Confluence 로그인', icon: treeIcon(64), autoHideMenuBar: true, parent: win || undefined,
+      webPreferences: { partition: JIRA_PART, contextIsolation: true, nodeIntegration: false } });
+    let done = false;
+    const finish = (r) => { if (done) return; done = true; clearInterval(iv); resolve(r); if (!lw.isDestroyed()) lw.close(); if (win) showWin(); };
+    const check = async () => { if (done) return; try { await confFetch(origin, '/wiki/rest/api/user/current'); finish({ ok: true }); } catch {} };
+    const iv = setInterval(check, 2500);
+    lw.webContents.on('did-finish-load', check);
+    lw.on('closed', () => { if (!done) { done = true; clearInterval(iv); resolve({ ok: false, error: '로그인 창을 닫았어요' }); } });
+    lw.loadURL(origin + '/wiki/');
+  });
+});
 ipcMain.handle('jira:logout', async () => { await jiraSes().clearStorageData(); return { ok: true }; });
 ipcMain.handle('jira:mine', async () => {
   const { site } = loadCfg(); if (!site) return { ok: false, error: 'NOSITE' };

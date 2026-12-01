@@ -1753,7 +1753,8 @@ function throwLinks(text, from){
   const items = parseLinks(text); if (!items.length) return false;
   let added = 0, dup = 0, lastId = null, derived = false; const now = Date.now();
   items.forEach((it, i) => {
-    if (todos.some(t => t.link === it.url)) { dup++; return; }
+    const exist = todos.find(t => t.link === it.url);
+    if (exist) { dup++; if (/atlassian\.net\/wiki\//.test(it.url)) enrichConfluence(exist.id, it.url, true); return; } // 같은 문서를 다시 붙이면 내용을 다시 가져와요
     const info = linkInfo(it.url); if (!info) return;
     if (info.base) { jiraBase = info.base; lsSet(STORE + ':jiraBase', jiraBase); }
     if (info.key && todos.some(t => t.jira === info.key)) { dup++; return; }
@@ -1761,6 +1762,7 @@ function throwLinks(text, from){
     const t = { id:uid() + i, text:it.title || info.title, done:false, createdAt:now, doneAt:null, link:it.url, src:info.src, jira:info.key || null, note:it.note || '',
       subs:it.subs.map((s, j) => ({ id:uid() + i + '_' + j, text:s, done:false })) };
     todos.push(t); added++; lastId = t.id;
+    if (info.src === 'confluence') { if (!it.title) t.derivedTitle = true; later(.8, () => enrichConfluence(t.id, it.url)); }
     later(i*.15, () => flyToBasket(info.icon, from));
   });
   if (!added) { toast(dup ? '🔁 이미 바구니에 있는 링크예요' : '링크를 못 찾았어요'); return true; }
@@ -1769,6 +1771,23 @@ function throwLinks(text, from){
   const msg = added > 1 ? `🎯 링크 ${added}개를 바구니에 담았어요` : `${info.icon} '${short(first.text)}' 담았어요`;
   toast(msg + (dup ? ` · 중복 ${dup}개 제외` : ''), added === 1 && derived ? { label:'이름 바꾸기', fn:() => { openDetail(lastId); setTimeout(() => { $('cText').focus(); $('cText').select(); }, 80); } } : null);
   return true;
+}
+// Confluence 문서 링크: 제목만 달랑 'TTS' 로 남지 않게, 문서의 목차·내용·체크리스트(할 일)를 가져와요 (데스크톱 앱 + Atlassian 로그인 필요)
+async function enrichConfluence(id, url, force){
+  if (!(window.desktop && window.desktop.confluence)) return;
+  let r; try { r = await window.desktop.confluence.page(url); } catch { return; }
+  const t = todos.find(x => x.id === id); if (!t) return;
+  if (!r.ok) { if (r.error === 'LOGIN') toast('📘 Confluence 로그인이 필요해요 · 로그인하면 문서 제목과 내용을 가져와요', { label:'로그인', fn: async () => {
+      const lr = await window.desktop.confluence.login(r.origin); if (lr.ok) enrichConfluence(id, url, force); else toast('📘 ' + (lr.error || '로그인하지 못했어요')); } });
+    else if (force) toast('📘 문서를 못 가져왔어요 (' + r.error + ')'); return; }
+  const lead = (r.text || '').split('\n').map(x => x.trim()).find(x => x && x !== r.title && x.length > 2) || '';
+  let title = r.title || t.text; if (title.length <= 10 && lead) title += ' · ' + lead.slice(0, 38);          // 'TTS' 처럼 짧은 제목이면 첫 문장을 붙여요
+  if (t.derivedTitle || force || t.text.length <= 12) t.text = title.slice(0, 60);
+  if (!t.noteEdited && (!t.note || force || t.note.startsWith('📘'))) t.note = ('📘 ' + (r.space ? '[' + r.space + '] ' : '') + r.title + '\n' + (r.headings.length ? '목차: ' + r.headings.join(' / ') + '\n\n' : '') + (r.text || '')).slice(0, 4000);
+  const have = new Set(t.subs.map(s => s.text));
+  for (const k of r.tasks.filter(x => !x.done).slice(0, 10)) { const tx = k.title.slice(0, 60); if (tx && !have.has(tx)) { have.add(tx); t.subs.push({ id:uid(), text:tx, done:false }); } }  // 문서 안의 체크리스트가 하위 todo 로
+  sync({ quiet:true }); if (detailId === id) renderDetail();
+  toast('📘 문서 내용을 가져왔어요 · ' + short(t.text) + (r.tasks.length ? ' · 체크리스트 ' + r.tasks.filter(x => !x.done).length + '개' : ''), { label:'카드 보기', fn:() => openDetail(id) });
 }
 function linkChip(t, inCard){
   const info = linkInfo(t.link); if (!info) return null;
