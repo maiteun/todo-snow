@@ -57,6 +57,21 @@ button.glass:active{transform:scale(.96)}
 #carol .cnext:hover{color:var(--text);background:rgba(255,255,255,.14)}
 body.throwing #carol,body.placing #carol{opacity:0;pointer-events:none}
 body.wall #carol{pointer-events:none}
+#throwTip{position:fixed;z-index:6;top:236px;left:16px;width:min(290px,calc(100% - 32px));padding:12px 18px 14px;border-radius:22px;text-align:center;display:none;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+body.throwing #throwTip.show{display:block;animation:tipin .4s ease-out}
+@keyframes tipin{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+#throwTip h4{margin:2px 0 6px;font:400 16px 'Jua'}
+#throwTip ol{margin:0 0 12px;padding:0;list-style:none;text-align:left;font-size:12.5px;line-height:1.55;color:var(--muted)}
+#throwTip li{margin:3px 0;padding-left:20px;position:relative}#throwTip li b{color:var(--gold);font-weight:400}
+#throwTip li::before{content:attr(data-n);position:absolute;left:0;top:1px;width:15px;height:15px;border-radius:50%;background:var(--gold);color:#3a2a06;font:400 10px/15px 'Jua';text-align:center}
+#throwTip .btn{padding:9px 22px}
+.tball{offset-path:path('M44 94 L44 122 Q 110 -12 198 68');offset-rotate:0deg;animation:tfly 3.4s ease-in-out infinite}
+@keyframes tfly{0%{offset-distance:0%;opacity:1}24%{offset-distance:10%}36%{offset-distance:10%}74%{offset-distance:100%;opacity:1}84%{offset-distance:100%;opacity:0}100%{offset-distance:0%;opacity:0}}
+.tpull{animation:tpull 3.4s ease-in-out infinite}@keyframes tpull{0%,36%{opacity:1}40%,100%{opacity:0}}
+.trel{animation:trel 3.4s ease-in-out infinite;opacity:0}@keyframes trel{0%,34%{opacity:0}40%,70%{opacity:1}80%,100%{opacity:0}}
+#throwBtn.nudge{border-color:var(--gold);animation:nudge 1.8s ease-in-out infinite}
+body.throwing #throwBtn.nudge{animation:none}
+@keyframes nudge{0%,100%{box-shadow:0 0 0 0 rgba(255,211,110,0)}50%{box-shadow:0 0 0 8px rgba(255,211,110,.35)}}
 #ddaySky{position:fixed;z-index:2;top:12px;left:50%;transform:translateX(-50%);font:400 clamp(40px,7vw,78px)/1 'Jua';letter-spacing:.06em;color:rgba(255,255,255,.3);text-shadow:0 0 36px rgba(255,214,120,.3);pointer-events:none;white-space:nowrap;transition:opacity .3s}
 body.throwing #ddaySky,body.placing #ddaySky{opacity:0}
 .meter{width:64px;height:6px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
@@ -483,6 +498,19 @@ body.wall .tag:not(.me){display:none}
   <input class="text" id="cCodeIn" placeholder="초대 코드  SNOW-XXXXX" autocomplete="off">
   <button class="btn cta" id="cGo">들어가기</button>
   <button class="skip" id="cSkip">코드가 아직 없어요 · 나중에 할게요</button>
+</div>
+
+<div id="throwTip" class="glass">
+  <svg viewBox="0 0 250 150" width="250" height="150" aria-hidden="true">
+    <path d="M44 122 Q 110 -12 198 68" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
+    <g><polygon points="216,26 242,72 190,72" fill="#2f7a4f"/><polygon points="216,50 250,104 182,104" fill="#2a6e47"/><rect x="211" y="104" width="10" height="12" fill="#7a5236"/><polygon points="216,18 219,25 226,25 220,29 222,36 216,32 210,36 212,29 206,25 213,25" fill="#ffd36e"/></g>
+    <g class="tpull"><path d="M30 104 V134" stroke="#ffd36e" stroke-width="2.5" stroke-linecap="round"/><path d="M24 128 L30 136 L36 128" fill="none" stroke="#ffd36e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><text x="52" y="146" fill="#ffd36e" font-size="12" font-family="Jua,sans-serif">아래로 쭉!</text></g>
+    <text class="trel" x="86" y="52" fill="#ffd36e" font-size="13" font-family="Jua,sans-serif">놓으면 휙!</text>
+    <circle class="tball" r="9" fill="#fff" stroke="rgba(0,0,0,.18)"/>
+  </svg>
+  <h4>눈덩이 던지는 법</h4>
+  <ol><li data-n="1"><b>화면을 아래로 쭉 당겼다가</b></li><li data-n="2"><b>놓으면</b> 눈덩이가 날아가요 (당기는 동안 점선으로 미리 보여줘요)</li><li data-n="3">좌우로 당기면 방향이 바뀌어요. 트리에 맞으면 <b>눈으로 칠해져요</b> ✨</li></ol>
+  <button class="btn cta" id="throwTipOk">알겠어요</button>
 </div>
 
 <div id="chat" class="glass">
@@ -1307,7 +1335,7 @@ function setMode(m){
   $('throwBtn').classList.toggle('on', m === 'throw');
   controls.enabled = m !== 'throw'; controls.autoRotate = false; lastInteract = performance.now();
   closeDetail(); hideTip(); ghostClear(); clearPreview();
-  if (m === 'throw') { const v = throwView(); flyTo(v.pos, v.target, 1.3); hop(THROW_SPOT, Math.PI); }
+  if (m === 'throw') { const v = throwView(); flyTo(v.pos, v.target, 1.3); hop(THROW_SPOT, Math.PI); showThrowTip(); }
   else if (prev === 'throw') { const v = treeView(); flyTo(v.pos, v.target, 1.3); hop(PLAYER_HOME, .1); }
   updateHint();
 }
@@ -1375,6 +1403,7 @@ function showPreview(){
 function release(){
   const p = pull; pull = null; player.userData.windup = 0; clearPreview();
   if (!p || p.dy < 10 || Math.hypot(p.dx, p.dy) < 16) return;
+  lsSet(STORE + ':throwTipDone', '1'); hideThrowTip(); // 한 번 던져 봤으면 안내는 더 안 나와요
   const src = G.ballSrc.pop() || ['눈덩이']; // 가장 최근에 만든 눈덩이부터 syncCounts(); saveGame(); updateHud(); updateHint();
   playAnim(player, 'release'); whoosh();
   const hex = paintHex();
@@ -1483,6 +1512,7 @@ function updateHud(){
   $('rFlake').textContent = `❄️ ${G.flakes}/3`; $('rBall').textContent = `⚪ ${G.balls}`; $('rDust').textContent = `✨ ${G.dust}`;
   $('covTxt').textContent = Math.round(coverPct) + '%'; $('throwCnt').textContent = G.balls;
   $('throwBtn').classList.toggle('empty', !G.balls);
+  $('throwBtn').classList.toggle('nudge', G.balls > 0 && lsGet(STORE + ':throwTipDone') !== '1'); // 눈덩이가 생겼는데 아직 한 번도 안 던졌다면 버튼이 깜빡여요
   if (!G.balls && mode === 'throw' && !flying.length) later(.8, () => { if (!G.balls && mode === 'throw' && !flying.length) { toast('⚪ 눈덩이를 다 던졌어요 · todo를 끝내면 또 생겨요'); setMode('view'); } });
   $('wallTxt').textContent = `🌟 Lv.${L} · 🎨 ${Math.round(coverPct)}% · ⚪ ${G.balls}`;
   const all = total > 0 && pending === 0; if (all && !wasAllDone) celebrate(); wasAllDone = all;
@@ -1848,6 +1878,11 @@ function renderShop(){
   for (const o of bag) B.appendChild(shopItem({ icon:o.emoji, color:o.color, name:o.name, desc:`${G.inv[o.id]}개`, btn:'트리에 걸기', onClick:() => startPlace(o.id) }));
 }
 
+// 눈덩이 던지는 법 안내: 던지기 화면에 처음 들어가면 보여줘요 (한 번 던져 보거나 '알겠어요'를 누르면 끝)
+function showThrowTip(){ if (lsGet(STORE + ':throwTipDone') !== '1') $('throwTip').classList.add('show'); }
+function hideThrowTip(){ $('throwTip').classList.remove('show'); }
+$('throwTipOk').onclick = () => { lsSet(STORE + ':throwTipDone', '1'); hideThrowTip(); updateHud(); };
+
 // 버튼들
 $('treeBtn').onclick = () => { placingId = null; setMode('view'); const v = treeView(); flyTo(v.pos, v.target, 1.4); };
 $('throwBtn').onclick = () => { if (mode === 'throw') { setMode('view'); return; }
@@ -1883,7 +1918,7 @@ cv.addEventListener('pointerdown', e => {
   if (mode === 'throw') {
     if (!G.balls) { toast('⚪ 눈덩이가 없어요 · todo를 끝내서 ❄️ 3개를 모아요'); return; }
     if (flying.length > 2) return;
-    pull = { sx:e.clientX, sy:e.clientY, dx:0, dy:0, lastTick:0 }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing';
+    hideThrowTip(); pull = { sx:e.clientX, sy:e.clientY, dx:0, dy:0, lastTick:0 }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing';
   }
 });
 cv.addEventListener('pointermove', e => {
@@ -2097,7 +2132,7 @@ if (window.desktop?.onQuickAdd) {
   });
   window.desktop.onWidgetDone && window.desktop.onWidgetDone(id => setDone(id, true));      // 플로팅 창에서 체크하면 여기서 진짜로 끝내요
   window.desktop.onWidgetAdd && window.desktop.onWidgetAdd(text => throwPaste(text));           // 플로팅 창의 ＋ 칸에 적은 글(링크도 가능)을 담아요
-  window.desktop.onWidgetOpen && window.desktop.onWidgetOpen(id => openDetail(id));          // 플로팅 창에서 제목을 누르면 카드가 열려요
+  window.desktop.onWidgetOpen && window.desktop.onWidgetOpen(id => { if (id === 'throw') { if (G.balls) setMode('throw'); else toast('⚪ 아직 눈덩이가 없어요 · todo ' + (3 - G.flakes) + '개만 더 끝내면 하나 생겨요'); } else openDetail(id); });          // 플로팅 창에서 제목을 누르면 카드가 열려요
   if (window.desktop.widget) { const pb = $('pinBtn'); pb.style.display = '';
     pb.onclick = async () => { const on = await window.desktop.widget.status(); await window.desktop.widget.set(!on);
       toast(on ? '📌 플로팅 창을 껐어요' : '📌 화면 오른쪽에 플로팅 창을 띄웠어요 · 트레이 메뉴에서 끌 수 있어요'); }; }

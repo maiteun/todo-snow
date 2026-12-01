@@ -34,6 +34,10 @@ header button:hover{background:rgba(255,255,255,.24)}
 .add input::placeholder{color:var(--muted)}
 .panel.min .list,.panel.min .add{display:none}
 .panel.min header{padding:9px 10px 9px 14px}
+.banner{margin:0 8px 6px;padding:8px 12px;border-radius:12px;background:rgba(255,211,110,.18);border:1px solid rgba(255,211,110,.5);color:#ffeab0;cursor:pointer;line-height:1.45;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.banner:hover{background:rgba(255,211,110,.3)}.banner[hidden]{display:none}.banner.soft{cursor:default;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:var(--muted)}.banner.soft:hover{background:rgba(255,255,255,.08)}
+.banner u{text-decoration:none;color:var(--gold);margin-left:4px}
+.panel.min .banner{display:none}
 .empty{padding:26px 16px;text-align:center;color:var(--muted);line-height:1.7;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 </style>
 </head>
@@ -41,6 +45,7 @@ header button:hover{background:rgba(255,255,255,.24)}
 <div class="panel" id="panel">
   <header><h1>🎄 todo<small id="count"></small></h1>
     <button id="bAlpha" title="투명도 바꾸기">◐</button><button id="bMin" title="접기 (제목 줄만 남겨요)">−</button><button id="bOpen" title="앱 열기">↗</button><button id="bHide" title="숨기기 (트레이 메뉴에서 다시 켤 수 있어요)">✕</button></header>
+  <div class="banner" id="banner" hidden></div>
   <div class="list" id="list"></div>
   <label class="add"><span>＋</span><input id="addIn" placeholder="todo 추가 (Enter)" maxlength="200" autocomplete="off"></label>
 </div>
@@ -56,8 +61,17 @@ if (api.onCollapsed) api.onCollapsed(on => { $('panel').classList.toggle('min', 
 $('bOpen').onclick = () => api.open(null); $('bHide').onclick = () => api.hide();
 let stick = false; // 방금 추가했으면 맨 아래로 스크롤
 $('addIn').addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing) return; const v = e.target.value.trim(); if (!v) return; api.add(v); e.target.value = ''; stick = true; });
+const GK = STORE + ':game2';
+function loadG(){ try { return JSON.parse(lg(GK)) || {}; } catch { return {}; } }
+function renderBanner(){
+  const g = loadG(), balls = g.balls | 0, flakes = g.flakes | 0, b = $('banner');
+  if (balls > 0) { b.hidden = false; b.className = 'banner'; b.innerHTML = '⚪ 눈덩이 <b>' + balls + '개</b>를 던질 수 있어요! <u>던지러 가기 ›</u>'; b.onclick = () => api.open('throw'); }
+  else if (flakes > 0) { b.hidden = false; b.className = 'banner soft'; b.textContent = '❄️ 눈송이 ' + flakes + '/3 · todo ' + (3 - flakes) + '개만 더 끝내면 눈덩이를 던져 볼 수 있어요'; b.onclick = null; }
+  else b.hidden = true;
+}
 function load(){ try { const a = JSON.parse(lg(STORE)); return Array.isArray(a) ? a : []; } catch { return []; } }
 function render(){
+  renderBanner();
   const all = load(), todos = all.filter(t => !t.done), list = $('list'); list.innerHTML = '';
   $('count').textContent = todos.length ? todos.length + '개 남음' : '';
   if (!todos.length) { const e = document.createElement('div'); e.className = 'empty';
@@ -76,7 +90,7 @@ function render(){
   }
   if (stick) { list.scrollTop = list.scrollHeight; stick = false; }
 }
-addEventListener('storage', e => { if (e.key === STORE || e.key === null) render(); if (e.key === AKEY) { const i = Number(e.newValue); if (i >= 0 && i < ALPHAS.length) { ai = i; setAlpha(i); } } });
+addEventListener('storage', e => { if (e.key === STORE || e.key === GK || e.key === null) render(); if (e.key === AKEY) { const i = Number(e.newValue); if (i >= 0 && i < ALPHAS.length) { ai = i; setAlpha(i); } } });
 setInterval(render, 4000); render();
 </script>
 </body>
