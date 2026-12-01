@@ -40,15 +40,25 @@ button.glass:active{transform:scale(.96)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
 .chip{padding:6px 13px;border-radius:999px;font-size:12.5px;display:flex;gap:8px;align-items:center}
 .chip b{font-weight:400;font-family:'Jua'}
+#carol{position:fixed;z-index:3;top:calc(clamp(40px,7vw,78px) + 22px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:6px 8px 6px 7px;border-radius:999px;cursor:pointer;
+  background:rgba(14,20,48,.5);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 6px 22px rgba(0,0,0,.28);transition:background .2s,transform .2s,border-color .2s}
+#carol:hover{background:rgba(24,32,70,.78);border-color:rgba(255,211,110,.7);transform:translateX(-50%) translateY(-1px)}
+#carol .cplay{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2a06;font-size:12px;padding-left:2px;box-shadow:0 0 0 0 rgba(255,211,110,.6);animation:cpulse 2.4s ease-out infinite}
+#carol:hover .cplay{transform:scale(1.1)}
+@keyframes cpulse{0%{box-shadow:0 0 0 0 rgba(255,211,110,.55)}70%,100%{box-shadow:0 0 0 10px rgba(255,211,110,0)}}
+#carol .ceq{flex:none;display:flex;align-items:flex-end;gap:2px;height:16px}
+#carol .ceq i{display:block;width:3px;height:100%;border-radius:2px;background:var(--gold);transform-origin:bottom;animation:ceq 1s ease-in-out infinite}
+#carol .ceq i:nth-child(2){animation-delay:-.3s;animation-duration:.8s}#carol .ceq i:nth-child(3){animation-delay:-.6s;animation-duration:1.2s}#carol .ceq i:nth-child(4){animation-delay:-.15s;animation-duration:.9s}
+@keyframes ceq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+#carol .ct{display:flex;flex-direction:column;min-width:0;line-height:1.3;max-width:min(340px,calc(100vw - 190px))}
+#carol .ct b{font:400 13px 'Jua';overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#carol .ct small{font-size:10.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#carol .cnext{flex:none;font-style:normal;color:var(--muted);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1}
+#carol .cnext:hover{color:var(--text);background:rgba(255,255,255,.14)}
+body.throwing #carol,body.placing #carol{opacity:0;pointer-events:none}
+body.wall #carol{pointer-events:none}
 #ddaySky{position:fixed;z-index:2;top:12px;left:50%;transform:translateX(-50%);font:400 clamp(40px,7vw,78px)/1 'Jua';letter-spacing:.06em;color:rgba(255,255,255,.3);text-shadow:0 0 36px rgba(255,214,120,.3);pointer-events:none;white-space:nowrap;transition:opacity .3s}
 body.throwing #ddaySky,body.placing #ddaySky{opacity:0}
-.dday small,.carol small{color:var(--muted);font-size:11px}
-.carol{cursor:pointer;max-width:272px;border-radius:18px;padding:7px 12px}
-.carol .ct{display:flex;flex-direction:column;min-width:0;line-height:1.3}
-.carol .ct b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.carol .ct small{font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.carol i{font-style:normal;color:var(--muted);padding:0 2px;font-size:15px;line-height:1}
-.carol i:hover{color:var(--text)}
 .meter{width:64px;height:6px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
 .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe9a8,#ffc548);border-radius:9px;transition:width .6s}
 .res span{display:flex;align-items:center;gap:4px}
@@ -386,6 +396,7 @@ body.wall .tag:not(.me){display:none}
 <div id="labels"></div>
 
 <div id="ddaySky" aria-hidden="true">D-?</div>
+<div id="carol" title="누르면 유튜브에서 이 노래가 열려요"><span class="cplay">▶</span><span class="ceq"><i></i><i></i><i></i><i></i></span><span class="ct"><b id="carolT"></b><small id="carolA"></small></span><i class="cnext" id="carolNext" title="다른 곡 추천">↻</i><span id="carolEmo" hidden></span></div>
 <div class="hud top-left">
   <div class="profile glass">
     <div class="avatar">⛄</div>
@@ -398,7 +409,6 @@ body.wall .tag:not(.me){display:none}
   <div class="chip glass res" title="todo 1개 = 눈송이 1개 · 눈송이 3개 = 눈덩이 1개 · 트리를 맞히면 별가루 +1">
     <span id="rFlake">❄️ 0/3</span><span id="rBall">⚪ 0</span><span id="rDust">✨ 0</span>
   </div>
-    <div class="chip glass carol" id="carol" title="누르면 유튜브에서 이 노래가 열려요"><span id="carolEmo">🎵</span><span class="ct"><b id="carolT"></b><small id="carolA"></small></span><i id="carolNext" title="다른 곡 추천">↻</i></div>
   <div class="chip glass" title="눈덩이로 트리를 맞혀 칠한 비율">🎨 눈 덮임 <b id="covTxt">0%</b></div>
 </div>
 
@@ -2456,9 +2466,9 @@ function daysToXmas(){ const n = new Date(), t0 = new Date(n.getFullYear(), n.ge
 function renderDday(){ const d = daysToXmas(); $('ddaySky').textContent = d === 0 ? 'D-DAY' : 'D-' + d; }
 let carolShift = 0;
 function carolOfToday(){ const n = new Date(), doy = Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(n.getFullYear(), 0, 0))/86400000); return CAROLS[(doy*7 + carolShift) % CAROLS.length]; }
-function renderCarol(){ const c = carolOfToday(); $('carolEmo').textContent = c[2]; $('carolT').textContent = c[0]; $('carolA').textContent = c[1]; }
+function renderCarol(){ const c = carolOfToday(); $('carolT').textContent = c[2] + ' ' + c[0]; $('carolA').textContent = c[1]; }
 $('carol').onclick = e => { if (e.target.id === 'carolNext') { carolShift++; renderCarol(); return; }
-  const c = carolOfToday(); window.open('https://www.youtube.com/watch?v=' + c[3], '_blank'); };
+  const c = carolOfToday(); window.open('https://www.youtube.com/watch?v=' + c[3], '_blank'); toast('▶ 유튜브에서 열었어요 · ' + c[0]); };
 renderDday(); renderCarol(); setInterval(() => { renderDday(); if (!carolShift) renderCarol(); }, 3600000);
 
 /* =========================================================
