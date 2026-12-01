@@ -27,29 +27,37 @@ header button:hover{background:rgba(255,255,255,.24)}
 .t{line-height:1.4;word-break:break-word;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 .sub{margin-top:2px;color:var(--muted);font-size:11.5px;text-shadow:0 1px 3px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge{flex:none;align-self:center;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.14);font-size:10.5px;color:var(--muted)}
+.add{display:flex;align-items:center;gap:8px;margin:0 10px 10px;padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12)}
+.add:focus-within{background:rgba(255,255,255,.17);border-color:rgba(255,211,110,.6)}
+.add span{color:var(--gold);font-size:16px;line-height:1}
+.add input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:12.5px;-webkit-user-select:text;user-select:text}
+.add input::placeholder{color:var(--muted)}
 .empty{padding:26px 16px;text-align:center;color:var(--muted);line-height:1.7;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 </style>
 </head>
 <body>
 <div class="panel" id="panel">
-  <header><h1>🎄 할 일<small id="count"></small></h1>
+  <header><h1>🎄 todo<small id="count"></small></h1>
     <button id="bAlpha" title="투명도 바꾸기">◐</button><button id="bOpen" title="앱 열기">↗</button><button id="bHide" title="숨기기 (트레이 메뉴에서 다시 켤 수 있어요)">✕</button></header>
   <div class="list" id="list"></div>
+  <label class="add"><span>＋</span><input id="addIn" placeholder="todo 추가 (Enter)" maxlength="200" autocomplete="off"></label>
 </div>
 <script>
 const STORE = 'xmas-forest-todos-v1', AKEY = STORE + ':widgetAlpha', ALPHAS = [.22, .4, .6, .85];
-const $ = id => document.getElementById(id), api = window.widgetApi || { done(){}, open(){}, hide(){} };
+const $ = id => document.getElementById(id), api = window.widgetApi || { done(){}, open(){}, hide(){}, add(){} };
 const lg = k => { try { return localStorage.getItem(k); } catch { return null; } };
 function setAlpha(i){ const a = ALPHAS[i]; document.documentElement.style.setProperty('--a', a); try { localStorage.setItem(AKEY, String(i)); } catch {} }
 let ai = Number(lg(AKEY)); if (!(ai >= 0 && ai < ALPHAS.length)) ai = 1; setAlpha(ai);
 $('bAlpha').onclick = () => { ai = (ai + 1) % ALPHAS.length; setAlpha(ai); };
 $('bOpen').onclick = () => api.open(null); $('bHide').onclick = () => api.hide();
+let stick = false; // 방금 추가했으면 맨 아래로 스크롤
+$('addIn').addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing) return; const v = e.target.value.trim(); if (!v) return; api.add(v); e.target.value = ''; stick = true; });
 function load(){ try { const a = JSON.parse(lg(STORE)); return Array.isArray(a) ? a : []; } catch { return []; } }
 function render(){
   const all = load(), todos = all.filter(t => !t.done), list = $('list'); list.innerHTML = '';
   $('count').textContent = todos.length ? todos.length + '개 남음' : '';
   if (!todos.length) { const e = document.createElement('div'); e.className = 'empty';
-    e.innerHTML = all.length ? '오늘 할 일을 모두 끝냈어요 🎉' : '아직 할 일이 없어요<br>링크를 복사하고 Ctrl+Alt+T 를 눌러 보세요'; list.appendChild(e); return; }
+    e.innerHTML = all.length ? 'todo를 모두 끝냈어요 🎉' : '아직 todo가 없어요<br>링크를 복사하고 Ctrl+Alt+T 를 눌러 보세요'; list.appendChild(e); return; }
   for (const t of todos) {
     const subs = Array.isArray(t.subs) ? t.subs : [], d = subs.filter(s => s.done).length, next = subs.find(s => !s.done);
     const row = document.createElement('div'); row.className = 'item';
@@ -62,6 +70,7 @@ function render(){
     if (subs.length) { const g = document.createElement('span'); g.className = 'badge'; g.textContent = d + '/' + subs.length; row.appendChild(g); }
     list.appendChild(row);
   }
+  if (stick) { list.scrollTop = list.scrollHeight; stick = false; }
 }
 addEventListener('storage', e => { if (e.key === STORE || e.key === null) render(); if (e.key === AKEY) { const i = Number(e.newValue); if (i >= 0 && i < ALPHAS.length) { ai = i; setAlpha(i); } } });
 setInterval(render, 4000); render();

@@ -1946,6 +1946,7 @@ if (window.desktop?.onQuickAdd) {
   });
   setupJira();
   window.desktop.onWidgetDone && window.desktop.onWidgetDone(id => setDone(id, true));      // 플로팅 창에서 체크하면 여기서 진짜로 끝내요
+  window.desktop.onWidgetAdd && window.desktop.onWidgetAdd(text => throwPaste(text));           // 플로팅 창의 ＋ 칸에 적은 글(링크도 가능)을 담아요
   window.desktop.onWidgetOpen && window.desktop.onWidgetOpen(id => openDetail(id));          // 플로팅 창에서 제목을 누르면 카드가 열려요
   if (window.desktop.widget) { const pb = $('pinBtn'); pb.style.display = '';
     pb.onclick = async () => { const on = await window.desktop.widget.status(); await window.desktop.widget.set(!on);

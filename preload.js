@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('desktop', {
   // 플로팅 할 일 창
   widget: { set: (on) => ipcRenderer.invoke('widget:set', on), status: () => ipcRenderer.invoke('widget:status') },
   onWidgetDone: (h) => ipcRenderer.on('widget-done', (_e, id) => h(id)),
+  onWidgetAdd: (h) => ipcRenderer.on('widget-add', (_e, text) => h(text)),
   onWidgetOpen: (h) => ipcRenderer.on('widget-open', (_e, id) => h(id)),
   hotkey: process.platform === 'darwin' ? '⌘+Option+T' : 'Ctrl+Alt+T',
   // 단축키로 클립보드 내용이 들어오면 화면 쪽에서 할 일로 담고, 결과를 돌려줘요
