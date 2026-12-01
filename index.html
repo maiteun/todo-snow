@@ -136,6 +136,24 @@ body.throwing .bottom .primary,body.throwing .emotes,body.placing .bottom .prima
   background:rgba(18,24,48,.62);border:1px solid rgba(255,255,255,.2);color:#fff;will-change:transform}
 .tag.me{background:none;border:0;padding:0;margin-top:30px;color:#fff;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 8px rgba(0,0,0,.5)}
 .tag.me b{background:none;color:#ffd36e;padding:0;margin-right:6px;font-size:12px;font-weight:400}
+.tag.who{background:none;border:0;padding:0;margin-top:30px;color:#fff;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 8px rgba(0,0,0,.5)}
+.tag.who b{font-weight:400;margin-right:6px;font-size:12px}
+#chat{position:fixed;z-index:5;top:78px;right:16px;width:272px;border-radius:18px;overflow:hidden;font-size:12.5px;display:none}
+body.wall #chat{display:none!important}
+#chatHead{display:flex;align-items:center;gap:8px;width:100%;padding:9px 14px;background:none;border:0;color:inherit;font:400 13px 'Jua';text-align:left;cursor:pointer}
+#chatHead span{flex:1}#chatHead em{font-style:normal;color:var(--muted)}
+#chatDot{width:9px;height:9px;border-radius:50%;background:#ff4b4b;display:none;box-shadow:0 0 8px rgba(255,75,75,.8)}
+#chatBody{display:none;border-top:1px solid var(--line)}#chat.open #chatBody{display:block}
+#chatLog{max-height:210px;min-height:56px;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:5px;scrollbar-width:thin}
+.cm{line-height:1.45;word-break:break-word}.cm i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.cm b{font:400 12.5px 'Jua';margin-right:6px}.cm small{color:var(--muted);margin-left:6px;font-size:10.5px}
+.chatempty{color:var(--muted);text-align:center;padding:12px 0;line-height:1.6;white-space:pre-line}
+#chatIn{width:100%;border:0;border-top:1px solid var(--line);background:rgba(255,255,255,.06);padding:10px 14px;color:inherit;font:inherit;outline:none}
+.tag.bubble{pointer-events:auto;cursor:pointer}
+.tag.bubble.new::before{content:'';position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#ff4b4b;box-shadow:0 0 0 2px #fff}
+.thmsg{margin:8px 0 12px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.1);font-size:14.5px}
+.thlist{max-height:30vh;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.thr{padding:7px 11px;border-radius:12px;background:rgba(255,255,255,.06);font-size:13px;line-height:1.5;word-break:break-word}
+.thr b{font:400 13px 'Jua';margin-right:6px}.thr small{color:var(--muted);margin-left:6px;font-size:10.5px}
 .tag.balltag{background:rgba(255,255,255,.94);color:#26304f;border:0;border-radius:12px;padding:7px 11px;font-size:11px;line-height:1.5;
   white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3);border-left:3px solid #ffc548}
 .tag.balltag .bt-h{font-family:'Jua';font-size:11px;color:#8a6a20;margin-bottom:1px}
@@ -454,6 +472,21 @@ body.wall .tag:not(.me){display:none}
   <input class="text" id="cCodeIn" placeholder="초대 코드  SNOW-XXXXX" autocomplete="off">
   <button class="btn cta" id="cGo">들어가기</button>
   <button class="skip" id="cSkip">코드가 아직 없어요 · 나중에 할게요</button>
+</div>
+
+<div id="chat" class="glass">
+  <button id="chatHead"><span>💬 오늘의 채팅</span><i id="chatDot"></i><em id="chatToggle">▾</em></button>
+  <div id="chatBody"><div id="chatLog"></div><input id="chatIn" placeholder="한마디 남기기 · 하루 뒤 사라져요" maxlength="120" autocomplete="off"></div>
+</div>
+
+<div class="modal" id="threadModal">
+  <div class="sheet glass" style="width:min(380px,calc(100% - 32px))">
+    <h3 id="thTitle">💬 한마디</h3>
+    <div class="thmsg" id="thMsg"></div>
+    <div class="thlist" id="thList"></div>
+    <div class="frow"><input class="text" id="thIn" maxlength="60" placeholder="댓글 남기기 (Enter)" autocomplete="off"><button class="btn cta" id="thSend">보내기</button></div>
+    <div class="actions"><button class="btn" data-close>닫기</button></div>
+  </div>
 </div>
 
 <div class="modal" id="msgModal">
@@ -1876,7 +1909,7 @@ cv.addEventListener('pointerup', e => {
 });
 cv.addEventListener('pointercancel', () => { pull = null; player.userData.windup = 0; clearPreview(); });
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeAdd(); closeImport(); $('jiraModal').classList.remove('open'); $('dataModal').classList.remove('open'); closeShop(); closeDetail(); $('msgModal').classList.remove('open'); $('forestModal').classList.remove('open'); $('friendModal').classList.remove('open'); $('drawer').classList.remove('open');
+  if (e.key === 'Escape') { closeAdd(); closeImport(); $('jiraModal').classList.remove('open'); $('dataModal').classList.remove('open'); closeShop(); closeDetail(); $('msgModal').classList.remove('open'); $('threadModal').classList.remove('open'); $('forestModal').classList.remove('open'); $('friendModal').classList.remove('open'); $('drawer').classList.remove('open');
     if (mode !== 'view') { placingId = null; setMode('view'); } return; }
   if (/input|textarea/i.test(document.activeElement?.tagName || '')) return;
   if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openAdd(); }
@@ -2103,7 +2136,7 @@ const FKEY = STORE + ':forest', SKEY = STORE + ':sb';
 const FCOLORS = ['#d8433f', '#3f7fe8', '#3fbf7f', '#f4b93a', '#f27fb2', '#8b5cf6', '#14b8a6', '#fb923c'];
 const FHATS = [0xd8433f, 0x3f7fe8, 0xf27fb2, 0xf4b93a, 0x3fbf7f, 0x8b5cf6];
 const jparse = (s, d) => { try { return JSON.parse(s) ?? d; } catch { return d; } };
-let myMsg = lsGet(STORE + ':msg') || '', F = jparse(lsGet(FKEY), null), sess = jparse(lsGet(SKEY), null), members = [], houseOwner = [], lastPushKey = '', lastPushAt = 0, tickBusy = false, pickColor = FCOLORS[0];
+let myMsg = lsGet(STORE + ':msg') || '', myMsgAt = lsGet(STORE + ':msgAt') || '', F = jparse(lsGet(FKEY), null), sess = jparse(lsGet(SKEY), null), members = [], houseOwner = [], lastPushKey = '', lastPushAt = 0, tickBusy = false, pickColor = FCOLORS[0];
 const saveF = () => lsSet(FKEY, F ? JSON.stringify(F) : '');
 const myUid = () => sess && sess.uid;
 const isOnline = m => m.user_id === myUid() || Date.now() - Date.parse(m.updated_at) < 150000;
@@ -2136,7 +2169,7 @@ function doorPos(rank){ const c = cabinSpots[rank], R = Math.hypot(c.x, c.z), f 
 function makeFolk(m){
   const hash = [...m.user_id].reduce((a, ch) => (a*31 + ch.charCodeAt(0)) >>> 0, 7);
   const s = makeSnowman({ scarf:parseInt(m.color.slice(1), 16) || 0xd8433f, hat:hash % 3 === 0 ? 'tophat' : 'beanie', hatColor:FHATS[hash % FHATS.length] });
-  s.scale.setScalar(.92); scene.add(s); const label = addLabel(s, '', ''), bubble = addLabel(s, '', 'bubble', 3.05);
+  s.scale.setScalar(.92); scene.add(s); const label = addLabel(s, '', 'who', .05), bubble = addLabel(s, '', 'bubble', 3.05); bubble.el.onclick = () => openThread(m.user_id);
   const n = { uid:m.user_id, friend:true, fake:false, s, label, bubble, a:Math.random()*6.28, sp:(Math.random() < .5 ? 1 : -1)*.07, base:.07, R:8 + Math.random()*1.6, pause:Math.random()*4, talk:6 + Math.random()*8, home:null };
   s.position.set(Math.sin(n.a)*n.R, 0, Math.cos(n.a)*n.R); npcs.push(n); return n;
 }
@@ -2148,7 +2181,7 @@ function syncFolks(){
     n.m = m; n.home = on || rank >= cabinSpots.length ? null : doorPos(rank);
     setTag(n.label.el, m.nickname, (on ? '' : '💤 ') + 'Lv.' + m.level); setBubble(n.bubble.el, m.tree && m.tree.msg); dress(n.s, m.tree && m.tree.look); }
   houseOwner = []; members.forEach((m, rank) => { if (rank < cabinGroups.length) houseOwner[rank] = m; });
-  applyHouses(); setTag(meLabel.el, '나', F ? F.nick : '포근한 눈뭉치');
+  applyHouses(); setTag(meLabel.el, '나', F ? F.nick : '포근한 눈뭉치'); renderChat(); markBubbles();
 }
 function applyHouses(){
   cabinGroups.forEach((g, i) => { const m = houseOwner[i], L = cabinLabels[i], warm = g.userData.warm; L.el.innerHTML = '';
@@ -2160,7 +2193,7 @@ function applyHouses(){
 /* ---- 내 상태 올리기 / 친구 상태·인사 받기 ---- */
 async function forestPush(force){
   if (!F) return;
-  const st = { nickname:F.nick, color:F.color, level:levelOf(G.done), done_count:G.done, coverage:Math.round(coverPct*10)/10, balls:G.balls, tree:{ msg:myMsg, look:G.look } }, key = JSON.stringify(st);
+  const st = { nickname:F.nick, color:F.color, level:levelOf(G.done), done_count:G.done, coverage:Math.round(coverPct*10)/10, balls:G.balls, tree:{ msg:myMsg, msgAt:myMsgAt, look:G.look } }, key = JSON.stringify(st);
   if (!force && key === lastPushKey && Date.now() - lastPushAt < 60000) return;
   await sb('PATCH', '/rest/v1/members?forest_id=eq.' + F.forestId + '&user_id=eq.' + myUid(), { ...st, updated_at:new Date().toISOString() });
   lastPushKey = key; lastPushAt = Date.now();
@@ -2171,9 +2204,10 @@ async function forestPoll(){
   const rows = await sb('GET', '/rest/v1/members?forest_id=eq.' + F.forestId + '&select=user_id,nickname,color,level,done_count,coverage,balls,tree,joined_at,updated_at&order=joined_at.asc');
   if (!rows.some(m => m.user_id === myUid())) { F = null; saveF(); members = []; syncFolks(); renderForest(); toast('🌲 숲에서 나가졌어요. 다시 초대 코드로 들어와 주세요'); return; }
   members = rows; syncFolks(); if ($('forestModal').classList.contains('open')) renderForest();
+  if (!chatReady) { chatReady = true; try { await hydrateChat(); } catch (e) { chatReady = false; } }
   if (F.lastEvt == null) { const last = await sb('GET', '/rest/v1/events?forest_id=eq.' + F.forestId + '&select=id&order=id.desc&limit=1'); F.lastEvt = last[0] ? last[0].id : 0; saveF(); return; }
   const evs = await sb('GET', '/rest/v1/events?forest_id=eq.' + F.forestId + '&id=gt.' + F.lastEvt + '&order=id.asc&limit=50');
-  for (const ev of evs) { F.lastEvt = ev.id; if (ev.from_user === myUid()) continue;
+  for (const ev of evs) { F.lastEvt = ev.id; if (ev.kind === 'cheer') { addChatEvent(ev, true); continue; } if (ev.from_user === myUid()) continue;
     const from = members.find(m => m.user_id === ev.from_user), name = from ? from.nickname : '친구', n = npcs.find(x => x.uid === ev.from_user);
     if ((ev.kind === 'wave' || ev.kind === 'heart') && ev.to_user === myUid()) {
       toast(ev.kind === 'wave' ? '👋 ' + name + ' 님이 인사했어요' : '❤️ ' + name + ' 님이 하트를 보냈어요'); chime([1318.5, 1760]);
@@ -2301,15 +2335,85 @@ $('friendModal').addEventListener('click', e => { if (e.target === $('friendModa
 /* ---- 머리 위 한마디 ---- */
 const MSG_PRESETS = ['집중 중 🔥', '회의 중 📅', '점심 먹는 중 🍚', '잠깐 자리 비움 ☕', '퇴근 준비 🏠', '메리 크리스마스 🎄'];
 const meBubble = addLabel(player, '', 'bubble', 3.05);
-function setBubble(el, t){ el.textContent = t || ''; }
+function setBubble(el, t){ el.textContent = t || ''; el.title = t ? '눌러서 댓글 보기' : ''; }
 setBubble(meBubble.el, myMsg);
 function openMsg(){ $('msgInput').value = myMsg; $('msgModal').classList.add('open'); setTimeout(() => $('msgInput').focus(), 60); }
-function saveMsg(txt){ myMsg = String(txt || '').trim().slice(0, 24); lsSet(STORE + ':msg', myMsg); setBubble(meBubble.el, myMsg); $('msgModal').classList.remove('open');
+function saveMsg(txt){ const prevMsg = myMsg; myMsg = String(txt || '').trim().slice(0, 24); lsSet(STORE + ':msg', myMsg);
+  if (myMsg !== prevMsg) { myMsgAt = myMsg ? new Date().toISOString() : ''; lsSet(STORE + ':msgAt', myMsgAt); } setBubble(meBubble.el, myMsg); $('msgModal').classList.remove('open');
   if (F) forestPush(true).catch(() => {}); toast(myMsg ? '💬 머리 위에 띄웠어요' : '💬 한마디를 지웠어요'); }
 $('msgChips').append(...MSG_PRESETS.map(t => { const b = h('button', '', t); b.onclick = () => saveMsg(t); return b; }));
 $('msgSave').onclick = () => saveMsg($('msgInput').value); $('msgClear').onclick = () => saveMsg('');
 $('msgInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) saveMsg($('msgInput').value); });
 $('msgModal').addEventListener('click', e => { if (e.target === $('msgModal') || e.target.hasAttribute('data-close')) $('msgModal').classList.remove('open'); });
+/* ---- 하루짜리 채팅 + 한마디 댓글 ----
+   서버의 events 표(kind='cheer')에 글을 쌓고, 화면에는 최근 24시간 것만 보여줘요 (하루가 지나면 사라진 것처럼 보여요). 다른 사람에게 보이는 건 이름과 글뿐이에요 */
+const chats = [], replies = [], chatIds = new Set(); let chatReady = false, chatLock = 0, thUid = null;
+let chatSeen = Number(lsGet(STORE + ':chatSeen')) || 0, replySeen = jparse(lsGet(STORE + ':replySeen'), {});
+const DAY = 864e5, nameOf = uid => uid === myUid() ? '나' : ((members.find(m => m.user_id === uid) || {}).nickname || '친구'), colorOf = uid => (members.find(m => m.user_id === uid) || {}).color || '#9fb4ff';
+const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+async function pollNow(){ if (tickBusy || !F) return; tickBusy = true; try { await forestPoll(); } finally { tickBusy = false; } }
+function addChatEvent(ev, live){
+  if (chatIds.has(ev.id)) return; const p = ev.payload || {}, at = Date.parse(ev.created_at) || Date.now();
+  if (p.k === 'chat') chats.push({ id:ev.id, uid:ev.from_user, text:String(p.text || '').slice(0, 120), at });
+  else if (p.k === 'reply') replies.push({ id:ev.id, uid:ev.from_user, to:ev.to_user, mid:p.mid || '', text:String(p.text || '').slice(0, 60), at });
+  else return;
+  chatIds.add(ev.id); if (chats.length > 300) chats.shift(); if (replies.length > 300) replies.shift();
+  if (live && ev.from_user !== myUid()) { const n = npcs.find(x => x.uid === ev.from_user);
+    if (p.k === 'chat' && n) floatText(n.s.position.clone().add(new THREE.Vector3(0, 2.7, 0)), '💬');
+    if (p.k === 'reply' && ev.to_user === myUid()) { toast('💬 ' + nameOf(ev.from_user) + ' 님이 내 한마디에 댓글을 남겼어요'); chime([1318.5, 1760]); } }
+  renderChat(); markBubbles(); if (thUid && $('threadModal').classList.contains('open')) renderThread();
+}
+async function hydrateChat(){
+  const since = new Date(Date.now() - DAY).toISOString();
+  const rows = await sb('GET', '/rest/v1/events?forest_id=eq.' + F.forestId + '&kind=eq.cheer&created_at=gte.' + encodeURIComponent(since) + '&order=id.asc&limit=300');
+  rows.forEach(ev => addChatEvent(ev, false));
+}
+function renderChat(){
+  const box = $('chat');
+  if (!F) { box.style.display = 'none'; chats.length = 0; replies.length = 0; chatIds.clear(); chatReady = false; return; }
+  box.style.display = 'block'; const cut = Date.now() - DAY, list = chats.filter(c => c.at > cut).slice(-60), open = lsGet(STORE + ':chatOpen') === '1';
+  box.classList.toggle('open', open); $('chatToggle').textContent = open ? '▴' : '▾';
+  if (open) { const mx = list.length ? list[list.length - 1].id : 0; if (mx > chatSeen) { chatSeen = mx; lsSet(STORE + ':chatSeen', String(chatSeen)); } }
+  $('chatDot').style.display = !open && list.some(c => c.id > chatSeen && c.uid !== myUid()) ? '' : 'none';
+  if (!open) return;
+  const log = $('chatLog'), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 30; log.innerHTML = '';
+  if (!list.length) log.appendChild(h('div', 'chatempty', '아직 아무도 말을 안 했어요 🙂\n첫 한마디를 남겨 보세요'));
+  for (const c of list) { const dot = h('i'); dot.style.background = colorOf(c.uid); const nm = h('b', '', nameOf(c.uid)); nm.style.color = colorOf(c.uid);
+    log.appendChild(h('div', 'cm', dot, nm, document.createTextNode(c.text), h('small', '', hhmm(c.at)))); }
+  if (stick) log.scrollTop = log.scrollHeight;
+}
+$('chatHead').onclick = () => { lsSet(STORE + ':chatOpen', lsGet(STORE + ':chatOpen') === '1' ? '0' : '1'); renderChat(); const l = $('chatLog'); l.scrollTop = l.scrollHeight; };
+$('chatIn').addEventListener('keydown', async e => {
+  if (e.key !== 'Enter' || e.isComposing) return; const v = e.target.value.trim().slice(0, 120); if (!v || !F) return;
+  if (Date.now() < chatLock) return; chatLock = Date.now() + 800; e.target.value = '';
+  try { await sb('POST', '/rest/v1/events', { forest_id:F.forestId, kind:'cheer', payload:{ k:'chat', text:v } }); await pollNow(); }
+  catch (err) { toast('💬 ' + errText(err)); e.target.value = v; } });
+
+// 한마디 말풍선을 누르면 댓글창 — 새 댓글이 있으면 말풍선에 빨간 점
+const midOf = uid => uid === myUid() ? myMsgAt : (((members.find(m => m.user_id === uid) || {}).tree || {}).msgAt || '');
+const msgOf = uid => uid === myUid() ? myMsg : (((members.find(m => m.user_id === uid) || {}).tree || {}).msg || '');
+const threadReplies = uid => { const mid = midOf(uid), cut = Date.now() - DAY; return replies.filter(r => r.to === uid && r.mid === mid && r.at > cut).sort((a, b) => a.id - b.id); };
+function replyUnread(uid){ const seen = replySeen[uid + '|' + midOf(uid)] || 0; return threadReplies(uid).some(r => r.id > seen && r.uid !== myUid()); }
+function markBubbles(){
+  meBubble.el.classList.toggle('new', !!myMsg && !!F && replyUnread(myUid()));
+  for (const n of npcs) if (n.friend && n.m) n.bubble.el.classList.toggle('new', !!msgOf(n.uid) && replyUnread(n.uid));
+}
+function renderThread(){
+  const list = $('thList'); list.innerHTML = ''; const rs = threadReplies(thUid);
+  $('thMsg').textContent = '“' + msgOf(thUid) + '”'; $('thTitle').textContent = '💬 ' + nameOf(thUid) + ' 님의 한마디';
+  if (!rs.length) list.appendChild(h('div', 'chatempty', '아직 댓글이 없어요\n첫 댓글을 남겨 보세요'));
+  for (const r of rs) list.appendChild(h('div', 'thr', h('b', '', nameOf(r.uid)), document.createTextNode(r.text), h('small', '', hhmm(r.at))));
+  if (rs.length) { replySeen[thUid + '|' + midOf(thUid)] = rs[rs.length - 1].id; lsSet(STORE + ':replySeen', JSON.stringify(replySeen)); markBubbles(); }
+  list.scrollTop = list.scrollHeight;
+}
+function openThread(uid){ if (!F || !uid || !msgOf(uid)) return; thUid = uid; renderThread(); $('threadModal').classList.add('open'); setTimeout(() => $('thIn').focus(), 60); }
+async function sendReply(){
+  const v = $('thIn').value.trim().slice(0, 60); if (!v || !thUid || !F) return; if (Date.now() < chatLock) return; chatLock = Date.now() + 800; $('thIn').value = '';
+  try { await sb('POST', '/rest/v1/events', { forest_id:F.forestId, to_user:thUid, kind:'cheer', payload:{ k:'reply', mid:midOf(thUid), text:v } }); await pollNow(); }
+  catch (err) { toast('💬 ' + errText(err)); $('thIn').value = v; } }
+$('thSend').onclick = sendReply; $('thIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) sendReply(); });
+$('threadModal').addEventListener('click', e => { if (e.target === $('threadModal') || e.target.hasAttribute('data-close')) $('threadModal').classList.remove('open'); });
+meBubble.el.onclick = () => openThread(myUid());
 if (F) { pickColor = F.color || pickColor; setTimeout(forestTick, 1500); } else syncFolks();
 
 /* =========================================================
