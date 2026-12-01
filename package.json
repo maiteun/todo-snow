@@ -59,7 +59,8 @@
       "icon": "build/icon.png",
       "identity": null,
       "artifactName": "todo-snow-${version}-${arch}.${ext}"
-    }
+    },
+    "afterPack": "scripts/adhoc-sign.js"
   },
   "devDependencies": {
     "electron": "^45.4.1",

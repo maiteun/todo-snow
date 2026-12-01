@@ -154,6 +154,36 @@ ipcMain.on('widget:add', (_e, text) => { if (win && typeof text === 'string' && 
 ipcMain.on('widget:done', (_e, id) => { if (win) win.webContents.send('widget-done', id); });
 ipcMain.on('widget:open', (_e, id) => { showWin(); if (win && id) win.webContents.send('widget-open', id); });
 
+/* ---------- 매일 오전 10시: Jira 확인 → 바뀐 이슈를 알림으로 ----------
+   앱이 켜져 있는 동안 1분마다 시계를 봐요. 10시가 지났는데 오늘 아직 안 했으면 한 번 실행해요 (10시에 컴퓨터가 꺼져 있었다면 켜질 때 해요) */
+const JIRA_DAILY_HOUR = 10;
+const dCfgPath = () => path.join(app.getPath('userData'), 'daily.json');
+const loadD = () => { try { return JSON.parse(fs.readFileSync(dCfgPath(), 'utf8')); } catch { return {}; } };
+const saveD = (patch) => { try { fs.writeFileSync(dCfgPath(), JSON.stringify({ ...loadD(), ...patch })); } catch {} };
+const ymd = (d) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+let dailyRunning = false, dailyRetryAt = 0;
+function jiraDailyCheck() {
+  const n = new Date();
+  if (n.getHours() < JIRA_DAILY_HOUR || dailyRunning || !win || !pageReady || Date.now() < dailyRetryAt || loadD().jira === ymd(n)) return;
+  dailyRunning = true; win.webContents.send('jira-daily');
+}
+ipcMain.on('jira-daily-result', (_e, r) => {
+  dailyRunning = false; const today = ymd(new Date());
+  if (!r || r.skip) { saveD({ jira: today }); return; }
+  if (!r.ok) {
+    if (r.error === 'LOGIN') { saveD({ jira: today }); notify('🎫 Jira 로그인이 필요해요', '앱에서 🧺 → Jira 로그인을 다시 해 주세요. 그래야 매일 아침 확인할 수 있어요'); }
+    else dailyRetryAt = Date.now() + 10 * 60 * 1000; // 인터넷 문제 등: 10분 뒤 다시 시도 (알림은 안 보내요)
+    return; }
+  saveD({ jira: today });
+  const by = (t) => (r.log || []).filter((e) => e.t === t), uniq = (a) => [...new Map(a.map((e) => [e.key, e])).values()];
+  const add = uniq(by('add')), chg = uniq(by('chg')), gone = uniq(by('gone')), lines = [];
+  if (add.length) lines.push('🆕 새로 배정 ' + add.length + '개: ' + add.slice(0, 3).map((e) => e.key + ' ' + e.text).join(' / ') + (add.length > 3 ? ' …' : ''));
+  chg.slice(0, 3).forEach((e) => lines.push('🔄 ' + e.key + ' ' + e.ch.join(', ')));
+  if (chg.length > 3) lines.push('🔄 그 밖에 ' + (chg.length - 3) + '개 업데이트');
+  if (gone.length) lines.push('✅ 목록에서 빠짐 ' + gone.length + '개 (완료되었거나 담당이 바뀜): ' + gone.slice(0, 3).map((e) => e.key).join(', '));
+  notify('🎫 Jira 확인 (오전 ' + JIRA_DAILY_HOUR + '시)', lines.length ? lines.join('\n') : '바뀐 이슈가 없어요 · 진행 중 ' + r.total + '개');
+});
+
 /* ---------- 단축키로 담기 ---------- */
 function quickAdd() {
   const text = clipboard.readText();
@@ -261,6 +291,7 @@ if (!app.requestSingleInstanceLock()) {
     createWindow();
     createTray();
     if (loadW().visible) createWidget();
+    setInterval(jiraDailyCheck, 60 * 1000); setTimeout(jiraDailyCheck, 25 * 1000);
     if (!globalShortcut.register(HOTKEY, quickAdd)) notify('단축키를 쓸 수 없어요', `${hotkeyLabel()} 를 다른 프로그램이 쓰고 있어요. 트레이 메뉴에서 담기를 눌러주세요`);
   });
   app.on('activate', showWin); // 맥: 독 아이콘을 누르면 창을 다시 열어요

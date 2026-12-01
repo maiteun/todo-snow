@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('desktop', {
   isDesktop: true,
   version: () => ipcRenderer.invoke('app:version'),
+  onJiraDaily: (handler) => ipcRenderer.on('jira-daily', async () => { let r; try { r = await handler(); } catch (e) { r = { ok: false, error: String((e && e.message) || e) }; } ipcRenderer.send('jira-daily-result', r); }),
   // 플로팅 todo 창
   widget: { set: (on) => ipcRenderer.invoke('widget:set', on), status: () => ipcRenderer.invoke('widget:status') },
   onWidgetDone: (h) => ipcRenderer.on('widget-done', (_e, id) => h(id)),

@@ -40,7 +40,8 @@ button.glass:active{transform:scale(.96)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
 .chip{padding:6px 13px;border-radius:999px;font-size:12.5px;display:flex;gap:8px;align-items:center}
 .chip b{font-weight:400;font-family:'Jua'}
-.dday .dd{font:400 15px 'Jua';color:var(--gold)}
+#ddaySky{position:fixed;z-index:2;top:12px;left:50%;transform:translateX(-50%);font:400 clamp(40px,7vw,78px)/1 'Jua';letter-spacing:.06em;color:rgba(255,255,255,.3);text-shadow:0 0 36px rgba(255,214,120,.3);pointer-events:none;white-space:nowrap;transition:opacity .3s}
+body.throwing #ddaySky,body.placing #ddaySky{opacity:0}
 .dday small,.carol small{color:var(--muted);font-size:11px}
 .carol{cursor:pointer;max-width:272px;border-radius:18px;padding:7px 12px}
 .carol .ct{display:flex;flex-direction:column;min-width:0;line-height:1.3}
@@ -92,6 +93,7 @@ button.glass:active{transform:scale(.96)}
 #coachCard .text{margin-top:8px;padding:11px 14px;font-size:13.5px}
 #coachCard .btn{width:100%;margin-top:12px}
 #coachCard .skip{display:block;width:100%;margin-top:6px;padding:8px;background:none;border:0;color:var(--muted);font-size:12px}
+.shop h5{margin:12px 2px 6px;font:400 12px 'Gowun Dodum',sans-serif;color:var(--muted)}
 #splitModal .sheet{width:min(520px,calc(100% - 32px))}
 .splitlist{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:6px;background:rgba(255,255,255,.04)}
 .splitlist label{display:flex;gap:9px;align-items:flex-start;padding:7px 8px;border-radius:9px;font-size:13px;line-height:1.45;cursor:pointer}
@@ -364,6 +366,7 @@ body.wall .tag:not(.me){display:none}
 <div id="app"></div>
 <div id="labels"></div>
 
+<div id="ddaySky" aria-hidden="true">D-?</div>
 <div class="hud top-left">
   <div class="profile glass">
     <div class="avatar">⛄</div>
@@ -376,8 +379,7 @@ body.wall .tag:not(.me){display:none}
   <div class="chip glass res" title="todo 1개 = 눈송이 1개 · 눈송이 3개 = 눈덩이 1개 · 트리를 맞히면 별가루 +1">
     <span id="rFlake">❄️ 0/3</span><span id="rBall">⚪ 0</span><span id="rDust">✨ 0</span>
   </div>
-  <div class="chip glass dday" title="크리스마스(12월 25일)까지 남은 날">🎄 <span class="dd" id="ddNum">D-?</span> <small id="ddSub"></small></div>
-  <div class="chip glass carol" id="carol" title="오늘의 캐롤 · 누르면 유튜브에서 들어요"><span id="carolEmo">🎵</span><span class="ct"><b id="carolT"></b><small id="carolA"></small></span><i id="carolNext" title="다른 곡 추천">↻</i></div>
+    <div class="chip glass carol" id="carol" title="누르면 유튜브에서 이 노래가 열려요"><span id="carolEmo">🎵</span><span class="ct"><b id="carolT"></b><small id="carolA"></small></span><i id="carolNext" title="다른 곡 추천">↻</i></div>
   <div class="chip glass" title="눈덩이로 트리를 맞혀 칠한 비율">🎨 눈 덮임 <b id="covTxt">0%</b></div>
 </div>
 
@@ -509,6 +511,7 @@ body.wall .tag:not(.me){display:none}
     <div class="jstatus" id="jStatus">확인 중…</div>
     <div class="field" id="jSiteField"><label>회사 Jira 주소</label><input class="text" id="jSite" placeholder="https://회사이름.atlassian.net" autocomplete="off"></div>
     <label class="jauto"><input type="checkbox" id="jAuto"> 앱을 켤 때와 30분마다 자동으로 가져오기</label>
+    <label class="jauto"><input type="checkbox" id="jDaily"> 매일 오전 10시에 바뀐 이슈를 알림으로 알려주기</label>
     <div class="actions" style="flex-wrap:wrap">
       <button class="btn" id="jPaste" style="margin-right:auto">📋 붙여넣기로 담기</button>
       <button class="btn" id="jLogout">로그아웃</button>
@@ -546,6 +549,10 @@ body.wall .tag:not(.me){display:none}
     <div class="sgrid" id="shopOrns"></div>
     <h4>✨ 큰 장식 <small>한 번 사면 트리에 계속 있어요</small></h4>
     <div class="sgrid" id="shopDecor"></div>
+    <h4>⛄ 내 눈사람 꾸미기 <small>한 번 사면 계속 쓸 수 있어요. 눌러서 입고 벗어요 · 친구들에게도 보여요</small></h4>
+    <h5>🎩 모자</h5><div class="sgrid" id="shopHats"></div>
+    <h5>🧥 옷</h5><div class="sgrid" id="shopOutfits"></div>
+    <h5>💡 전구</h5><div class="sgrid" id="shopLights"></div>
     <h4>👜 가방</h4>
     <div class="sgrid" id="shopBag"></div>
     <div class="actions"><button class="btn" data-close>닫기</button></div>
@@ -639,6 +646,8 @@ if (!G || lsGet(STORE + ':reset-game-2') !== '1') { // 예시 todo로 쌓인 테
 // 눈덩이마다 "어떤 todo로 만들었는지" 기록 (flakeSrc: 모으는 중인 눈송이, ballSrc: 만들어진 눈덩이 순서대로)
 if (!Array.isArray(G.ballSrc)) G.ballSrc = Array.from({ length:G.balls }, () => [isNewPlayer ? '🎁 환영 선물' : '이전에 끝낸 todo']);
 if (!Array.isArray(G.flakeSrc)) G.flakeSrc = Array.from({ length:G.flakes }, () => '이전에 끝낸 todo');
+if (!Array.isArray(G.wear)) G.wear = [];
+if (!G.look || typeof G.look !== 'object') G.look = {};
 const syncCounts = () => { G.balls = G.ballSrc.length; G.flakes = G.flakeSrc.length; };
 syncCounts();
 const saveGame = () => lsSet(GKEY, JSON.stringify(G));
@@ -669,6 +678,16 @@ const DECOR = [
   { id:'garland', name:'금빛 가랜드', lv:3, price:5,  emoji:'〰️', desc:'층마다 금색 줄' },
   { id:'star',    name:'꼭대기 별',   lv:4, price:8,  emoji:'⭐', desc:'오늘 todo만큼 밝아져요' },
   { id:'aura',    name:'반짝이 오라', lv:5, price:12, emoji:'✨', desc:'트리를 도는 금빛 가루' },
+];
+// 내 눈사람 꾸미기: 모자 / 옷 / 전구 (한 번 사면 계속 쓰고, 눌러서 입고 벗어요)
+const WEAR = [
+  { id:'santahat', slot:'hat', name:'산타 모자', emoji:'🎅', lv:1, price:2 }, { id:'tophat', slot:'hat', name:'실크햇', emoji:'🎩', lv:2, price:3 },
+  { id:'antlers', slot:'hat', name:'순록 뿔', emoji:'🦌', lv:2, price:3 }, { id:'partyhat', slot:'hat', name:'파티 고깔', emoji:'🥳', lv:3, price:4 },
+  { id:'crown', slot:'hat', name:'금 왕관', emoji:'👑', lv:5, price:8 },
+  { id:'redcoat', slot:'outfit', name:'빨간 코트', emoji:'🧥', lv:1, price:3 }, { id:'greensweater', slot:'outfit', name:'초록 스웨터', emoji:'🧶', lv:2, price:3 },
+  { id:'bluepuffer', slot:'outfit', name:'파란 패딩', emoji:'🧊', lv:3, price:4 }, { id:'goldcape', slot:'outfit', name:'금빛 망토', emoji:'✨', lv:4, price:6 },
+  { id:'warmlights', slot:'lights', name:'따뜻한 전구', emoji:'💡', lv:1, price:2 }, { id:'rainbowlights', slot:'lights', name:'알록달록 전구', emoji:'🌈', lv:3, price:4 },
+  { id:'icelights', slot:'lights', name:'얼음빛 전구', emoji:'❄️', lv:4, price:5 },
 ];
 const paintById = id => PAINTS.find(p => p.id === id) || PAINTS[0];
 const ornById = id => ORNS.find(o => o.id === id);
@@ -1091,6 +1110,7 @@ function makeSnowman({ scarf=0xd84a4a, hat='beanie', hatColor=0xd84a4a, brim=0xf
   const tail = new THREE.Mesh(new THREE.BoxGeometry(.17,.42,.07), sc); tail.position.set(.2, .86, .34); tail.rotation.z = .18; rig.add(tail);
   const arms = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s*.5, .82, 0);
     const f = new THREE.Mesh(fingerGeo, shared.woodDark); f.position.y = .5; f.rotation.z = s*-.7; p.add(new THREE.Mesh(armGeo, shared.woodDark), f); rig.add(p); return p; });
+  const hatStart = rig.children.length;
   if (hat === 'tophat') { const hm = colMat(0x23232e);
     const br = new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.04,20), hm); br.position.y = 1.76;
     const cy = new THREE.Mesh(new THREE.CylinderGeometry(.26,.27,.44,20), hm); cy.position.y = 1.98;
@@ -1098,8 +1118,54 @@ function makeSnowman({ scarf=0xd84a4a, hat='beanie', hatColor=0xd84a4a, brim=0xf
   } else { const dome = new THREE.Mesh(hemiGeo, colMat(hatColor)); dome.scale.set(.43,.46,.43); dome.position.y = 1.5;
     const ring = new THREE.Mesh(new THREE.TorusGeometry(.4,.075,10,24), colMat(brim)); ring.rotation.x = Math.PI/2; ring.position.y = 1.55;
     const pom = new THREE.Mesh(OG.unit, colMat(brim)); pom.scale.setScalar(.11); pom.position.y = 2.0; rig.add(dome, ring, pom); }
-  root.userData = { rig, armL:arms[0], armR:arms[1], phase:Math.random()*10, anim:null, animT:0, walking:false, windup:0 };
+  root.userData = { rig, armL:arms[0], armR:arms[1], phase:Math.random()*10, anim:null, animT:0, walking:false, windup:0, hatParts:rig.children.slice(hatStart) };
   return root;
+}
+/* 눈사람 꾸미기: 모자 / 옷 / 전구 입히기 (친구 눈사람에게도 똑같이 써요) */
+const bulbMats = new Map();
+const bulbMat = hex => { if (!bulbMats.has(hex)) { const m = new THREE.MeshBasicMaterial({ toneMapped:false }); m.color.set(hex).multiplyScalar(2.3); bulbMats.set(hex, m); } return bulbMats.get(hex); };
+const BODY_R = y => .655*Math.sqrt(Math.max(0, 1 - Math.pow((y - .55)/.59, 2)));   // 몸통 높이 y 에서 옷이 감싸는 반지름
+function dress(sn, look){
+  const u = sn.userData; look = look || {};
+  const key = [look.hat, look.outfit, look.lights].join('|'); if (u.dressKey === key) return; u.dressKey = key;
+  if (u.dress) u.rig.remove(u.dress);
+  const g = new THREE.Group(); u.dress = g; u.rig.add(g);
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; parent.add(m); return m; };
+  const white = shared.snowBright, red = colMat(0xc9302c), dgreen = colMat(0x2f7a4f), sphere = (r) => new THREE.SphereGeometry(r, 14, 10);
+  const hat = WEAR.find(w => w.id === look.hat && w.slot === 'hat');
+  u.hatParts.forEach(m => { m.visible = !hat; });
+  if (hat) {
+    if (hat.id === 'santahat') { const h = new THREE.Group(); h.position.set(0, 1.8, 0); h.rotation.z = -.28; g.add(h);
+      add(new THREE.ConeGeometry(.36, .78, 16), red, 0, .39, 0, 0, 0, 0, h); add(new THREE.TorusGeometry(.37, .08, 10, 24), white, 0, 0, 0, Math.PI/2, 0, 0, h); add(sphere(.1), white, 0, .82, 0, 0, 0, 0, h); }
+    else if (hat.id === 'tophat') { const bk = colMat(0x1d1d27);
+      add(new THREE.CylinderGeometry(.46, .46, .05, 24), bk, 0, 1.84, 0); add(new THREE.CylinderGeometry(.3, .31, .52, 24), bk, 0, 2.12, 0); add(new THREE.CylinderGeometry(.315, .315, .1, 24), red, 0, 1.94, 0); }
+    else if (hat.id === 'antlers') { const br = colMat(0x7a5236);
+      [-1, 1].forEach(sd => { add(new THREE.CylinderGeometry(.03, .045, .55, 6), br, sd*.22, 2.0, 0, 0, 0, -sd*.5);
+        add(new THREE.CylinderGeometry(.02, .03, .3, 5), br, sd*.36, 2.1, 0, 0, 0, -sd*1.15); add(new THREE.CylinderGeometry(.02, .03, .26, 5), br, sd*.4, 2.3, 0, 0, 0, sd*.35); }); }
+    else if (hat.id === 'partyhat') { const h = new THREE.Group(); h.position.set(0, 1.8, 0); h.rotation.z = .14; g.add(h);
+      add(new THREE.ConeGeometry(.3, .7, 16), colMat(0xe0489a), 0, .35, 0, 0, 0, 0, h);
+      [.18, .36, .54].forEach((y, i) => add(new THREE.TorusGeometry(.3*(1 - y/.72) + .005, .022, 6, 20), colMat(i % 2 ? 0x4ec3ff : 0xffd34a), 0, y, 0, Math.PI/2, 0, 0, h));
+      add(sphere(.075), shared.gold, 0, .72, 0, 0, 0, 0, h); }
+    else if (hat.id === 'crown') { const gm = shared.gold.clone(); gm.side = THREE.DoubleSide;
+      add(new THREE.CylinderGeometry(.32, .28, .2, 20, 1, true), gm, 0, 1.93, 0);
+      for (let i = 0; i < 5; i++) { const a = i/5*Math.PI*2; add(new THREE.ConeGeometry(.07, .2, 6), shared.gold, Math.sin(a)*.3, 2.11, Math.cos(a)*.3); add(sphere(.04), colMat([0xe8433f, 0x3f8fe8, 0x5fd68a][i % 3]), Math.sin(a)*.3, 2.23, Math.cos(a)*.3); } }
+  }
+  const out = WEAR.find(w => w.id === look.outfit && w.slot === 'outfit');
+  if (out) {
+    const shell = (mat) => add(sphere(1), mat, 0, .55, 0).scale.set(.655, .59, .655);
+    const ring = (y, mat, tube = .04, grow = 1) => add(new THREE.TorusGeometry(BODY_R(y)*grow, tube, 8, 28), mat, 0, y, 0, Math.PI/2, 0, 0);
+    if (out.id === 'redcoat') { shell(red); ring(.12, white, .06, 1.02); [.82, .55, .3].forEach(y => add(sphere(.045), shared.gold, 0, y, BODY_R(y) + .015)); }
+    else if (out.id === 'greensweater') { shell(dgreen); [.3, .5, .7].forEach(y => ring(y, white, .035, 1.01)); ring(.1, colMat(0x1f5a3a), .05, 1.02); }
+    else if (out.id === 'bluepuffer') { const bl = colMat(0x3f7fe8), dk = colMat(0x2a58ad); shell(bl); [.22, .45, .68, .9].forEach(y => ring(y, dk, .03, 1.01)); }
+    else if (out.id === 'goldcape') { const cm = colMat(0xe0b34a).clone(); cm.side = THREE.DoubleSide; cm.roughness = .5;
+      add(new THREE.CylinderGeometry(.4, .62, 1.0, 20, 1, true, Math.PI*.52, Math.PI*.96), cm, 0, .72, -.02); add(sphere(.07), shared.gold, 0, 1.02, .36); }
+  }
+  const lt = WEAR.find(w => w.id === look.lights && w.slot === 'lights');
+  if (lt) {
+    const pal = lt.id === 'warmlights' ? [0xffe2a0, 0xffc05a] : lt.id === 'rainbowlights' ? [0xff5a5a, 0xffc94a, 0x5fd68a, 0x4ec3ff, 0xc08cff] : [0x9fd8ff, 0xffffff, 0x6fb4ff];
+    const N = 22; for (let k = 0; k < N; k++) { const t = k/(N - 1), y = .1 + t*.95, ang = t*Math.PI*6, rr = Math.max(.1, BODY_R(y)*1.06 + (out ? .02 : -.02));
+      add(sphere(.05), bulbMat(pal[k % pal.length]), Math.sin(ang)*rr, y, Math.cos(ang)*rr); }
+  }
 }
 const playAnim = (s, a) => { s.userData.anim = a; s.userData.animT = 0; };
 function animSnowman(s, dt, t){
@@ -1131,7 +1197,7 @@ function floatText(world, text, cls = ''){ _v.copy(world).project(camera); if (_
 
 const PLAYER_HOME = new THREE.Vector3(3.4, 0, 7.4), THROW_SPOT = new THREE.Vector3(1.6, 0, 11.6);
 const player = makeSnowman({ scarf:0xd8433f, hatColor:0xd8433f });
-player.position.copy(PLAYER_HOME); player.rotation.y = .1; scene.add(player);
+player.position.copy(PLAYER_HOME); player.rotation.y = .1; scene.add(player); dress(player, G.look);
 const meLabel = addLabel(player, '<b>나</b>포근한 눈뭉치', 'me', .05); // 내 이름은 발밑에 글자만
 const cabinLabelsInit = (() => { cabinGroups.forEach(g => cabinLabels.push(addLabel(g, '', 'house', 4.3))); })();
 const npcs = []; // 동료(친구 숲 멤버)의 눈사람이 여기에 들어와요
@@ -1493,7 +1559,8 @@ function readContent(text){ // 붙여넣은 글 → 제목 / 하위 todo / 원�
   const bullets = lines.filter(l => BULLET.test(l)).map(l => l.replace(BULLET, '').slice(0, 60));
   const title = lines.find(l => !BULLET.test(l) && !META.test(l) && l.length > 1);
   const note = lines.length > 1 || (title && title.length > 60) ? raw.slice(0, 4000) : '';
-  return { title:title ? title.slice(0, 60) : null, subs:bullets, note };
+  const clean = title ? title.replace(/<@\w+>/g, '').replace(/^(\s*[@＠]\S+\s*)+/, '').trim() : ''; // 맨 앞의 @멘션은 빼고 제목으로
+  return { title:clean ? clean.slice(0, 60) : (title ? title.slice(0, 60) : null), subs:bullets, note };
 }
 function parseLinks(text){
   const lines = text.replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
@@ -1726,6 +1793,12 @@ function renderShop(){
       state: locked ? 'locked' : owned ? 'on' : (G.dust < d.price ? 'cant' : ''), btn: locked ? `🔒 Lv.${d.lv}` : owned ? '설치됨 ✓' : `✨${d.price} 사기`, ghostBtn: owned,
       onClick: () => { if (locked || owned || !buy(d.price)) return; G.decor.push(d.id); saveGame(); applyDecor(); chime([1046.5, 1318.5, 1568, 2093]);
         toast(`${d.emoji} ${d.name}을(를) 설치했어요!`); burst(new THREE.Vector3(0, 5, 0), { count:80, speed:4, size:.22, life:1.6 }); renderShop(); updateHud(); } })); }
+  for (const [slot, boxId] of [['hat', 'shopHats'], ['outfit', 'shopOutfits'], ['lights', 'shopLights']]) { const box = $(boxId); box.innerHTML = '';
+    for (const w of WEAR.filter(x => x.slot === slot)) { const locked = L < w.lv, owned = G.wear.includes(w.id), on = G.look[slot] === w.id;
+      box.appendChild(shopItem({ icon:w.emoji, name:w.name, desc: locked ? `Lv.${w.lv}에 열려요` : owned ? (on ? '입는 중' : '가지고 있어요') : `✨ ${w.price}`,
+        state: locked ? 'locked' : on ? 'on' : (!owned && G.dust < w.price ? 'cant' : ''), btn: locked ? `🔒 Lv.${w.lv}` : owned ? (on ? '벗기' : '입기') : `✨${w.price} 사기`, ghostBtn: owned,
+        onClick: () => { if (locked) return; if (!owned) { if (!buy(w.price)) return; G.wear.push(w.id); chime([1318.5, 1760]); toast(`${w.emoji} ${w.name}을(를) 샀어요`); }
+          G.look[slot] = owned && on ? null : w.id; saveGame(); dress(player, G.look); if (F) forestPush(true).catch(() => {}); renderShop(); updateHud(); } })); } }
   const B = $('shopBag'); B.innerHTML = ''; const bag = ORNS.filter(o => G.inv[o.id] > 0);
   if (!bag.length) B.innerHTML = '<div class="emptybag">가방이 비어 있어요. 오너먼트를 사면 여기 들어와요.</div>';
   for (const o of bag) B.appendChild(shopItem({ icon:o.emoji, color:o.color, name:o.name, desc:`${G.inv[o.id]}개`, btn:'트리에 걸기', onClick:() => startPlace(o.id) }));
@@ -1817,7 +1890,7 @@ $('wallAdd').onclick = openAdd;
 addEventListener('storage', e => {
   try {
     if (e.key === STORE && e.newValue) { todos = JSON.parse(e.newValue); todos.forEach(t => { if (!Array.isArray(t.subs)) t.subs = []; }); }
-    else if (e.key === GKEY && e.newValue) { G = JSON.parse(e.newValue); applyDecor(); }
+    else if (e.key === GKEY && e.newValue) { G = JSON.parse(e.newValue); if (!Array.isArray(G.wear)) G.wear = []; if (!G.look) G.look = {}; applyDecor(); dress(player, G.look); }
     else return;
     sync({ quiet:true });
   } catch {}
@@ -1882,34 +1955,48 @@ $('dataModal').addEventListener('click', e => { if (e.target === $('dataModal') 
    Jira 연결 (데스크톱 앱에서만: 앱 안 웹 로그인)
    ========================================================= */
 let jiraState = { connected:false };
-function importJiraIssues(issues){
-  let added = 0, updated = 0; const now = Date.now();
+// 동기화 때마다 "무엇이 바뀌었는지"를 기록해 둬요 (매일 10시 알림이 이걸 모아서 보여줘요)
+function logJira(entries){ if (!entries.length) return; let log = []; try { log = JSON.parse(lsGet(STORE + ':jiraLog') || '[]'); } catch {}
+  const now = Date.now(); log = log.concat(entries.map(e => ({ ...e, at:now }))).filter(e => now - e.at < 5*864e5).slice(-300); lsSet(STORE + ':jiraLog', JSON.stringify(log)); }
+function importJiraIssues(issues, complete){
+  let added = 0, updated = 0; const now = Date.now(), log = [], seen = new Set(issues.map(i => i.key));
   issues.forEach((it, i) => {
-    const ex = todos.find(t => t.jira === it.key);
-    if (ex) { if (ex.done) return;
-      ex.text = it.title.slice(0, 60); ex.jstatus = it.status; ex.link = ex.link || it.url; ex.src = ex.src || 'jira';
-      if (it.note && !ex.noteEdited) ex.note = it.note;
+    const title = it.title.slice(0, 60), ex = todos.find(t => t.jira === it.key);
+    if (ex) { delete ex.jgone; if (ex.done) return;
+      const ch = [];
+      if (ex.jstatus && it.status && ex.jstatus !== it.status) ch.push('상태 ' + ex.jstatus + ' → ' + it.status);
+      if (ex.jtitle && ex.jtitle !== title) { ch.push('제목 변경'); ex.text = title; }     // Jira 제목이 바뀐 때만 덮어써서, 내가 고친 제목은 지켜요
+      if (!ex.jtitle) ex.jtitle = title; else ex.jtitle = title;
+      ex.jstatus = it.status; ex.link = ex.link || it.url; ex.src = ex.src || 'jira';
+      if (it.note && !ex.noteEdited && ex.note !== it.note) { if (ex.note) ch.push('설명 변경'); ex.note = it.note; }
+      let ns = 0, nd = 0;
       for (const s of it.subs) { const es = ex.subs.find(x => x.jkey === s.key);
-        if (es) { if (s.done) es.done = true; } else ex.subs.push({ id:uid(), jkey:s.key, text:s.title.slice(0, 60), done:s.done }); }
+        if (es) { if (s.done && !es.done) { es.done = true; nd++; } } else { ex.subs.push({ id:uid(), jkey:s.key, text:s.title.slice(0, 60), done:s.done }); ns++; } }
+      if (ns) ch.push('하위 이슈 +' + ns); if (nd) ch.push('하위 완료 +' + nd);
+      if (ch.length) log.push({ t:'chg', key:it.key, text:ex.text, ch });
       updated++; return; }
-    todos.push({ id:uid() + i, text:it.title.slice(0, 60), done:false, createdAt:now, doneAt:null, jira:it.key, link:it.url, src:'jira', jstatus:it.status,
+    todos.push({ id:uid() + i, text:title, jtitle:title, done:false, createdAt:now, doneAt:null, jira:it.key, link:it.url, src:'jira', fromSync:true, jstatus:it.status,
       note:it.note || '', subs:it.subs.map((s, j) => ({ id:uid() + i + '_' + j, jkey:s.key, text:s.title.slice(0, 60), done:s.done })) });
-    added++;
+    log.push({ t:'add', key:it.key, text:title }); added++;
   });
-  if (added || updated) { wasAllDone = false; sync({ quiet:true }); }
-  return { added, updated };
+  // 내가 가져온 이슈가 담당/진행 목록에서 빠졌다면(완료되었거나 배정이 바뀜) 알려줘요. 자동으로 끝내지는 않아요
+  if (complete) todos.forEach(t => { if (t.fromSync && t.jira && !t.done && !t.jgone && !seen.has(t.jira)) { t.jgone = true; log.push({ t:'gone', key:t.jira, text:t.text }); } });
+  logJira(log);
+  if (added || updated || log.length) { wasAllDone = false; sync({ quiet:true }); }
+  return { added, updated, changed:log.filter(e => e.t === 'chg').length, gone:log.filter(e => e.t === 'gone').length };
 }
 async function jiraSync(silent){
   const r = await window.desktop.jira.mine();
   if (!r.ok) { jiraState.connected = false; renderJira();
     if (!silent) toast(r.error === 'LOGIN' ? '🎫 Jira 로그인이 필요해요' : r.error === 'NOSITE' ? '🎫 먼저 Jira에 로그인해 주세요' : `🎫 Jira에서 못 가져왔어요 (${r.error})`,
       { label:'연결하기', fn:openJira });
-    return; }
+    return { ok:false, error:r.error }; }
   jiraBase = r.site; lsSet(STORE + ':jiraBase', jiraBase); lsSet(STORE + ':jiraSyncedAt', String(Date.now()));
-  const { added, updated } = importJiraIssues(r.issues);
+  const sum = importJiraIssues(r.issues, r.issues.length < 50), { added, updated, changed, gone } = sum;
   if (added) { chime([1318.5, 1760]); for (let i = 0; i < Math.min(added, 5); i++) later(i*.15, () => flyToBasket('🎫')); }
-  if (!silent || added) toast(added ? `🎫 Jira 이슈 ${added}개를 새로 담았어요` + (updated ? ` · ${updated}개 업데이트` : '') : `🎫 새 이슈가 없어요 · ${r.issues.length}개 확인함`);
+  if (!silent || added) toast(added ? `🎫 Jira 이슈 ${added}개를 새로 담았어요` + (changed ? ` · ${changed}개 바뀜` : '') : `🎫 새 이슈가 없어요 · ${r.issues.length}개 확인함` + (changed ? ` · ${changed}개 바뀜` : '') + (gone ? ` · ${gone}개 목록에서 빠짐` : ''));
   renderJira();
+  return { ok:true, total:r.issues.length, ...sum };
 }
 function renderJira(){
   const s = $('jStatus'), on = jiraState.connected, synced = Number(lsGet(STORE + ':jiraSyncedAt'));
@@ -1919,7 +2006,7 @@ function renderJira(){
   t.appendChild(sm); s.appendChild(t);
   $('jSiteField').style.display = on ? 'none' : '';
   $('jLogin').style.display = on ? 'none' : ''; $('jSync').style.display = on ? '' : 'none'; $('jLogout').style.display = on ? '' : 'none';
-  $('jAuto').checked = lsGet(STORE + ':jiraAuto') !== 'off';
+  $('jAuto').checked = lsGet(STORE + ':jiraAuto') !== 'off'; $('jDaily').checked = lsGet(STORE + ':jiraDaily') !== 'off';
 }
 async function openJira(){ closeImport(); $('jiraModal').classList.add('open'); renderJira();
   if (!$('jSite').value) $('jSite').value = jiraState.site || jiraBase || '';
@@ -1932,6 +2019,7 @@ function setupJira(){
   $('jiraModal').addEventListener('click', e => { if (e.target === $('jiraModal') || e.target.hasAttribute('data-close')) closeJira(); });
   $('jPaste').onclick = () => { closeJira(); openImport(); };
   $('jAuto').onchange = () => lsSet(STORE + ':jiraAuto', $('jAuto').checked ? 'on' : 'off');
+  $('jDaily').onchange = () => lsSet(STORE + ':jiraDaily', $('jDaily').checked ? 'on' : 'off');
   $('jLogin').onclick = async () => {
     $('jLogin').textContent = '로그인 창에서 로그인해 주세요…';
     const r = await window.desktop.jira.login($('jSite').value); $('jLogin').textContent = '로그인';
@@ -1954,6 +2042,15 @@ if (window.desktop?.onQuickAdd) {
     return { added, reason: added.length ? '' : ok ? '이미 바구니에 있는 링크예요' : 'todo로 만들 내용을 못 찾았어요' };
   });
   setupJira();
+  // 매일 오전 10시: 데스크톱 앱이 이 창에 "지금 확인해 줘"라고 신호를 보내요. 결과는 시스템 알림으로 보여줘요
+  window.desktop.onJiraDaily && window.desktop.onJiraDaily(async () => {
+    if (lsGet(STORE + ':jiraDaily') === 'off') return { skip:true };
+    jiraState = await window.desktop.jira.status(); if (!jiraState.connected) return { ok:false, error:'LOGIN' };
+    const r = await jiraSync(true); if (!r || !r.ok) return { ok:false, error:(r && r.error) || 'FAIL' };
+    const since = Number(lsGet(STORE + ':jiraDigestAt')) || (Date.now() - 864e5); let log = [];
+    try { log = JSON.parse(lsGet(STORE + ':jiraLog') || '[]').filter(e => e.at > since); } catch {}
+    lsSet(STORE + ':jiraDigestAt', String(Date.now())); return { ok:true, total:r.total, log };
+  });
   window.desktop.onWidgetDone && window.desktop.onWidgetDone(id => setDone(id, true));      // 플로팅 창에서 체크하면 여기서 진짜로 끝내요
   window.desktop.onWidgetAdd && window.desktop.onWidgetAdd(text => throwPaste(text));           // 플로팅 창의 ＋ 칸에 적은 글(링크도 가능)을 담아요
   window.desktop.onWidgetOpen && window.desktop.onWidgetOpen(id => openDetail(id));          // 플로팅 창에서 제목을 누르면 카드가 열려요
@@ -2049,7 +2146,7 @@ function syncFolks(){
     if (n.friend && !others.some(m => m.user_id === n.uid)) { labels.delete(n.label); n.label.el.remove(); labels.delete(n.bubble); n.bubble.el.remove(); scene.remove(n.s); npcs.splice(i, 1); } }
   for (const m of others) { const n = npcs.find(x => x.uid === m.user_id) || makeFolk(m), rank = members.indexOf(m), on = isOnline(m);
     n.m = m; n.home = on || rank >= cabinSpots.length ? null : doorPos(rank);
-    setTag(n.label.el, m.nickname, (on ? '' : '💤 ') + 'Lv.' + m.level); setBubble(n.bubble.el, m.tree && m.tree.msg); }
+    setTag(n.label.el, m.nickname, (on ? '' : '💤 ') + 'Lv.' + m.level); setBubble(n.bubble.el, m.tree && m.tree.msg); dress(n.s, m.tree && m.tree.look); }
   houseOwner = []; members.forEach((m, rank) => { if (rank < cabinGroups.length) houseOwner[rank] = m; });
   applyHouses(); setTag(meLabel.el, '나', F ? F.nick : '포근한 눈뭉치');
 }
@@ -2063,7 +2160,7 @@ function applyHouses(){
 /* ---- 내 상태 올리기 / 친구 상태·인사 받기 ---- */
 async function forestPush(force){
   if (!F) return;
-  const st = { nickname:F.nick, color:F.color, level:levelOf(G.done), done_count:G.done, coverage:Math.round(coverPct*10)/10, balls:G.balls, tree:{ msg:myMsg } }, key = JSON.stringify(st);
+  const st = { nickname:F.nick, color:F.color, level:levelOf(G.done), done_count:G.done, coverage:Math.round(coverPct*10)/10, balls:G.balls, tree:{ msg:myMsg, look:G.look } }, key = JSON.stringify(st);
   if (!force && key === lastPushKey && Date.now() - lastPushAt < 60000) return;
   await sb('PATCH', '/rest/v1/members?forest_id=eq.' + F.forestId + '&user_id=eq.' + myUid(), { ...st, updated_at:new Date().toISOString() });
   lastPushKey = key; lastPushAt = Date.now();
@@ -2218,24 +2315,45 @@ if (F) { pickColor = F.color || pickColor; setTimeout(forestTick, 1500); } else 
 /* =========================================================
    크리스마스 D-day + 오늘의 캐롤
    ========================================================= */
-const CAROLS = [
-  ['All I Want for Christmas Is You', 'Mariah Carey', '💘'], ['Last Christmas', 'Wham!', '💔'], ['Jingle Bell Rock', 'Bobby Helms', '🕺'],
-  ['White Christmas', 'Bing Crosby', '❄️'], ["Rockin' Around the Christmas Tree", 'Brenda Lee', '🎄'], ['Santa Baby', 'Eartha Kitt', '🎅'],
-  ['Christmas (Baby Please Come Home)', 'Darlene Love', '🥁'], ['Fairytale of New York', 'The Pogues & Kirsty MacColl', '🍻'], ["Do They Know It's Christmas?", 'Band Aid', '🤝'],
-  ['Happy Xmas (War Is Over)', 'John Lennon & Yoko Ono', '🕊️'], ['Driving Home for Christmas', 'Chris Rea', '🚗'], ['Wonderful Christmastime', 'Paul McCartney', '🎹'],
-  ['Merry Xmas Everybody', 'Slade', '🎸'], ['Underneath the Tree', 'Kelly Clarkson', '🎁'], ['Mistletoe', 'Justin Bieber', '💋'],
-  ["It's the Most Wonderful Time of the Year", 'Andy Williams', '✨'], ['Have Yourself a Merry Little Christmas', 'Judy Garland', '🕯️'], ['Let It Snow! Let It Snow! Let It Snow!', 'Dean Martin', '☃️'],
-  ['Santa Tell Me', 'Ariana Grande', '🛷'], ['Christmas Lights', 'Coldplay', '💡'], ['Cozy Little Christmas', 'Katy Perry', '🧦'], ['Merry Christmas Mr. Lawrence', 'Ryuichi Sakamoto', '🎼'],
-  ['The Christmas Song', 'Nat King Cole', '🔥'], ['Sleigh Ride', 'The Ronettes', '🔔'], ['Feliz Navidad', 'José Feliciano', '🪇'], ['Little Saint Nick', 'The Beach Boys', '🏄'],
-  ['Please Come Home for Christmas', 'Eagles', '🏠'], ['Blue Christmas', 'Elvis Presley', '💙'], ['Step Into Christmas', 'Elton John', '🎩'], ['Merry Christmas', 'Ed Sheeran & Elton John', '🎄'],
+const CAROLS = [ // [제목, 가수, 이모지, 유튜브 영상 ID]
+  ["All I Want for Christmas Is You", "Mariah Carey", "💘", "aAkMkVFwAoo"],
+  ["Last Christmas", "Wham!", "💔", "E8gmARGvPlI"],
+  ["Jingle Bell Rock", "Bobby Helms", "🕺", "ZnDmmiiFSUU"],
+  ["White Christmas", "Bing Crosby", "❄️", "v5ryZdpEHqM"],
+  ["Rockin' Around the Christmas Tree", "Brenda Lee", "🎄", "TFsZy9t-qDc"],
+  ["Santa Baby", "Eartha Kitt", "🎅", "HTCFi4l3nkY"],
+  ["Christmas (Baby Please Come Home)", "Darlene Love", "🥁", "vf4ZXBzbAio"],
+  ["Fairytale of New York", "The Pogues & Kirsty MacColl", "🍻", "j9jbdgZidu8"],
+  ["Do They Know It's Christmas?", "Band Aid", "🤝", "RH-xd5bPKTA"],
+  ["Happy Xmas (War Is Over)", "John Lennon & Yoko Ono", "🕊️", "g_kj60DIq2M"],
+  ["Driving Home for Christmas", "Chris Rea", "🚗", "DDt3u2Ev1cI"],
+  ["Wonderful Christmastime", "Paul McCartney", "🎹", "94Ye-3C1FC8"],
+  ["Merry Xmas Everybody", "Slade", "🎸", "WM7M7zSMJcw"],
+  ["Underneath the Tree", "Kelly Clarkson", "🎁", "EM2Fnp_qnE8"],
+  ["Mistletoe", "Justin Bieber", "💋", "LUjn3RpkcKY"],
+  ["It's the Most Wonderful Time of the Year", "Andy Williams", "✨", "AN_R4pR1hck"],
+  ["Have Yourself a Merry Little Christmas", "Judy Garland", "🕯️", "Tt9L2uWFI4Y"],
+  ["Let It Snow! Let It Snow! Let It Snow!", "Dean Martin", "☃️", "Rnil5LyK_B0"],
+  ["Santa Tell Me", "Ariana Grande", "🛷", "GwWaFgu8q2w"],
+  ["Christmas Lights", "Coldplay", "💡", "z1rYmzQ8C9Q"],
+  ["Cozy Little Christmas", "Katy Perry", "🧦", "sg8Gk1iXEIs"],
+  ["Merry Christmas Mr. Lawrence", "Ryuichi Sakamoto", "🎼", "ELJf83TelA0"],
+  ["The Christmas Song", "Nat King Cole", "🔥", "wKhRnZZ0cJI"],
+  ["Sleigh Ride", "The Ronettes", "🔔", "DkXIJe8CaIc"],
+  ["Feliz Navidad", "José Feliciano", "🪇", "N8NcQzMQN_U"],
+  ["Little Saint Nick", "The Beach Boys", "🏄", "xp9rK8FmYog"],
+  ["Please Come Home for Christmas", "Eagles", "🏠", "7Rv3wfwIVBc"],
+  ["Blue Christmas", "Elvis Presley", "💙", "3KK6sMo8NBY"],
+  ["Step Into Christmas", "Elton John", "🎩", "IbRtGMm96F8"],
+  ["Merry Christmas", "Ed Sheeran & Elton John", "🎄", "Q_yuO8UNGmY"],
 ];
 function daysToXmas(){ const n = new Date(), t0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()); let x = new Date(n.getFullYear(), 11, 25); if (t0 > x) x = new Date(n.getFullYear() + 1, 11, 25); return Math.round((x - t0)/86400000); }
-function renderDday(){ const d = daysToXmas(); $('ddNum').textContent = d === 0 ? 'D-DAY' : 'D-' + d; $('ddSub').textContent = d === 0 ? '메리 크리스마스! 🎅' : d === 1 ? '내일이 크리스마스예요' : '크리스마스까지'; }
+function renderDday(){ const d = daysToXmas(); $('ddaySky').textContent = d === 0 ? 'D-DAY' : 'D-' + d; }
 let carolShift = 0;
 function carolOfToday(){ const n = new Date(), doy = Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(n.getFullYear(), 0, 0))/86400000); return CAROLS[(doy*7 + carolShift) % CAROLS.length]; }
-function renderCarol(){ const c = carolOfToday(); $('carolEmo').textContent = c[2]; $('carolT').textContent = c[0]; $('carolA').textContent = c[1] + ' · 오늘의 캐롤'; }
+function renderCarol(){ const c = carolOfToday(); $('carolEmo').textContent = c[2]; $('carolT').textContent = c[0]; $('carolA').textContent = c[1]; }
 $('carol').onclick = e => { if (e.target.id === 'carolNext') { carolShift++; renderCarol(); return; }
-  const c = carolOfToday(); window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(c[0] + ' ' + c[1]), '_blank'); };
+  const c = carolOfToday(); window.open('https://www.youtube.com/watch?v=' + c[3], '_blank'); };
 renderDday(); renderCarol(); setInterval(() => { renderDday(); if (!carolShift) renderCarol(); }, 3600000);
 
 /* =========================================================
