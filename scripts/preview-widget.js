@@ -15,6 +15,6 @@ app.whenReady().then(async () => {
   await js(`localStorage.setItem('xmas-forest-todos-v1', ${JSON.stringify(JSON.stringify(todos))}); document.body.style.background = 'linear-gradient(160deg,#5b7fd6,#c58fb0)'; null`);
   await win.loadFile(path.join(__dirname, '..', 'widget.html'));
   await js(`document.body.style.background = 'linear-gradient(160deg,#5b7fd6,#c58fb0)'; null`); await wait(1500);
-  fs.writeFileSync(path.join(OUT, 'widget.png'), (await win.webContents.capturePage()).toPNG()); console.log('saved widget');
+  fs.writeFileSync(path.join(OUT, 'widget.png'), (await win.webContents.capturePage()).toPNG()); console.log('saved widget'); await js("document.getElementById('panel').classList.add('min'); document.getElementById('bMin').textContent='＋'; null"); win.setContentSize(300, 52); await wait(800); fs.writeFileSync(path.join(OUT, 'widget-min.png'), (await win.webContents.capturePage()).toPNG()); console.log('saved widget-min');
   app.quit();
 });

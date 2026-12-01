@@ -108,7 +108,8 @@ function createTray() {
 }
 
 /* ---------- 플로팅 todo 창: 화면 오른쪽에 반투명하게 떠 있어요 ---------- */
-let widget = null;
+let widget = null, wCollapsed = false;
+const W_MIN_H = 52; // 접었을 때 높이 (제목 줄만)
 const wCfgPath = () => path.join(app.getPath('userData'), 'widget.json');
 const loadW = () => { try { return JSON.parse(fs.readFileSync(wCfgPath(), 'utf8')); } catch { return {}; } };
 const saveW = (patch) => { try { fs.writeFileSync(wCfgPath(), JSON.stringify({ ...loadW(), ...patch })); } catch {} };
@@ -122,9 +123,13 @@ function createWidget() {
   widget = new BrowserWindow({ ...b, minWidth: 220, minHeight: 160, frame: false, transparent: true, hasShadow: false, alwaysOnTop: true, skipTaskbar: true, show: false,
     backgroundColor: '#00000000', title: APP_NAME + ' · 플로팅', webPreferences: { preload: path.join(__dirname, 'widget-preload.js'), contextIsolation: true, nodeIntegration: false } });
   widget.setAlwaysOnTop(true, 'floating');
+  widget.setMaximizable(false); // 윗줄을 더블클릭해도 최대화되지 않게
+  wCollapsed = !!loadW().collapsed;
+  if (wCollapsed) { widget.setMinimumSize(220, W_MIN_H); widget.setSize(b.width, W_MIN_H); }
+  widget.webContents.on('did-finish-load', () => { if (widget) widget.webContents.send('widget-collapsed', wCollapsed); });
   widget.loadFile(path.join(__dirname, 'widget.html'));
   widget.once('ready-to-show', () => widget && widget.showInactive());
-  const keep = () => { if (widget) saveW({ bounds: widget.getBounds() }); };
+  const keep = () => { if (!widget) return; const nb = widget.getBounds(); if (wCollapsed) nb.height = (loadW().bounds || {}).height || 520; saveW({ bounds: nb }); };
   widget.on('moved', keep); widget.on('resized', keep);
   widget.on('closed', () => { widget = null; });
   widget.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -134,6 +139,14 @@ function setWidget(on) {
   if (on) createWidget(); else if (widget) { widget.close(); widget = null; }
   if (tray) buildTrayMenu();
 }
+function applyCollapse(on) {
+  if (!widget) return;
+  const b = widget.getBounds(); wCollapsed = on; saveW({ collapsed: on });
+  if (on) { saveW({ bounds: b }); widget.setMinimumSize(220, W_MIN_H); widget.setBounds({ x: b.x, y: b.y, width: b.width, height: W_MIN_H }); }
+  else { const full = (loadW().bounds || {}).height || 520; widget.setMinimumSize(220, 160); widget.setBounds({ x: b.x, y: b.y, width: b.width, height: Math.max(160, full) }); }
+  widget.webContents.send('widget-collapsed', on);
+}
+ipcMain.on('widget:collapse', (_e, on) => applyCollapse(!!on));
 ipcMain.handle('widget:set', (_e, on) => { setWidget(!!on); return !!widget; });
 ipcMain.handle('widget:status', () => !!widget);
 ipcMain.on('widget:hide', () => setWidget(false));
