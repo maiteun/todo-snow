@@ -20,7 +20,9 @@
       "wallpaper.html",
       "main.js",
       "preload.js",
-      "package.json"
+      "package.json",
+      "widget.html",
+      "widget-preload.js"
     ],
     "directories": {
       "output": "dist",

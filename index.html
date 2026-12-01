@@ -372,6 +372,7 @@ body.wall .tag:not(.me){display:none}
 </div>
 
 <div class="hud top-right">
+  <button class="iconbtn glass" id="pinBtn" data-tip="플로팅 할 일 창 · 화면 오른쪽에 띄우기" style="display:none">📌</button>
   <button class="iconbtn glass" id="forestBtn" data-tip="친구 숲 · 동료와 함께">🌲</button>
   <button class="iconbtn glass" id="helpBtn" data-tip="사용법 다시 보기">❓</button>
   <button class="iconbtn glass" id="soundBtn" data-tip="소리 켜기/끄기">🔔</button>
@@ -1943,6 +1944,11 @@ if (window.desktop?.onQuickAdd) {
     return { added, reason: added.length ? '' : ok ? '이미 바구니에 있는 링크예요' : '할 일로 만들 내용을 못 찾았어요' };
   });
   setupJira();
+  window.desktop.onWidgetDone && window.desktop.onWidgetDone(id => setDone(id, true));      // 플로팅 창에서 체크하면 여기서 진짜로 끝내요
+  window.desktop.onWidgetOpen && window.desktop.onWidgetOpen(id => openDetail(id));          // 플로팅 창에서 제목을 누르면 카드가 열려요
+  if (window.desktop.widget) { const pb = $('pinBtn'); pb.style.display = '';
+    pb.onclick = async () => { const on = await window.desktop.widget.status(); await window.desktop.widget.set(!on);
+      toast(on ? '📌 플로팅 창을 껐어요' : '📌 화면 오른쪽에 플로팅 창을 띄웠어요 · 트레이 메뉴에서 끌 수 있어요'); }; }
   const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
   setTimeout(async () => { try { const cur = await window.desktop.version(), r = await fetch('https://api.github.com/repos/maiteun/todo-snow-download/releases/latest'); if (!r.ok) return;
     const j = await r.json(), latest = String(j.tag_name || '').replace(/^v/, '');

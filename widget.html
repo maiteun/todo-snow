@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>크리스마스 할 일 숲 · 플로팅</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+:root{--a:.5;--gold:#ffd36e;--text:#f4f6ff;--muted:#b9c3e6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;-webkit-user-select:none;user-select:none}
+body{font-family:'Gowun Dodum',system-ui,sans-serif;color:var(--text);font-size:12.5px}
+.panel{position:absolute;inset:6px;display:flex;flex-direction:column;border-radius:18px;background:rgba(10,16,41,var(--a));border:1px solid rgba(255,255,255,.14);overflow:hidden;transition:background .2s}
+.panel:hover{background:rgba(10,16,41,.88)}
+header{display:flex;align-items:center;gap:6px;padding:10px 10px 8px 14px;-webkit-app-region:drag;cursor:move}
+header h1{flex:1;margin:0;font:400 14px 'Jua';text-shadow:0 1px 3px rgba(0,0,0,.6)}
+header h1 small{font:400 11.5px 'Gowun Dodum';color:var(--muted);margin-left:6px}
+header button{-webkit-app-region:no-drag;width:24px;height:24px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:var(--text);font-size:12px;cursor:pointer;display:grid;place-items:center;padding:0}
+header button:hover{background:rgba(255,255,255,.24)}
+.list{flex:1;overflow:auto;padding:0 8px 8px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+.item{display:flex;gap:9px;align-items:flex-start;padding:8px 8px;border-radius:12px;transition:background .15s,opacity .3s,transform .3s}
+.item:hover{background:rgba(255,255,255,.08)}
+.item.gone{opacity:0;transform:translateX(24px)}
+.chk{flex:none;width:19px;height:19px;margin-top:1px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:transparent;cursor:pointer;padding:0;color:transparent;font-size:11px;display:grid;place-items:center}
+.chk:hover{border-color:var(--gold);color:rgba(255,211,110,.8)}
+.body{flex:1;min-width:0;cursor:pointer}
+.t{line-height:1.4;word-break:break-word;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.sub{margin-top:2px;color:var(--muted);font-size:11.5px;text-shadow:0 1px 3px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{flex:none;align-self:center;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.14);font-size:10.5px;color:var(--muted)}
+.empty{padding:26px 16px;text-align:center;color:var(--muted);line-height:1.7;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+</style>
+</head>
+<body>
+<div class="panel" id="panel">
+  <header><h1>🎄 할 일<small id="count"></small></h1>
+    <button id="bAlpha" title="투명도 바꾸기">◐</button><button id="bOpen" title="앱 열기">↗</button><button id="bHide" title="숨기기 (트레이 메뉴에서 다시 켤 수 있어요)">✕</button></header>
+  <div class="list" id="list"></div>
+</div>
+<script>
+const STORE = 'xmas-forest-todos-v1', AKEY = STORE + ':widgetAlpha', ALPHAS = [.22, .4, .6, .85];
+const $ = id => document.getElementById(id), api = window.widgetApi || { done(){}, open(){}, hide(){} };
+const lg = k => { try { return localStorage.getItem(k); } catch { return null; } };
+function setAlpha(i){ const a = ALPHAS[i]; document.documentElement.style.setProperty('--a', a); try { localStorage.setItem(AKEY, String(i)); } catch {} }
+let ai = Number(lg(AKEY)); if (!(ai >= 0 && ai < ALPHAS.length)) ai = 1; setAlpha(ai);
+$('bAlpha').onclick = () => { ai = (ai + 1) % ALPHAS.length; setAlpha(ai); };
+$('bOpen').onclick = () => api.open(null); $('bHide').onclick = () => api.hide();
+function load(){ try { const a = JSON.parse(lg(STORE)); return Array.isArray(a) ? a : []; } catch { return []; } }
+function render(){
+  const all = load(), todos = all.filter(t => !t.done), list = $('list'); list.innerHTML = '';
+  $('count').textContent = todos.length ? todos.length + '개 남음' : '';
+  if (!todos.length) { const e = document.createElement('div'); e.className = 'empty';
+    e.innerHTML = all.length ? '오늘 할 일을 모두 끝냈어요 🎉' : '아직 할 일이 없어요<br>링크를 복사하고 Ctrl+Alt+T 를 눌러 보세요'; list.appendChild(e); return; }
+  for (const t of todos) {
+    const subs = Array.isArray(t.subs) ? t.subs : [], d = subs.filter(s => s.done).length, next = subs.find(s => !s.done);
+    const row = document.createElement('div'); row.className = 'item';
+    const c = document.createElement('button'); c.className = 'chk'; c.textContent = '✓'; c.title = '끝냈어요';
+    c.onclick = e => { e.stopPropagation(); row.classList.add('gone'); setTimeout(() => api.done(t.id), 220); };
+    const b = document.createElement('div'); b.className = 'body'; b.onclick = () => api.open(t.id);
+    const tt = document.createElement('div'); tt.className = 't'; tt.textContent = t.text; b.appendChild(tt);
+    if (next) { const s = document.createElement('div'); s.className = 'sub'; s.textContent = '└ 다음: ' + next.text; b.appendChild(s); }
+    row.append(c, b);
+    if (subs.length) { const g = document.createElement('span'); g.className = 'badge'; g.textContent = d + '/' + subs.length; row.appendChild(g); }
+    list.appendChild(row);
+  }
+}
+addEventListener('storage', e => { if (e.key === STORE || e.key === null) render(); if (e.key === AKEY) { const i = Number(e.newValue); if (i >= 0 && i < ALPHAS.length) { ai = i; setAlpha(i); } } });
+setInterval(render, 4000); render();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 // 크리스마스 할 일 숲 - 데스크톱 앱 (Electron)
 // - 창을 닫아도 트레이에 남아 있어요
 // - Ctrl+Alt+T: 지금 복사해 둔 링크/글을 바로 할 일 바구니에 담아요
-const { app, BrowserWindow, Tray, Menu, globalShortcut, clipboard, Notification, nativeImage, ipcMain, shell, session } = require('electron');
+const { app, BrowserWindow, Tray, Menu, globalShortcut, clipboard, Notification, nativeImage, ipcMain, shell, session, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const zlib = require('zlib');
@@ -92,6 +92,7 @@ function buildTrayMenu() {
     { label: '🎄 열기', click: showWin },
     { label: `📋 복사한 내용 바구니에 담기  (${hotkeyLabel()})`, click: quickAdd },
     { type: 'separator' },
+    { label: '📌 플로팅 할 일 창 (화면 오른쪽)', type: 'checkbox', checked: !!widget, click: (item) => setWidget(item.checked) },
     { label: IS_MAC ? '로그인할 때 실행' : 'Windows 시작할 때 실행', type: 'checkbox', checked: auto, click: (item) => { app.setLoginItemSettings(loginItemOpts(item.checked)); } },
     { type: 'separator' },
     { label: '종료', click: () => { quitting = true; app.quit(); } },
@@ -103,6 +104,39 @@ function createTray() {
   tray.on('click', showWin);
   buildTrayMenu();
 }
+
+/* ---------- 플로팅 할 일 창: 화면 오른쪽에 반투명하게 떠 있어요 ---------- */
+let widget = null;
+const wCfgPath = () => path.join(app.getPath('userData'), 'widget.json');
+const loadW = () => { try { return JSON.parse(fs.readFileSync(wCfgPath(), 'utf8')); } catch { return {}; } };
+const saveW = (patch) => { try { fs.writeFileSync(wCfgPath(), JSON.stringify({ ...loadW(), ...patch })); } catch {} };
+function createWidget() {
+  if (widget) return;
+  const wa = screen.getPrimaryDisplay().workArea, w = 300, h = Math.min(520, wa.height - 140);
+  const home = { x: wa.x + wa.width - w - 14, y: wa.y + 90, width: w, height: h };
+  let b = loadW().bounds || home;
+  const d = screen.getDisplayMatching(b).workArea; // 모니터가 바뀌어 화면 밖이면 오른쪽으로 되돌려요
+  if (b.x + b.width < d.x + 40 || b.x > d.x + d.width - 40 || b.y > d.y + d.height - 40) b = home;
+  widget = new BrowserWindow({ ...b, minWidth: 220, minHeight: 160, frame: false, transparent: true, hasShadow: false, alwaysOnTop: true, skipTaskbar: true, show: false,
+    backgroundColor: '#00000000', title: APP_NAME + ' · 플로팅', webPreferences: { preload: path.join(__dirname, 'widget-preload.js'), contextIsolation: true, nodeIntegration: false } });
+  widget.setAlwaysOnTop(true, 'floating');
+  widget.loadFile(path.join(__dirname, 'widget.html'));
+  widget.once('ready-to-show', () => widget && widget.showInactive());
+  const keep = () => { if (widget) saveW({ bounds: widget.getBounds() }); };
+  widget.on('moved', keep); widget.on('resized', keep);
+  widget.on('closed', () => { widget = null; });
+  widget.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+}
+function setWidget(on) {
+  saveW({ visible: !!on });
+  if (on) createWidget(); else if (widget) { widget.close(); widget = null; }
+  if (tray) buildTrayMenu();
+}
+ipcMain.handle('widget:set', (_e, on) => { setWidget(!!on); return !!widget; });
+ipcMain.handle('widget:status', () => !!widget);
+ipcMain.on('widget:hide', () => setWidget(false));
+ipcMain.on('widget:done', (_e, id) => { if (win) win.webContents.send('widget-done', id); });
+ipcMain.on('widget:open', (_e, id) => { showWin(); if (win && id) win.webContents.send('widget-open', id); });
 
 /* ---------- 단축키로 담기 ---------- */
 function quickAdd() {
@@ -210,6 +244,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     createWindow();
     createTray();
+    if (loadW().visible) createWidget();
     if (!globalShortcut.register(HOTKEY, quickAdd)) notify('단축키를 쓸 수 없어요', `${hotkeyLabel()} 를 다른 프로그램이 쓰고 있어요. 트레이 메뉴에서 담기를 눌러주세요`);
   });
   app.on('activate', showWin); // 맥: 독 아이콘을 누르면 창을 다시 열어요
