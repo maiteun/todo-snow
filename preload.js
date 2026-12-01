@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld('desktop', {
   isDesktop: true,
   version: () => ipcRenderer.invoke('app:version'),
   onJiraDaily: (handler) => ipcRenderer.on('jira-daily', async () => { let r; try { r = await handler(); } catch (e) { r = { ok: false, error: String((e && e.message) || e) }; } ipcRenderer.send('jira-daily-result', r); }),
+  appInfo: () => ipcRenderer.invoke('app:info'),
+  updater: { state: () => ipcRenderer.invoke('updater:state'), install: () => ipcRenderer.invoke('updater:install'), onState: (h) => ipcRenderer.on('updater', (_e, s) => h(s)) },
   // 플로팅 todo 창
   widget: { set: (on) => ipcRenderer.invoke('widget:set', on), status: () => ipcRenderer.invoke('widget:status') },
   onWidgetDone: (h) => ipcRenderer.on('widget-done', (_e, id) => h(id)),

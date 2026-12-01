@@ -523,6 +523,15 @@ body.wall .tag:not(.me){display:none}
   <div id="chatBody"><div id="chatLog"></div><input id="chatIn" placeholder="한마디 남기기 · 하루 뒤 사라져요" maxlength="120" autocomplete="off"></div>
 </div>
 
+<div class="modal" id="updateGate" style="z-index:90;background:rgba(5,8,22,.8);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)">
+  <div class="sheet glass" style="width:min(380px,calc(100% - 32px));text-align:center">
+    <div style="font-size:42px;line-height:1">🎁</div><h3 style="margin-top:8px">새 버전이 나왔어요</h3>
+    <p class="sub" id="ugTxt" style="text-align:center"></p>
+    <button class="btn cta" id="ugGo" style="width:100%">다운로드 페이지 열기</button>
+    <button class="btn" id="ugRecheck" style="width:100%;margin-top:8px">다시 확인</button>
+  </div>
+</div>
+
 <div class="modal" id="threadModal">
   <div class="sheet glass" style="width:min(380px,calc(100% - 32px))">
     <h3 id="thTitle">💬 한마디</h3>
@@ -2149,10 +2158,23 @@ if (window.desktop?.onQuickAdd) {
   if (window.desktop.widget) { const pb = $('pinBtn'); pb.style.display = '';
     pb.onclick = async () => { const on = await window.desktop.widget.status(); await window.desktop.widget.set(!on);
       toast(on ? '📌 플로팅 창을 껐어요' : '📌 화면 오른쪽에 플로팅 창을 띄웠어요 · 트레이 메뉴에서 끌 수 있어요'); }; }
+  // 새 버전이 나오면 업데이트하기 전에는 쓸 수 없어요 (같은 버전이어야 같은 트리·채팅이 맞아서요)
   const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
-  setTimeout(async () => { try { const cur = await window.desktop.version(), r = await fetch('https://api.github.com/repos/maiteun/todo-snow-download/releases/latest'); if (!r.ok) return;
-    const j = await r.json(), latest = String(j.tag_name || '').replace(/^v/, '');
-    if (latest && newer(latest, cur) && lsGet(STORE + ':updSeen') !== latest) { lsSet(STORE + ':updSeen', latest); toast('🎁 새 버전 ' + latest + ' 이 나왔어요', { label:'받으러 가기', fn:() => window.open(j.html_url) }); } } catch {} }, 6000);
+  let upd = { state:'none' }, latestV = '', curV = '', packaged = false, autoOK = false;
+  function renderGate(){
+    const outdated = packaged && ((latestV && curV && newer(latestV, curV)) || ['available', 'downloading', 'ready'].includes(upd.state));
+    $('updateGate').classList.toggle('open', !!outdated); if (!outdated) return;
+    const go = $('ugGo'), v = latestV || upd.version || '';
+    $('ugTxt').textContent = '새 버전' + (v ? ' ' + v : '') + ' 이 나왔어요. 모두가 같은 버전이어야 같은 트리와 채팅이 맞게 보여서, 업데이트한 뒤에 쓸 수 있어요.';
+    if (autoOK && upd.state === 'ready') { go.textContent = '지금 업데이트 (자동으로 다시 켜져요)'; go.disabled = false; go.onclick = async () => { go.disabled = true; go.textContent = '업데이트하는 중…'; if (!(await window.desktop.updater.install())) { go.disabled = false; go.textContent = '다운로드 페이지 열기'; go.onclick = () => window.open('https://maiteun.github.io/todo-snow-download/'); } }; }
+    else if (autoOK && (upd.state === 'available' || upd.state === 'downloading')) { go.textContent = '새 버전을 받는 중… ' + (upd.percent || 0) + '%'; go.disabled = true; }
+    else { go.textContent = '다운로드 페이지 열기'; go.disabled = false; go.onclick = () => window.open('https://maiteun.github.io/todo-snow-download/'); }
+  }
+  async function checkUpdate(){ try { const r = await fetch('https://api.github.com/repos/maiteun/todo-snow-download/releases/latest'); if (r.ok) { const j = await r.json(); latestV = String(j.tag_name || '').replace(/^v/, ''); lsSet(STORE + ':updLatest', latestV); } } catch {} renderGate(); }
+  $('ugRecheck').onclick = checkUpdate;
+  (async () => { try { const i = await window.desktop.appInfo(); curV = i.version; packaged = i.packaged; autoOK = i.auto; latestV = lsGet(STORE + ':updLatest') || ''; upd = await window.desktop.updater.state();
+    renderGate(); window.desktop.updater.onState(st => { upd = st; renderGate(); }); setTimeout(checkUpdate, 1200); setInterval(checkUpdate, 60*60*1000); } catch {} })();
+  
   const hk = window.desktop.hotkey || 'Ctrl+Alt+T';
   document.querySelector('.drawer .dsub').textContent = `끝낼 때마다 ❄️ +1 · 링크 복사 후 ${hk} 로 어디서든 바로 담기`;
   document.querySelector('.linkhint').innerHTML = `💡 다른 창에서도 링크를 복사하고 <b>${hk}</b> 를 누르면 바로 담겨요`;

@@ -5,6 +5,8 @@ const { app, BrowserWindow, Tray, Menu, globalShortcut, clipboard, Notification,
 const path = require('path');
 const fs = require('fs');
 const zlib = require('zlib');
+const os = require('os');
+const { spawn } = require('child_process');
 // 앱 이름이 바뀌어도 데이터 폴더는 예전 이름 그대로 써서, 이미 담아 둔 todo와 설정이 사라지지 않게 해요
 app.setPath('userData', path.join(app.getPath('appData'), '크리스마스 할 일 숲'));
 
@@ -184,6 +186,69 @@ ipcMain.on('jira-daily-result', (_e, r) => {
   notify('🎫 Jira 확인 (오전 ' + JIRA_DAILY_HOUR + '시)', lines.length ? lines.join('\n') : '바뀐 이슈가 없어요 · 진행 중 ' + r.total + '개');
 });
 
+/* ---------- 자동 업데이트 ----------
+   새 버전이 올라오면 조용히 받아 두고, 화면에서 "지금 업데이트"를 누르면 설치하고 다시 켜져요.
+   - 윈도우: electron-updater 로 처리해요
+   - 맥: 개발자 인증서가 없어서 일반 방식은 못 써요. 대신 앱이 직접 새 zip 을 받아서, 앱이 꺼진 틈에 같은 자리에 덮어쓰고 다시 켜요
+     (앱이 직접 받은 파일에는 "인터넷에서 받은 파일" 표시가 안 붙어서 "손상되었다/확인되지 않은 개발자" 경고도 안 나요) */
+let updState = { state: 'none' }, autoUpdater = null, macZip = null, macBusy = false;
+const UPD_API = 'https://api.github.com/repos/maiteun/todo-snow-download/releases/latest';
+const updSend = (s) => { updState = s; if (win && !win.isDestroyed()) win.webContents.send('updater', s); };
+const newerV = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+ipcMain.handle('updater:state', () => updState);
+ipcMain.handle('updater:install', () => {
+  if (process.platform === 'win32' && autoUpdater) { quitting = true; autoUpdater.quitAndInstall(true, true); return true; }
+  if (process.platform === 'darwin' && macZip) {
+    const appPath = path.resolve(process.execPath, '..', '..', '..');
+    if (!appPath.endsWith('.app')) return false;
+    try { fs.accessSync(path.dirname(appPath), fs.constants.W_OK); } catch { updSend({ state: 'error', version: updState.version }); return false; }
+    const sh = path.join(os.tmpdir(), 'todo-snow-update.sh');
+    fs.writeFileSync(sh, [
+      '#!/bin/sh', 'PID="$1"; ZIP="$2"; APP="$3"',
+      'while kill -0 "$PID" 2>/dev/null; do sleep 0.5; done',
+      'TMP=$(mktemp -d)', 'if ditto -x -k "$ZIP" "$TMP"; then',
+      '  NEW=$(ls -d "$TMP"/*.app | head -1)', '  rm -rf "$APP.old"; mv "$APP" "$APP.old"',
+      '  if ditto "$NEW" "$APP"; then rm -rf "$APP.old"; else rm -rf "$APP"; mv "$APP.old" "$APP"; fi', 'fi',
+      'xattr -cr "$APP" 2>/dev/null', 'rm -rf "$TMP" "$ZIP"', 'open "$APP"', ''].join('\n'), { mode: 0o755 });
+    spawn('/bin/sh', [sh, String(process.pid), macZip, appPath], { detached: true, stdio: 'ignore' }).unref();
+    quitting = true; app.quit(); return true;
+  }
+  return false;
+});
+async function macCheck() {
+  if (macBusy || macZip) return; macBusy = true;
+  try {
+    const r = await fetch(UPD_API, { headers: { 'User-Agent': 'todo-snow-updater', Accept: 'application/vnd.github+json' } }); if (!r.ok) return;
+    const j = await r.json(), v = String(j.tag_name || '').replace(/^v/, '');
+    if (!v || !newerV(v, app.getVersion())) { updSend({ state: 'none' }); return; }
+    const asset = (j.assets || []).find((a) => a.name.endsWith('-' + process.arch + '.zip')); if (!asset) { updSend({ state: 'error', version: v }); return; }
+    updSend({ state: 'available', version: v });
+    const dest = path.join(os.tmpdir(), asset.name), res = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'todo-snow-updater' } });
+    if (!res.ok || !res.body) throw new Error('download ' + res.status);
+    const total = Number(res.headers.get('content-length')) || asset.size || 0, out = fs.createWriteStream(dest), reader = res.body.getReader(); let got = 0, last = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; out.write(value); got += value.length;
+      if (total && Date.now() - last > 400) { last = Date.now(); updSend({ state: 'downloading', percent: Math.round(got / total * 100), version: v }); } }
+    await new Promise((ok, no) => { out.end(); out.on('finish', ok); out.on('error', no); });
+    if (total && got !== total) throw new Error('size mismatch');
+    macZip = dest; updSend({ state: 'ready', version: v });
+  } catch (e) { updSend({ state: 'error', version: updState.version }); }
+  finally { macBusy = false; }
+}
+function setupUpdater() {
+  if (!app.isPackaged) return;
+  if (process.platform === 'win32') {
+    try { autoUpdater = require('electron-updater').autoUpdater; } catch (e) { return; }
+    autoUpdater.autoDownload = true; autoUpdater.autoInstallOnAppQuit = true;
+    autoUpdater.on('update-available', (i) => updSend({ state: 'available', version: i.version }));
+    autoUpdater.on('download-progress', (p) => updSend({ state: 'downloading', percent: Math.round(p.percent || 0), version: updState.version }));
+    autoUpdater.on('update-downloaded', (i) => updSend({ state: 'ready', version: i.version }));
+    autoUpdater.on('update-not-available', () => updSend({ state: 'none' }));
+    autoUpdater.on('error', () => updSend({ state: 'error' }));
+    const check = () => autoUpdater.checkForUpdates().catch(() => {});
+    setTimeout(check, 8000); setInterval(check, 60 * 60 * 1000);
+  } else if (process.platform === 'darwin') { setTimeout(macCheck, 8000); setInterval(macCheck, 60 * 60 * 1000); }
+}
+
 /* ---------- 단축키로 담기 ---------- */
 function quickAdd() {
   const text = clipboard.readText();
@@ -239,6 +304,7 @@ function adfToText(n) { // Jira 설명(ADF 형식) → 일반 글
   return walk(n).replace(/\n{3,}/g, '\n\n').trim();
 }
 ipcMain.handle('app:version', () => app.getVersion());
+ipcMain.handle('app:info', () => ({ version: app.getVersion(), packaged: app.isPackaged, auto: app.isPackaged && (process.platform === 'win32' || process.platform === 'darwin') }));
 ipcMain.handle('jira:status', async () => {
   const { site } = loadCfg(); if (!site) return { connected: false };
   try { const me = await jiraFetch(site, '/rest/api/3/myself'); return { connected: true, site, user: me.displayName }; }
@@ -291,6 +357,7 @@ if (!app.requestSingleInstanceLock()) {
     createWindow();
     createTray();
     if (loadW().visible) createWidget();
+    setupUpdater();
     setInterval(jiraDailyCheck, 60 * 1000); setTimeout(jiraDailyCheck, 25 * 1000);
     if (!globalShortcut.register(HOTKEY, quickAdd)) notify('단축키를 쓸 수 없어요', `${hotkeyLabel()} 를 다른 프로그램이 쓰고 있어요. 트레이 메뉴에서 담기를 눌러주세요`);
   });

@@ -32,6 +32,9 @@ jobs:
           path: |
             dist/*.exe
             dist/*.dmg
+            dist/*.zip
+            dist/*.blockmap
+            dist/latest*.yml
   # 태그(예: v0.1.1)를 올렸을 때만: 만들어진 설치 파일을 동료용 공개 저장소의 Releases 에 올려요
   release:
     needs: build
