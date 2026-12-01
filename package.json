@@ -1,7 +1,7 @@
 {
   "name": "christmas-todo-forest",
   "productName": "todo snow",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "todo를 끝내 눈덩이를 모으고 트리를 꾸미는 데스크톱 todo 앱",
   "author": "maiteun",
