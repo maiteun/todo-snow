@@ -1,0 +1,93 @@
+# todo snow · 데이터 구조
+
+어디에 무엇이 저장되는지 한곳에 정리한 문서예요. 기능을 고칠 때 이 표를 먼저 보고, 바꾸면 이 문서도 같이 고쳐 주세요.
+
+## 한눈에 보기
+
+| 범위 | 무엇 | 어디에 |
+|---|---|---|
+| **나 혼자** | todo, 레벨, 눈송이·눈덩이·별가루, 상점에서 산 것, 눈사람 옷, 한마디, **내 트리**(혼자 칠한 자국) | 내 컴퓨터 (localStorage) |
+| **숲마다 따로** | 그 숲에서의 이름표·색, todo 공개 여부, 읽은 위치 | 내 컴퓨터 (`:forests`) |
+| **숲 사람 모두가 같이** | 멤버 목록, **숲의 트리**(같이 칠한 자국), 채팅, 한마디 댓글, 인사·하트 | 서버 (Supabase) |
+
+- 숲은 여러 개 들 수 있어요. 한 번에 **하나의 숲**(또는 "내 트리")만 화면에 보여요.
+- 레벨·별가루·옷은 숲과 상관없이 나 하나예요. 어느 숲에서 던져도 별가루는 내 것이에요.
+- 숲에 들어가 있는 동안 "내 트리"는 숨겨질 뿐, 지워지지 않아요.
+
+---
+
+## 1. 내 컴퓨터 (localStorage)
+
+모든 키는 `xmas-forest-todos-v1` 로 시작해요 (아래 표에서는 `:` 뒷부분만 적어요).
+데스크톱 앱의 데이터 폴더는 앱 이름이 바뀌어도 `%APPDATA%\크리스마스 할 일 숲` 그대로예요 (`main.js` 의 `app.setPath('userData', …)`).
+
+| 키 | 내용 | 비고 |
+|---|---|---|
+| *(접두어 그대로)* | todo 목록 `[{ id, text, done, createdAt, doneAt, subs[], note, link, src, jira, hidden, … }]` | `hidden: true` = 숲 동료에게 숨기기 |
+| `:game2` | 게임 상태 `G` = `{ flakes, balls, dust, done, paints, paint, decor, inv, placed, splats, ballSrc, flakeSrc, wear, look }` | `splats` = **내 트리**에 칠한 자국 (최대 900개) |
+| `:forests` | 숲 목록 (아래 참고) | v2 |
+| `:sb` | 서버 로그인(익명 계정) `{ a, r, exp, uid }` | 이 계정으로 모든 숲에 들어가 있어요 |
+| `:msg`, `:msgAt` | 머리 위 한마디와 쓴 시각 | 댓글은 이 시각(`msgAt`)에 묶여요 |
+| `:nick` | 마지막으로 쓴 이름표 | 새 숲에 들어갈 때 기본값 |
+| `:replySeen` | 한마디 댓글 읽은 위치 `{ "<사람id>|<msgAt>": 이벤트id }` | 숲과 상관없이 겹치지 않아요 |
+| `:jiraBase`, `:jiraAuto`, `:jiraDaily`, `:jiraSyncedAt`, `:jiraLog`, `:jiraDigestAt` | Jira 설정·동기화 기록 | `:jiraLog` 는 5일치만 |
+| `:updLatest` | 마지막으로 확인한 최신 버전 | 오프라인에서도 업데이트 화면을 띄우려고 |
+| `:sound`, `:chatOpen`, `:widgetAlpha` | 화면 설정 | |
+| `:seeded`, `:cleared-1`, `:reset-game-2`, `:onboarded`, `:jiraHinted`, `:joinHinted`, `:throwTipDone`, `:shareNotice`, `:updSeen` | 한 번만 보여줄 안내를 이미 봤는지 | |
+
+### `:forests` 구조
+
+```json
+{
+  "v": 2,
+  "active": "<지금 보고 있는 숲 id, 없으면 null = 내 트리>",
+  "list": [
+    {
+      "forestId": "uuid", "code": "SNOW-XXXXX", "name": "RTT",
+      "nick": "이 숲에서의 이름표", "color": "#d8433f",
+      "share": true,          // 이 숲에 내 todo 제목 보여주기
+      "lastEvt": 1234,        // 이 숲에서 처리한 마지막 이벤트 id
+      "lastLevel": 3,         // 레벨업 알림을 한 번만 보내려고
+      "chatSeen": 1200,       // 채팅 읽은 위치
+      "unread": false         // 안 보고 있는 숲에 새 활동이 있음 (빨간 점)
+    }
+  ]
+}
+```
+
+- 예전 버전(숲 하나만 쓰던 때)의 `:forest`, `:shareTodos`, `:chatSeen` 는 처음 켤 때 이 구조로 옮기고 지워요.
+- 서버에서 내가 그 숲 멤버가 아니게 되면(나갔거나 지워짐) 목록에서 자동으로 빠져요.
+
+### 💾 백업 파일
+위 키를 **전부** 담아요 (`:sb` 포함). 그래서 다른 PC에서 가져오기 하면 같은 계정으로 같은 숲들에 그대로 들어가 있어요.
+백업 파일에는 서버 로그인 정보가 들어 있으니 남에게 보내지 마세요.
+
+---
+
+## 2. 서버 (Supabase · `supabase/schema.sql`)
+
+| 표 | 한 줄 = | 주요 칸 |
+|---|---|---|
+| `forests` | 숲 하나 | `id`, `code`(초대 코드), `name` |
+| `members` | 어떤 숲의 어떤 사람 (`forest_id + user_id`) | `nickname`, `color`, `level`, `done_count`, `coverage`, `balls`, `tree`, `todos`, `updated_at` |
+| `events` | 숲에서 일어난 일 하나 | `forest_id`, `from_user`, `to_user`, `kind`, `payload`, `created_at` |
+
+- 같은 사람이 숲마다 `members` 줄을 하나씩 가져요. 숲마다 이름표·공개 todo 가 다를 수 있는 이유예요.
+- `members.tree` = `{ msg, msgAt, look }` (한마디, 한마디 쓴 시각, 입은 옷)
+- `members.todos` = `[{ t: 제목, d: 0|1 }]` (공개한 것만, 진행 중 25개 + 최근 끝낸 10개)
+- `updated_at` 이 2분 30초 안이면 "접속 중"으로 봐요. 보고 있는 숲은 5초마다, 나머지 숲은 1분마다 올려요.
+
+### `events.kind`
+
+| kind | payload | 뜻 |
+|---|---|---|
+| `paint` | `{ k, u, v, c }` | 숲의 트리에 눈덩이 자국 (층 번호, 위치 u·v 0~1, 색 `#rrggbb`) |
+| `cheer` | `{ k:'chat', text }` | 채팅 (24시간 지난 건 화면에서 안 보여요) |
+| `cheer` | `{ k:'reply', mid, text }` + `to_user` | 한마디 댓글 (`mid` = 그 한마디의 `msgAt`) |
+| `wave`, `heart` | `{}` + `to_user` | 인사, 하트 |
+| `levelup` | `{ level }` | 레벨업 소식 |
+| `done`, `join` | — | 아직 안 써요 (예약) |
+
+- 숲의 트리는 `paint` 이벤트를 최근 900개까지 다시 그려서 만들어요.
+- 보안: 같은 숲 멤버만 읽고 쓸 수 있고, 남의 `members` 줄은 못 고쳐요 (RLS).
+- 서버의 오래된 이벤트는 지우지 않고 쌓여요. 나중에 정리가 필요하면 `created_at` 기준으로 지우면 돼요 (`paint` 는 지우면 트리 자국도 사라져요).
