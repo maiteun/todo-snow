@@ -640,6 +640,8 @@ body.wall .tag:not(.me){display:none}
     <div class="sgrid" id="shopOrns"></div>
     <h4>✨ 큰 장식 <small>한 번 사면 트리에 계속 있어요</small></h4>
     <div class="sgrid" id="shopDecor"></div>
+    <h4>🏠 내 집 꾸미기 <small>여러 개를 함께 꾸밀 수 있어요. 숲에서는 내 집에, 혼자일 땐 첫 번째 집에 꾸며져요 · 동료에게도 보여요</small></h4>
+    <div class="sgrid" id="shopHome"></div>
     <h4>⛄ 내 눈사람 꾸미기 <small>한 번 사면 계속 쓸 수 있어요. 눌러서 입고 벗어요 · 친구들에게도 보여요</small></h4>
     <h5>🎩 모자</h5><div class="sgrid" id="shopHats"></div>
     <h5>🧥 옷</h5><div class="sgrid" id="shopOutfits"></div>
@@ -740,6 +742,8 @@ if (!Array.isArray(G.ballSrc)) G.ballSrc = Array.from({ length:G.balls }, () => 
 if (!Array.isArray(G.flakeSrc)) G.flakeSrc = Array.from({ length:G.flakes }, () => '이전에 끝낸 todo');
 if (!Array.isArray(G.wear)) G.wear = [];
 if (!G.look || typeof G.look !== 'object') G.look = {};
+if (!Array.isArray(G.homeOwned)) G.homeOwned = [];
+if (!Array.isArray(G.home)) G.home = [];
 const PER_BALL = 1; // todo 몇 개를 끝내면 눈덩이 하나가 되는지 (예전엔 3)
 const syncCounts = () => { G.balls = G.ballSrc.length; G.flakes = G.flakeSrc.length; };
 while (G.flakeSrc.length >= PER_BALL) G.ballSrc.push(G.flakeSrc.splice(0, PER_BALL)); // 모으던 눈송이는 바로 눈덩이로 바꿔 줘요
@@ -782,6 +786,13 @@ const WEAR = [
   { id:'bluepuffer', slot:'outfit', name:'파란 패딩', emoji:'🧊', lv:3, price:4 }, { id:'goldcape', slot:'outfit', name:'금빛 망토', emoji:'✨', lv:4, price:6 },
   { id:'warmlights', slot:'lights', name:'따뜻한 전구', emoji:'💡', lv:1, price:2 }, { id:'rainbowlights', slot:'lights', name:'알록달록 전구', emoji:'🌈', lv:3, price:4 },
   { id:'icelights', slot:'lights', name:'얼음빛 전구', emoji:'❄️', lv:4, price:5 },
+];
+// 내 집 꾸미기: 여러 개를 함께 꾸밀 수 있어요. 숲에서는 내 집에, 혼자일 땐 첫 번째 집에 꾸며지고 숲 동료에게도 보여요
+const HOME = [
+  { id:'wreath', name:'문 리스', emoji:'🎀', lv:1, price:2 }, { id:'gifts', name:'문 앞 선물', emoji:'🎁', lv:1, price:2 }, { id:'mailbox', name:'빨간 우체통', emoji:'📮', lv:1, price:2 },
+  { id:'rooflights', name:'지붕 꼬마전구', emoji:'💡', lv:2, price:4 }, { id:'garland', name:'처마 가랜드', emoji:'🌿', lv:2, price:3 }, { id:'fence', name:'하얀 울타리', emoji:'🪵', lv:2, price:3 },
+  { id:'minisnowman', name:'꼬마 눈사람', emoji:'⛄', lv:3, price:3 }, { id:'lantern', name:'문 앞 등불', emoji:'🏮', lv:3, price:3 }, { id:'minitree', name:'마당 트리', emoji:'🎄', lv:3, price:4 },
+  { id:'sled', name:'썰매', emoji:'🛷', lv:4, price:4 }, { id:'smoke', name:'굴뚝 연기', emoji:'💨', lv:4, price:5 },
 ];
 const paintById = id => PAINTS.find(p => p.id === id) || PAINTS[0];
 const ornById = id => ORNS.find(o => o.id === id);
@@ -962,6 +973,7 @@ const groundMesh = (() => {
   });
 }
 const cabinGroups = [], cabinLabels = [];
+const HOUSE_ORDER = [3, 6, 2, 7, 4, 5, 1, 8, 0, 9]; // 집을 나눠 줄 순서: 처음 보는 화면에서 잘 보이는 집부터 (트리 뒤나 화면 밖 집은 나중에)
 const cabinSpots = [60,87,113,140,167,193,220,247,273,300].map((deg, i) => { const a = deg*Math.PI/180, R = 17 + (i%2)*3.5; return { a, x:Math.sin(a)*R, z:Math.cos(a)*R }; });
 { // 나무 숲: 가늘고 긴 전나무 / 보통 소나무 / 통통한 전나무 + 반짝이로 꾸민 나무
   const spots = []; let tries = 0;
@@ -1264,6 +1276,40 @@ function dress(sn, look){
     const N = 22; for (let k = 0; k < N; k++) { const t = k/(N - 1), y = .1 + t*.95, ang = t*Math.PI*6, rr = Math.max(.1, BODY_R(y)*1.06 + (out ? .02 : -.02));
       add(sphere(.05), bulbMat(pal[k % pal.length]), Math.sin(ang)*rr, y, Math.cos(ang)*rr); }
   }
+}
+let homeFx = [];
+function decorateHouse(g, list){
+  list = (Array.isArray(list) ? list : []).filter(id => HOME.some(x => x.id === id));
+  const key = list.slice().sort().join('|'); if (g.userData.homeKey === key) return; g.userData.homeKey = key;
+  if (g.userData.home) g.remove(g.userData.home);
+  const d = new THREE.Group(); g.userData.home = d; g.add(d); g.userData.fx = [];
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; d.add(m); return m; };
+  const sp = r => new THREE.SphereGeometry(r, 10, 8), bx = (w, h, z) => new THREE.BoxGeometry(w, h, z), has = id => list.includes(id);
+  const red = colMat(0xc9302c), green = colMat(0x2f7a4f), white = shared.snowBright, PAL = [0xff5a5a, 0xffc94a, 0x5fd68a, 0x4ec3ff, 0xfff1b8];
+  if (has('wreath')) { add(new THREE.TorusGeometry(.2, .07, 8, 18), green, 0, 1.0, 1.36); for (let i = 0; i < 6; i++) { const a = i/6*Math.PI*2; add(sp(.035), red, Math.cos(a)*.2, 1.0 + Math.sin(a)*.2, 1.42); } add(sp(.07), red, 0, .8, 1.42); }
+  if (has('gifts')) { [[-1.0, .18, 1.78, .36, 0xc9302c], [-.6, .13, 1.88, .26, 0x2f7a4f], [-.86, .45, 1.76, .2, 0xe0b34a]].forEach(([x, y, z, w, c]) => { add(bx(w, w, w), colMat(c), x, y, z, 0, .4); add(bx(w + .01, w + .01, .05), colMat(0xfff1b8), x, y, z, 0, .4); }); }
+  if (has('mailbox')) { add(bx(.08, .95, .08), shared.woodDark, -2.05, .47, 1.7); add(bx(.34, .26, .46), red, -2.05, 1.05, 1.7); add(bx(.03, .2, .1), colMat(0xffd34a), -1.86, 1.2, 1.6); }
+  if (has('rooflights')) for (const z of [1.7, -1.7]) for (const sd of [-1, 1]) for (let i = 0; i <= 7; i++) { const k = i/7; add(sp(.065), bulbMat(PAL[(i + (sd > 0 ? 2 : 0)) % PAL.length]), sd*2.0*(1 - k), 1.95 + 1.55*k, z); }
+  if (has('garland')) for (let i = 0; i <= 24; i++) { const k = i/24, x = -1.45 + 2.9*k, y = 1.97 - .14*Math.abs(Math.sin(k*Math.PI*2)); add(sp(.075), i % 4 === 2 ? red : green, x, y, 1.36); }
+  if (has('fence')) { const wood = colMat(0xf1e6d2); for (let x = -2.4; x <= 2.41; x += .3) { if (Math.abs(x) < .5) continue; add(bx(.08, .55, .06), wood, x, .27, 2.6); }
+    for (const sd of [-1, 1]) for (const y of [.18, .4]) add(bx(1.95, .05, .04), wood, sd*1.45, y, 2.58); }
+  if (has('minisnowman')) { add(sp(.3), white, 1.95, .28, 1.6); add(sp(.2), white, 1.95, .7, 1.6); add(new THREE.CylinderGeometry(.13, .13, .2, 12), colMat(0x1d1d27), 1.95, .95, 1.6); add(new THREE.ConeGeometry(.035, .16, 8), colMat(0xff7a2a), 1.95, .7, 1.82, Math.PI/2); }
+  if (has('lantern')) { add(bx(.07, 1.25, .07), shared.woodDark, 1.35, .62, 2.05); add(bx(.24, .32, .24), shared.warm, 1.35, 1.38, 2.05); add(bx(.3, .05, .3), shared.woodDark, 1.35, 1.56, 2.05); }
+  if (has('minitree')) { add(new THREE.ConeGeometry(.5, .9, 10), green, -2.15, .55, .4); add(new THREE.ConeGeometry(.36, .7, 10), green, -2.15, 1.0, .4); add(new THREE.OctahedronGeometry(.1, 0), bulbMat(0xffd66b), -2.15, 1.42, .4);
+    for (let i = 0; i < 8; i++) { const a = i*2.4, y = .3 + (i % 4)*.22, r = .48 - (y - .1)*.32; add(sp(.045), bulbMat(PAL[i % PAL.length]), -2.15 + Math.cos(a)*r, y, .4 + Math.sin(a)*r); } }
+  if (has('sled')) { const wood = colMat(0x9a5a2e); add(bx(.55, .07, 1.0), wood, 2.15, .2, -.5); for (const sd of [-1, 1]) { add(bx(.04, .05, 1.15), shared.gold, 2.15 + sd*.24, .05, -.5); add(bx(.04, .16, .04), shared.gold, 2.15 + sd*.24, .12, -.05); } add(bx(.28, .26, .28), red, 2.15, .38, -.65); }
+  if (has('smoke')) { const base = new THREE.Vector3(.95, 3.65, -.5), sprites = [];
+    for (let i = 0; i < 7; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map:dotTex, color:0xdfe4ee, transparent:true, opacity:0, depthWrite:false })); d.add(m); sprites.push(m); }
+    g.userData.fx.push({ base, sprites }); }
+}
+function updateHomeFx(t){ for (const f of homeFx) f.sprites.forEach((m, i) => { const k = (t*.22 + i/f.sprites.length) % 1;
+  m.position.set(f.base.x + Math.sin(k*5 + i)*.25*k, f.base.y + k*2.4, f.base.z + Math.cos(k*4 + i)*.12*k); m.scale.setScalar(.3 + k*1.1); m.material.opacity = .5*(1 - k)*Math.min(1, k*6); }); }
+function applyHomes(){
+  const lists = cabinGroups.map(() => null);
+  if (F) members.forEach((m, rank) => { if (rank < cabinGroups.length) lists[HOUSE_ORDER[rank]] = m.user_id === myUid() ? G.home : ((m.tree && m.tree.home) || []); });
+  else lists[HOUSE_ORDER[0]] = G.home;
+  cabinGroups.forEach((g, i) => decorateHouse(g, lists[i] || []));
+  homeFx = []; cabinGroups.forEach(g => { if (g.userData.fx) homeFx.push(...g.userData.fx); });
 }
 const playAnim = (s, a) => { s.userData.anim = a; s.userData.animT = 0; };
 function animSnowman(s, dt, t){
@@ -1915,6 +1961,12 @@ function renderShop(){
       state: locked ? 'locked' : owned ? 'on' : (G.dust < d.price ? 'cant' : ''), btn: locked ? `🔒 Lv.${d.lv}` : owned ? '설치됨 ✓' : `✨${d.price} 사기`, ghostBtn: owned,
       onClick: () => { if (locked || owned || !buy(d.price)) return; G.decor.push(d.id); saveGame(); applyDecor(); chime([1046.5, 1318.5, 1568, 2093]);
         toast(`${d.emoji} ${d.name}을(를) 설치했어요!`); burst(new THREE.Vector3(0, 5, 0), { count:80, speed:4, size:.22, life:1.6 }); renderShop(); updateHud(); } })); }
+  { const box = $('shopHome'); box.innerHTML = '';
+    for (const it of HOME) { const locked = L < it.lv, owned = G.homeOwned.includes(it.id), on = G.home.includes(it.id);
+      box.appendChild(shopItem({ icon:it.emoji, name:it.name, desc: locked ? 'Lv.' + it.lv + '에 열려요' : owned ? (on ? '꾸며 둠' : '가지고 있어요') : '✨ ' + it.price,
+        state: locked ? 'locked' : on ? 'on' : (!owned && G.dust < it.price ? 'cant' : ''), btn: locked ? '🔒 Lv.' + it.lv : owned ? (on ? '치우기' : '꾸미기') : '✨' + it.price + ' 사기', ghostBtn: owned,
+        onClick: () => { if (locked) return; if (!owned) { if (!buy(it.price)) return; G.homeOwned.push(it.id); chime([1318.5, 1760]); toast(it.emoji + ' ' + it.name + '을(를) 샀어요 · 내 집에 꾸몄어요'); }
+          G.home = owned && on ? G.home.filter(x => x !== it.id) : [...new Set(G.home.concat(it.id))]; saveGame(); applyHomes(); if (F) forestPush(true).catch(() => {}); renderShop(); updateHud(); } })); } }
   for (const [slot, boxId] of [['hat', 'shopHats'], ['outfit', 'shopOutfits'], ['lights', 'shopLights']]) { const box = $(boxId); box.innerHTML = '';
     for (const w of WEAR.filter(x => x.slot === slot)) { const locked = L < w.lv, owned = G.wear.includes(w.id), on = G.look[slot] === w.id;
       box.appendChild(shopItem({ icon:w.emoji, name:w.name, desc: locked ? `Lv.${w.lv}에 열려요` : owned ? (on ? '입는 중' : '가지고 있어요') : `✨ ${w.price}`,
@@ -2017,7 +2069,7 @@ $('wallAdd').onclick = openAdd;
 addEventListener('storage', e => {
   try {
     if (e.key === STORE && e.newValue) { todos = JSON.parse(e.newValue); todos.forEach(t => { if (!Array.isArray(t.subs)) t.subs = []; }); }
-    else if (e.key === GKEY && e.newValue) { G = JSON.parse(e.newValue); if (!Array.isArray(G.wear)) G.wear = []; if (!G.look) G.look = {}; applyDecor(); dress(player, G.look); }
+    else if (e.key === GKEY && e.newValue) { G = JSON.parse(e.newValue); if (!Array.isArray(G.wear)) G.wear = []; if (!G.look) G.look = {}; if (!Array.isArray(G.home)) G.home = []; if (!Array.isArray(G.homeOwned)) G.homeOwned = []; applyDecor(); dress(player, G.look); applyHomes(); }
     else return;
     sync({ quiet:true });
   } catch {}
@@ -2286,7 +2338,7 @@ async function sb(method, path, body, retry = true){
 }
 
 /* ---- 광장: 친구 눈사람 + 각자의 집 ---- */
-function doorPos(rank){ const c = cabinSpots[rank], R = Math.hypot(c.x, c.z), f = (R - 3.6)/R, x = c.x*f, z = c.z*f; return new THREE.Vector3(x, groundY(x, z), z); }
+function doorPos(rank){ const c = cabinSpots[HOUSE_ORDER[rank]], R = Math.hypot(c.x, c.z), f = (R - 3.6)/R, x = c.x*f, z = c.z*f; return new THREE.Vector3(x, groundY(x, z), z); }
 function makeFolk(m){
   const hash = [...m.user_id].reduce((a, ch) => (a*31 + ch.charCodeAt(0)) >>> 0, 7);
   const s = makeSnowman({ scarf:parseInt(m.color.slice(1), 16) || 0xd8433f, hat:hash % 3 === 0 ? 'tophat' : 'beanie', hatColor:FHATS[hash % FHATS.length] });
@@ -2301,19 +2353,19 @@ function syncFolks(){
   for (const m of others) { const n = npcs.find(x => x.uid === m.user_id) || makeFolk(m), rank = members.indexOf(m), on = isOnline(m);
     n.m = m; n.home = on || rank >= cabinSpots.length ? null : doorPos(rank);
     setTag(n.label.el, m.nickname, (on ? '' : '💤 ') + 'Lv.' + m.level); setBubble(n.bubble.el, m.tree && m.tree.msg); dress(n.s, m.tree && m.tree.look); }
-  houseOwner = []; members.forEach((m, rank) => { if (rank < cabinGroups.length) houseOwner[rank] = m; });
-  applyHouses(); setTag(meLabel.el, '나', F ? F.nick : '포근한 눈뭉치'); $('pname').textContent = F ? '🌲 ' + F.name : '🏠 내 트리'; renderChat(); markBubbles();
+  houseOwner = []; members.forEach((m, rank) => { if (rank < cabinGroups.length) houseOwner[HOUSE_ORDER[rank]] = m; });
+  applyHouses(); applyHomes(); setTag(meLabel.el, '나', F ? F.nick : '포근한 눈뭉치'); $('pname').textContent = F ? '🌲 ' + F.name : '🏠 내 트리'; renderChat(); markBubbles();
 }
 function applyHouses(){
   cabinGroups.forEach((g, i) => { const m = houseOwner[i], L = cabinLabels[i], warm = g.userData.warm; L.el.innerHTML = '';
     if (m) { setTag(L.el, '🏠 ' + m.nickname + (m.user_id === myUid() ? ' (나)' : ''), 'Lv.' + m.level); warm.emissiveIntensity = isOnline(m) ? 2.6 : .3; }
-    else if (!F && i === 0) { setTag(L.el, '🏠 내 집', ''); warm.emissiveIntensity = 2.6; }
+    else if (!F && i === HOUSE_ORDER[0]) { setTag(L.el, '🏠 내 집', ''); warm.emissiveIntensity = 2.6; }
     else warm.emissiveIntensity = F ? .45 : 2.6; }); // 숲에 들어가 있으면 빈 집은 불이 꺼져 있어요
 }
 
 /* ---- 내 상태 올리기 / 친구 상태·인사 받기 ---- */
 const myStats = (f, withCover = true) => ({ nickname:f.nick, color:f.color, level:levelOf(G.done), done_count:G.done, ...(withCover ? { coverage:Math.round(coverPct*10)/10 } : {}),
-  balls:G.balls, tree:{ msg:myMsg, msgAt:myMsgAt, look:G.look }, todos:shareList(f) });
+  balls:G.balls, tree:{ msg:myMsg, msgAt:myMsgAt, look:G.look, home:G.home }, todos:shareList(f) });
 async function forestPush(force){
   if (!F) return; const f = F, st = myStats(f), key = f.forestId + JSON.stringify(st);
   if (!force && key === lastPushKey && Date.now() - lastPushAt < 60000) return;
@@ -2684,7 +2736,7 @@ function loop(now = 0){
   requestAnimationFrame(loop);
   if (FRAME_MS && now - lastFrame < FRAME_MS - 2) return; lastFrame = now;
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
-  updateTweens(dt); updateSnow(dt, t); updateFairy(t);
+  updateTweens(dt); updateSnow(dt, t); updateFairy(t); updateHomeFx(t);
   if (starGroup.visible) { const total = todos.length, p = total ? todos.filter(x => x.done).length/total : 0, pulse = .92 + .08*Math.sin(t*2.2);
     starMat.emissiveIntensity = (.6 + p*3)*pulse; starGlow.material.opacity = .35 + p*.65; starGlow.scale.setScalar((2.2 + p*4)*pulse); starLight.intensity = 4 + p*20; topStar.rotation.y = Math.sin(t*.6)*.5; }
   if (aura.visible) aura.rotation.y = t*.15;
