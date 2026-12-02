@@ -9,6 +9,11 @@ const os = require('os');
 const { spawn } = require('child_process');
 // 앱 이름이 바뀌어도 데이터 폴더는 예전 이름 그대로 써서, 이미 담아 둔 todo와 설정이 사라지지 않게 해요
 app.setPath('userData', path.join(app.getPath('appData'), '크리스마스 할 일 숲'));
+// 앱이 언제 켜지고 꺼졌는지, 오류로 죽었는지 남기는 기록 (데이터 폴더의 app.log, 200KB 넘으면 app.log.old 로 넘겨요)
+function logLine(msg) { try { const f = path.join(app.getPath('userData'), 'app.log'); if (fs.existsSync(f) && fs.statSync(f).size > 200000) fs.renameSync(f, f + '.old'); fs.appendFileSync(f, new Date().toISOString() + ' ' + msg + String.fromCharCode(10)); } catch {} }
+process.on('uncaughtException', (e) => logLine('uncaught ' + ((e && e.stack) || e)));
+process.on('unhandledRejection', (e) => logLine('unhandled ' + ((e && e.stack) || e)));
+app.on('child-process-gone', (_e, d) => logLine('child gone ' + JSON.stringify(d)));
 
 const APP_NAME = 'todo snow';
 const HOTKEY = 'CommandOrControl+Alt+T';
@@ -391,8 +396,9 @@ ipcMain.handle('jira:mine', async () => {
 });
 
 /* ---------- 시작 ---------- */
+logLine('start v' + app.getVersion() + ' packaged=' + app.isPackaged + ' args=' + JSON.stringify(process.argv.slice(1)));
 if (!app.requestSingleInstanceLock()) {
-  app.quit();
+  logLine('already running -> this copy quits'); app.quit();
 } else {
   app.on('second-instance', showWin);
   app.setAppUserModelId('com.christmas.todoforest');
@@ -406,6 +412,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.on('activate', showWin); // 맥: 독 아이콘을 누르면 창을 다시 열어요
   app.on('before-quit', () => { quitting = true; });
-  app.on('will-quit', () => globalShortcut.unregisterAll());
+  app.on('will-quit', () => { logLine('quit'); globalShortcut.unregisterAll(); });
+  app.on('render-process-gone', (_e, wc, d) => { logLine('screen crashed ' + JSON.stringify(d)); if (d.reason !== 'clean-exit' && win && !win.isDestroyed() && wc === win.webContents) setTimeout(() => { try { win.reload(); } catch {} }, 1000); }); // 화면이 죽으면 다시 그려요
   app.on('window-all-closed', (e) => e.preventDefault()); // 트레이에 남기
 }
