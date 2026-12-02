@@ -102,6 +102,7 @@ function buildTrayMenu() {
     { label: `📋 복사한 내용 바구니에 담기  (${hotkeyLabel()})`, click: quickAdd },
     { type: 'separator' },
     { label: '📌 플로팅 todo 창 (화면 오른쪽)', type: 'checkbox', checked: !!widget, click: (item) => setWidget(item.checked) },
+    { label: '📌 플로팅 창 위치를 처음으로 (안 보일 때)', click: resetWidgetPos },
     { label: IS_MAC ? '로그인할 때 실행' : 'Windows 시작할 때 실행', type: 'checkbox', checked: auto, click: (item) => { app.setLoginItemSettings(loginItemOpts(item.checked)); } },
     { type: 'separator' },
     { label: '종료', click: () => { quitting = true; app.quit(); } },
@@ -120,13 +121,17 @@ const W_MIN_H = 52; // 접었을 때 높이 (제목 줄만)
 const wCfgPath = () => path.join(app.getPath('userData'), 'widget.json');
 const loadW = () => { try { return JSON.parse(fs.readFileSync(wCfgPath(), 'utf8')); } catch { return {}; } };
 const saveW = (patch) => { try { fs.writeFileSync(wCfgPath(), JSON.stringify({ ...loadW(), ...patch })); } catch {} };
+function widgetHome() { const wa = screen.getPrimaryDisplay().workArea, w = 300, h = Math.min(520, wa.height - 140); return { x: wa.x + wa.width - w - 14, y: wa.y + 90, width: w, height: h }; }
+// 창이 어느 모니터에든 충분히(가로 120px, 세로 40px 이상) 걸쳐 있는지
+const onScreen = (r) => screen.getAllDisplays().some((dp) => { const a = dp.workArea, ix = Math.min(r.x + r.width, a.x + a.width) - Math.max(r.x, a.x), iy = Math.min(r.y + r.height, a.y + a.height) - Math.max(r.y, a.y); return ix >= 120 && iy >= 40; });
+function resetWidgetPos() { if (!widget) { setWidget(true); return; } const h = widgetHome(); widget.setBounds(wCollapsed ? { ...h, height: W_MIN_H } : h); saveW({ bounds: h }); widget.showInactive(); }
 function createWidget() {
   if (widget) return;
   const wa = screen.getPrimaryDisplay().workArea, w = 300, h = Math.min(520, wa.height - 140);
   const home = { x: wa.x + wa.width - w - 14, y: wa.y + 90, width: w, height: h };
   let b = loadW().bounds || home;
-  const d = screen.getDisplayMatching(b).workArea; // 모니터가 바뀌어 화면 밖이면 오른쪽으로 되돌려요
-  if (b.x + b.width < d.x + 40 || b.x > d.x + d.width - 40 || b.y > d.y + d.height - 40) b = home;
+  if (!onScreen(b)) b = home; // 모니터를 빼거나 배치가 바뀌어 화면 밖이면, 주 모니터 오른쪽 위로 되돌려요
+  logLine('widget create ' + JSON.stringify(b));
   widget = new BrowserWindow({ ...b, minWidth: 220, minHeight: 160, frame: false, transparent: true, hasShadow: false, alwaysOnTop: true, skipTaskbar: true, show: false,
     backgroundColor: '#00000000', title: APP_NAME + ' · 플로팅', webPreferences: { preload: path.join(__dirname, 'widget-preload.js'), contextIsolation: true, nodeIntegration: false } });
   widget.setAlwaysOnTop(true, 'floating');
@@ -138,7 +143,8 @@ function createWidget() {
   widget.once('ready-to-show', () => widget && widget.showInactive());
   const keep = () => { if (!widget) return; const nb = widget.getBounds(); if (wCollapsed) nb.height = (loadW().bounds || {}).height || 520; saveW({ bounds: nb }); };
   widget.on('moved', keep); widget.on('resized', keep);
-  widget.on('closed', () => { widget = null; });
+  widget.on('closed', () => { widget = null; logLine('widget closed'); });
+  widget.webContents.on('render-process-gone', (_e, d) => { logLine('widget crashed ' + JSON.stringify(d)); setTimeout(() => { if (widget && !widget.isDestroyed()) widget.reload(); }, 1000); });
   widget.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 }
 function setWidget(on) {
@@ -406,6 +412,8 @@ if (!app.requestSingleInstanceLock()) {
     createWindow();
     createTray();
     if (loadW().visible) createWidget();
+    const fixWidget = () => { if (widget && !widget.isDestroyed() && !onScreen(widget.getBounds())) { logLine('widget off-screen -> move home'); resetWidgetPos(); } };
+    screen.on('display-removed', fixWidget); screen.on('display-metrics-changed', fixWidget); screen.on('display-added', fixWidget);
     setupUpdater();
     setInterval(jiraDailyCheck, 60 * 1000); setTimeout(jiraDailyCheck, 25 * 1000);
     if (!globalShortcut.register(HOTKEY, quickAdd)) notify('단축키를 쓸 수 없어요', `${hotkeyLabel()} 를 다른 프로그램이 쓰고 있어요. 트레이 메뉴에서 담기를 눌러주세요`);
