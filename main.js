@@ -411,7 +411,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     createWindow();
     createTray();
-    if (loadW().visible) createWidget();
+    if (loadW().visible !== false) createWidget(); // 처음엔 기본으로 띄워요. ✕ 로 숨기거나 트레이에서 끄면 그 뒤로는 안 띄워요
     const fixWidget = () => { if (widget && !widget.isDestroyed() && !onScreen(widget.getBounds())) { logLine('widget off-screen -> move home'); resetWidgetPos(); } };
     screen.on('display-removed', fixWidget); screen.on('display-metrics-changed', fixWidget); screen.on('display-added', fixWidget);
     setupUpdater();
