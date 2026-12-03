@@ -928,6 +928,49 @@ const groundMesh = (() => {
   ms.position.set(-60, 70, -120); ms.scale.setScalar(40); scene.add(ms);
   const mb = new THREE.Mesh(new THREE.SphereGeometry(4, 24, 16), new THREE.MeshBasicMaterial({ color:0xf4f7ff, fog:false })); mb.position.copy(ms.position); scene.add(mb);
 }
+const auroraMats = [];
+{ // 오로라: 산 너머 하늘에 커튼처럼 흔들리는 빛 (멀리 있는 휘어진 띠 3장)
+  const vs = 'uniform float uT; uniform float uSeed; varying vec2 vUv; void main(){ vUv = uv; vec3 p = position; p.y += sin(uv.x*9.0 + uT*0.35 + uSeed)*5.0 + sin(uv.x*23.0 - uT*0.6 + uSeed)*1.6; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }';
+  const fsh = 'uniform float uT; uniform float uSeed; uniform float uK; uniform vec3 uC1; uniform vec3 uC2; uniform vec3 uC3; varying vec2 vUv; void main(){ float x = vUv.x, y = vUv.y;'
+    + ' float streak = 0.72 + 0.28*sin(x*95.0 + sin(x*17.0 + uT*0.5 + uSeed)*4.0 + uT*0.8);'
+    + ' float band = smoothstep(0.0, 0.14, y) * pow(1.0 - y, 1.7); float edge = smoothstep(0.0, 0.1, x) * smoothstep(1.0, 0.9, x);'
+    + ' float pulse = 0.7 + 0.3*sin(uT*0.45 + x*6.0 + uSeed);'
+    + ' vec3 col = mix(uC1, uC2, smoothstep(0.1, 0.8, y)); col = mix(col, uC3, 0.35 + 0.35*sin(x*4.0 + uT*0.25 + uSeed));'
+    + ' float a = band * edge * streak * pulse * uK; gl_FragColor = vec4(col * a * 1.7, a); }';
+  const RIBBONS = [ // [가운데 방향, 폭(라디안), 거리, 아래 높이, 세로 길이, 색 3개, 시작값, 세기]
+    [Math.PI, 1.7, 150, 24, 50, 0x43ffb0, 0x3fd6ff, 0x9a7bff, 0, .42],
+    [Math.PI - .95, 1.0, 160, 34, 42, 0x7dffcf, 0xb07bff, 0xff7bd5, 2.1, .32],
+    [Math.PI + 1.05, .95, 155, 30, 38, 0x48ffa0, 0x4fb8ff, 0x7d6bff, 4.0, .3],
+  ];
+  for (const [th0, span, R, y0, H, c1, c2, c3, seed, k] of RIBBONS) {
+    const g = new THREE.PlaneGeometry(1, 1, 160, 1), p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) { const u = uv.getX(i), v = uv.getY(i), th = th0 + (u - .5)*span; p.setXYZ(i, Math.sin(th)*R, y0 + v*H, Math.cos(th)*R); }
+    const m = new THREE.ShaderMaterial({ uniforms:{ uT:{ value:0 }, uSeed:{ value:seed }, uK:{ value:WALL ? k*.8 : k }, uC1:{ value:new THREE.Color(c1) }, uC2:{ value:new THREE.Color(c2) }, uC3:{ value:new THREE.Color(c3) } },
+      vertexShader:vs, fragmentShader:fsh, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide });
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = -1; scene.add(mesh); auroraMats.push(m);
+  }
+}
+// 별똥별: 5~14초마다 하나씩 하늘을 가로질러요
+const shooters = []; let nextShoot = 2.5;
+const shootVS = 'attribute float a; varying float vA; void main(){ vA = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const shootFS = 'uniform float uA; varying float vA; void main(){ float k = vA*vA*uA; gl_FragColor = vec4(vec3(1.0, 0.96, 0.88)*2.4*k, k); }';
+function spawnShooter(){
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)); geo.setAttribute('a', new THREE.BufferAttribute(new Float32Array([1, 0]), 1));
+  const line = new THREE.Line(geo, new THREE.ShaderMaterial({ uniforms:{ uA:{ value:0 } }, vertexShader:shootVS, fragmentShader:shootFS, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending }));
+  line.frustumCulled = false; scene.add(line);
+  const th = Math.PI + (Math.random() - .5)*2.4, r = 135, side = Math.random() < .5 ? -1 : 1;
+  const dir = new THREE.Vector3(Math.cos(th)*side, -.42 - Math.random()*.25, -Math.sin(th)*side).normalize();
+  shooters.push({ line, head:new THREE.Vector3(Math.sin(th)*r, 68 + Math.random()*32, Math.cos(th)*r), dir, speed:75 + Math.random()*45, len:11 + Math.random()*9, age:0, life:.8 + Math.random()*.5 });
+}
+function updateSky(dt, t){
+  for (const m of auroraMats) m.uniforms.uT.value = t;
+  nextShoot -= dt; if (nextShoot <= 0) { spawnShooter(); nextShoot = 5 + Math.random()*9; }
+  for (let i = shooters.length - 1; i >= 0; i--) { const sh = shooters[i]; sh.age += dt; sh.head.addScaledVector(sh.dir, sh.speed*dt);
+    const p = sh.line.geometry.attributes.position.array, tail = sh.head.clone().addScaledVector(sh.dir, -sh.len);
+    p[0] = sh.head.x; p[1] = sh.head.y; p[2] = sh.head.z; p[3] = tail.x; p[4] = tail.y; p[5] = tail.z; sh.line.geometry.attributes.position.needsUpdate = true;
+    const k = sh.age/sh.life; sh.line.material.uniforms.uA.value = Math.min(1, k*5) * (1 - Math.max(0, (k - .55)/.45));
+    if (sh.age >= sh.life) { scene.remove(sh.line); sh.line.geometry.dispose(); sh.line.material.dispose(); shooters.splice(i, 1); } }
+}
 { // 산: 알프스처럼 뾰족한 능선 (노이즈로 깎은 산맥 + 우뚝 선 봉우리)
   const hash = (i, j) => { const v = Math.sin(i*127.1 + j*311.7) * 43758.5453; return v - Math.floor(v); };
   const vnoise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j, u = fx*fx*(3-2*fx), w = fz*fz*(3-2*fz);
@@ -2781,7 +2824,7 @@ function loop(now = 0){
   requestAnimationFrame(loop);
   if (FRAME_MS && now - lastFrame < FRAME_MS - 2) return; lastFrame = now;
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
-  updateTweens(dt); updateSnow(dt, t); updateFairy(t); updateHomeFx(t);
+  updateTweens(dt); updateSnow(dt, t); updateFairy(t); updateHomeFx(t); updateSky(dt, t);
   if (starGroup.visible) { const total = todos.length, p = total ? todos.filter(x => x.done).length/total : 0, pulse = .92 + .08*Math.sin(t*2.2);
     starMat.emissiveIntensity = (.6 + p*3)*pulse; starGlow.material.opacity = .35 + p*.65; starGlow.scale.setScalar((2.2 + p*4)*pulse); starLight.intensity = 4 + p*20; topStar.rotation.y = Math.sin(t*.6)*.5; }
   if (aura.visible) aura.rotation.y = t*.15;
