@@ -11,6 +11,6 @@ app.whenReady().then(async () => {
   await win.loadFile(path.join(__dirname, '..', 'index.html')); await js("localStorage.clear()"); await win.loadFile(path.join(__dirname, '..', 'index.html')); await wait(9000);
   await js("document.getElementById('tourNext').click()"); await wait(700);
   await js("document.getElementById('tourNext').click()"); await wait(2500);
-  await shot('coach');
+  await shot('coach'); await js("document.querySelector('#cChoice [data-c=make]').click()"); await wait(500); await shot('coach-make');
   app.quit();
 });

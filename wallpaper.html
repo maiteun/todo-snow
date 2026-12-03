@@ -111,12 +111,19 @@ body.throwing #ddaySky,body.placing #ddaySky{opacity:0}
 #coachRing::after{content:'';position:absolute;inset:-2.5px;border-radius:50%;border:2px solid var(--gold);animation:cring 1.7s ease-out infinite}
 @keyframes cring{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.8);opacity:0}}
 #coachCard{position:fixed;z-index:47;width:min(340px,calc(100% - 32px));padding:20px 20px 14px;border-radius:22px;background:var(--glass-strong);opacity:0;pointer-events:none;transform:translateY(-8px);transition:opacity .35s,transform .35s;box-shadow:0 20px 50px rgba(0,0,0,.5)}
-#coachCard.show{opacity:1;pointer-events:auto;transform:none}
+#coachCard{left:50%;top:50%;width:min(380px,calc(100% - 32px));transform:translate(-50%,-46%)}
+#coachCard.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+#coachArrow{display:none}
 #coachCard .arrow{position:absolute;top:-8px;width:16px;height:16px;background:var(--glass-strong);transform:rotate(45deg);border-radius:3px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
 #coachCard h3{font:400 18px 'Jua';margin:0 0 4px}
 #coachCard .sub{font-size:12.5px;margin:0 0 12px}
 #coachCard .text{margin-top:8px;padding:11px 14px;font-size:13.5px}
 #coachCard .btn{width:100%;margin-top:12px}
+.cchoice{display:flex;flex-direction:column;gap:6px;margin:2px 0 4px}
+.cchoice button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:inherit;text-align:left;cursor:pointer}
+.cchoice button:hover{background:rgba(255,255,255,.1)}.cchoice button b{font:400 13.5px 'Jua'}.cchoice button small{color:var(--muted);font-size:11.5px}
+.cchoice button.on{border-color:var(--gold);background:rgba(255,211,110,.14)}
+#coachCard input[hidden]{display:none}
 #coachCard .skip{display:block;width:100%;margin-top:6px;padding:8px;background:none;border:0;color:var(--muted);font-size:12px}
 .shop h5{margin:12px 2px 6px;font:400 12px 'Gowun Dodum',sans-serif;color:var(--muted)}
 #splitModal .sheet{width:min(520px,calc(100% - 32px))}
@@ -502,12 +509,17 @@ body.wall .tag:not(.me){display:none}
 
 <div id="coach"></div><div id="coachRing"></div>
 <div id="coachCard" class="glass"><span class="arrow" id="coachArrow"></span>
-  <h3>🌲 초대 코드가 있나요?</h3>
-  <p class="sub">동료가 보내준 코드를 넣으면 같은 숲에 들어가요. 서로의 눈사람과 집이 광장에 나타나고, <b>같은 트리</b>를 함께 칠해요. <b>위쪽 🌲 버튼</b>에서 언제든 다시 할 수 있어요.</p>
-  <input class="text" id="cNickIn" maxlength="20" placeholder="내 이름표 (동료들에게 보이는 이름)" autocomplete="off">
+  <h3>🌲 어떻게 시작할까요?</h3>
+  <p class="sub">나중에 <b>위쪽 🌲 버튼</b>에서 언제든 바꾸거나 숲을 더 추가할 수 있어요.</p>
+  <div class="cchoice" id="cChoice">
+    <button data-c="join" class="on"><b>🎟️ 초대 코드로 들어가기</b><small>동료가 만든 숲에 들어가요</small></button>
+    <button data-c="make"><b>🌲 새 숲 만들기</b><small>내가 숲을 만들고 코드를 나눠 줘요</small></button>
+    <button data-c="solo"><b>🏠 혼자 쓸게요</b><small>나만의 트리로 시작해요</small></button>
+  </div>
+  <input class="text" id="cNickIn" maxlength="20" placeholder="내 이름표 (숲에서 보이는 이름)" autocomplete="off">
   <input class="text" id="cCodeIn" placeholder="초대 코드  SNOW-XXXXX" autocomplete="off">
+  <input class="text" id="cNameIn" maxlength="20" placeholder="숲 이름 (예: 우리 팀 숲)" autocomplete="off" hidden>
   <button class="btn cta" id="cGo">들어가기</button>
-  <button class="skip" id="cSkip">코드가 아직 없어요 · 나중에 할게요</button>
 </div>
 
 <div id="throwTip" class="glass">
@@ -2431,12 +2443,14 @@ setInterval(forestTick, 5000);
 /* ---- 화면: 숲 만들기 / 들어가기 / 멤버 / 친구 카드 ---- */
 function nickVal(){ const v = ($('fNick') && $('fNick').value || '').trim().slice(0, 20); if (!v) { shakeEl($('fNick')); toast('🌲 이름표를 먼저 정해 주세요'); } return v; }
 async function afterJoin(){ lastPushKey = ''; await forestPush(true); await forestPoll(); renderForest(); }
-async function forestCreate(){
-  const nick = nickVal(); if (!nick) return; lsSet(STORE + ':nick', nick); $('fMake').disabled = true;
-  try { const r = await sb('POST', '/rest/v1/rpc/create_forest', { p_name:($('fName').value.trim() || '우리 숲'), p_nickname:nick, p_color:pickColor });
-    F = { forestId:r[0].forest_id, code:r[0].code, name:($('fName').value.trim() || '우리 숲'), nick, color:pickColor, lastEvt:null, lastLevel:null, share:true, chatSeen:0 }; saveF(); resetForestView(); forestView = 'view'; await afterJoin(); toast('🌲 숲을 만들었어요! 초대 코드를 동료에게 보내 주세요'); chime([1046.5, 1318.5, 1568]);
-  } catch (e) { toast('🌲 ' + errText(e)); $('fMake').disabled = false; }
+async function doCreate(nick, name, btn){
+  lsSet(STORE + ':nick', nick); btn.disabled = true;
+  try { const r = await sb('POST', '/rest/v1/rpc/create_forest', { p_name:name, p_nickname:nick, p_color:pickColor });
+    F = { forestId:r[0].forest_id, code:r[0].code, name, nick, color:pickColor, lastEvt:null, lastLevel:null, share:true, chatSeen:0 }; saveF(); resetForestView(); forestView = 'view'; await afterJoin();
+    toast('🌲 숲을 만들었어요! 초대 코드를 동료에게 보내 주세요'); chime([1046.5, 1318.5, 1568]); btn.disabled = false; return true;
+  } catch (e) { toast('🌲 ' + errText(e)); btn.disabled = false; return false; }
 }
+async function forestCreate(){ const nick = nickVal(); if (!nick) return; await doCreate(nick, $('fName').value.trim() || '우리 숲', $('fMake')); }
 async function doJoin(nick, code, btn){
   lsSet(STORE + ':nick', nick); btn.disabled = true;
   try { const r = await sb('POST', '/rest/v1/rpc/join_forest', { p_code:code, p_nickname:nick, p_color:pickColor });
@@ -2453,24 +2467,31 @@ function positionCoach(){
   const b = $('forestBtn').getBoundingClientRect(), cx = b.left + b.width/2, cy = b.top + b.height/2, r = Math.max(b.width, b.height)/2 + 8, W = innerWidth, H = innerHeight;
   $('coach').style.clipPath = 'path(evenodd,"M0 0H' + W + 'V' + H + 'H0Z M' + (cx - r) + ' ' + cy + 'a' + r + ' ' + r + ' 0 1 0 ' + (2*r) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + (-2*r) + ' 0Z")';
   const ring = $('coachRing'); ring.style.cssText = 'left:' + (cx - r) + 'px;top:' + (cy - r) + 'px;width:' + (2*r) + 'px;height:' + (2*r) + 'px';
-  const card = $('coachCard'), cw = Math.min(340, W - 32); card.style.top = (b.bottom + 22) + 'px'; card.style.right = '16px';
-  $('coachArrow').style.left = Math.max(18, Math.min(cw - 34, cx - (W - 16 - cw) - 8)) + 'px';
+  // 카드는 화면 한가운데에 띄우고, 🌲 버튼은 반짝이는 테두리로만 알려줘요 (나중에 여기서 다시 할 수 있다는 표시)
 }
 function showCoach(after){
   coachAfter = after || null; pickColor = FCOLORS[Math.floor(Math.random()*FCOLORS.length)];
-  $('cNickIn').value = lsGet(STORE + ':nick') || String((jiraState && jiraState.user) || '').split('/')[0].trim(); $('cCodeIn').value = '';
+  $('cNickIn').value = lsGet(STORE + ':nick') || String((jiraState && jiraState.user) || '').split('/')[0].trim(); $('cCodeIn').value = ''; $('cNameIn').value = ''; $('cGo').disabled = false; setCoachMode('join');
   positionCoach(); $('coach').classList.add('show'); $('coachRing').style.opacity = 1; $('coachCard').classList.add('show');
   setTimeout(() => $('cCodeIn').focus(), 450);
 }
 function closeCoach(){ $('coach').classList.remove('show'); $('coachRing').style.opacity = 0; $('coachCard').classList.remove('show'); const f = coachAfter; coachAfter = null; if (f) f(); }
+let coachMode = 'join';
+function setCoachMode(m){ coachMode = m; $('cChoice').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.c === m));
+  $('cNickIn').hidden = m === 'solo'; $('cCodeIn').hidden = m !== 'join'; $('cNameIn').hidden = m !== 'make';
+  $('cGo').textContent = m === 'join' ? '들어가기' : m === 'make' ? '🌲 만들기' : '혼자 시작하기';
+  setTimeout(() => (m === 'join' ? $('cCodeIn') : m === 'make' ? $('cNameIn') : $('cGo')).focus(), 30); }
+$('cChoice').querySelectorAll('button').forEach(b => { b.onclick = () => setCoachMode(b.dataset.c); });
 async function coachGo(){
-  const nick = $('cNickIn').value.trim().slice(0, 20), code = $('cCodeIn').value.trim().toUpperCase();
-  if (!nick) { shakeEl($('cNickIn')); return; } if (!code) { shakeEl($('cCodeIn')); return; }
-  if (await doJoin(nick, code, $('cGo'))) closeCoach();
+  if (coachMode === 'solo') { closeCoach(); toast('🏠 나만의 트리로 시작해요 · 숲은 위쪽 🌲 버튼에서 언제든 들어갈 수 있어요'); return; }
+  const nick = $('cNickIn').value.trim().slice(0, 20); if (!nick) { shakeEl($('cNickIn')); return; }
+  if (coachMode === 'join') { const code = $('cCodeIn').value.trim().toUpperCase(); if (!code) { shakeEl($('cCodeIn')); return; } if (await doJoin(nick, code, $('cGo'))) closeCoach(); }
+  else if (await doCreate(nick, $('cNameIn').value.trim() || '우리 숲', $('cGo'))) { closeCoach(); openForest(); }   // 만들면 바로 초대 코드를 보여줘요
 }
-$('cGo').onclick = coachGo; $('cSkip').onclick = closeCoach;
+$('cGo').onclick = coachGo;
+$('cNameIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) coachGo(); });
 $('cCodeIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) coachGo(); });
-$('cNickIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $('cCodeIn').focus(); });
+$('cNickIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) (coachMode === 'make' ? $('cNameIn') : $('cCodeIn')).focus(); });
 addEventListener('resize', () => { if ($('coach').classList.contains('show')) positionCoach(); });
 async function forestLeave(){
   if (!confirm('"' + F.name + '" 숲에서 나갈까요?\n내 눈사람과 집이 이 숲 동료들 화면에서 사라져요. 다른 숲은 그대로예요. 초대 코드로 다시 들어올 수 있어요.')) return;
