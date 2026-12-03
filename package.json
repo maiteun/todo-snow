@@ -7,7 +7,7 @@
   "author": "maiteun",
   "main": "main.js",
   "scripts": {
-    "start": "electron .",
+    "start": "electron . --dev",
     "icon": "node scripts/make-icon.js",
     "dist:win": "electron-builder --win --publish never",
     "dist:mac": "electron-builder --mac --publish never"

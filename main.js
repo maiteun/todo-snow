@@ -402,6 +402,12 @@ ipcMain.handle('jira:mine', async () => {
 });
 
 /* ---------- 시작 ---------- */
+// 개발용(electron.exe 로 직접 켠 것)인데 이 PC에 설치본이 있으면, 설치본을 대신 켜고 개발용은 바로 꺼요.
+// (작업표시줄 고정이나 "시작할 때 실행"이 예전 개발용을 가리키고 있어도 설치본이 열리게) 개발할 때는 npm start (--dev) 로 켜요
+if (!app.isPackaged && !process.argv.includes('--dev') && process.platform === 'win32') {
+  const inst = path.join(process.env.LOCALAPPDATA || '', 'Programs', 'christmas-todo-forest', 'todo snow.exe');
+  if (fs.existsSync(inst)) { logLine('dev copy -> opening installed app instead'); spawn(inst, [], { detached: true, stdio: 'ignore' }).unref(); app.exit(0); }
+}
 logLine('start v' + app.getVersion() + ' packaged=' + app.isPackaged + ' args=' + JSON.stringify(process.argv.slice(1)));
 if (!app.requestSingleInstanceLock()) {
   logLine('already running -> this copy quits'); app.quit();
