@@ -20,6 +20,9 @@ header button:hover{background:rgba(255,255,255,.24)}
 .list{flex:1;overflow:auto;padding:0 8px 8px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
 .item{display:flex;gap:9px;align-items:flex-start;padding:8px 8px;border-radius:12px;transition:background .15s,opacity .3s,transform .3s}
 .item:hover{background:rgba(255,255,255,.08)}
+.grip{flex:none;cursor:grab;color:var(--muted);font-size:11px;letter-spacing:-3px;margin-top:2px;user-select:none;touch-action:none;opacity:.3}
+.item:hover .grip{opacity:1}.grip:active{cursor:grabbing}
+.item.dragging{background:rgba(255,211,110,.18);box-shadow:0 6px 16px rgba(0,0,0,.35)}
 .item.gone{opacity:0;transform:translateX(24px)}
 .chk{flex:none;width:19px;height:19px;margin-top:1px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:transparent;cursor:pointer;padding:0;color:transparent;font-size:11px;display:grid;place-items:center}
 .chk:hover{border-color:var(--gold);color:rgba(255,211,110,.8)}
@@ -46,7 +49,7 @@ header button:hover{background:rgba(255,255,255,.24)}
 </div>
 <script>
 const STORE = 'xmas-forest-todos-v1', AKEY = STORE + ':widgetAlpha', ALPHAS = [.22, .4, .6, .85];
-const $ = id => document.getElementById(id), api = window.widgetApi || { done(){}, open(){}, hide(){}, add(){}, collapse(){} };
+const $ = id => document.getElementById(id), api = window.widgetApi || { done(){}, open(){}, hide(){}, add(){}, collapse(){}, reorder(){} };
 const lg = k => { try { return localStorage.getItem(k); } catch { return null; } };
 function setAlpha(i){ const a = ALPHAS[i]; document.documentElement.style.setProperty('--a', a); try { localStorage.setItem(AKEY, String(i)); } catch {} }
 let ai = Number(lg(AKEY)); if (!(ai >= 0 && ai < ALPHAS.length)) ai = 1; setAlpha(ai);
@@ -57,14 +60,17 @@ $('bOpen').onclick = () => api.open(null); $('bHide').onclick = () => api.hide()
 let stick = false; // 방금 추가했으면 맨 아래로 스크롤
 $('addIn').addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing) return; const v = e.target.value.trim(); if (!v) return; api.add(v); e.target.value = ''; stick = true; });
 function load(){ try { const a = JSON.parse(lg(STORE)); return Array.isArray(a) ? a : []; } catch { return []; } }
+let dragging = false; // 끌고 있는 동안에는 목록을 다시 그리지 않아요
 function render(){
+  if (dragging) return;
   const all = load(), todos = all.filter(t => !t.done), list = $('list'); list.innerHTML = '';
   $('count').textContent = todos.length ? todos.length + '개 남음' : '';
   if (!todos.length) { const e = document.createElement('div'); e.className = 'empty';
     e.innerHTML = all.length ? 'todo를 모두 끝냈어요 🎉' : '아직 todo가 없어요<br>링크를 복사하고 Ctrl+Alt+T 를 눌러 보세요'; list.appendChild(e); return; }
   for (const t of todos) {
     const subs = Array.isArray(t.subs) ? t.subs : [], d = subs.filter(s => s.done).length, next = subs.find(s => !s.done);
-    const row = document.createElement('div'); row.className = 'item';
+    const row = document.createElement('div'); row.className = 'item'; row.dataset.id = t.id; row.dataset.sortable = '1';
+    const gp = document.createElement('span'); gp.className = 'grip'; gp.textContent = '⋮⋮'; gp.title = '끌어서 순서 바꾸기'; row.appendChild(gp);
     const c = document.createElement('button'); c.className = 'chk'; c.textContent = '✓'; c.title = '끝냈어요';
     c.onclick = e => { e.stopPropagation(); row.classList.add('gone'); setTimeout(() => api.done(t.id), 220); };
     const b = document.createElement('div'); b.className = 'body'; b.onclick = () => api.open(t.id);
@@ -76,6 +82,20 @@ function render(){
   }
   if (stick) { list.scrollTop = list.scrollHeight; stick = false; }
 }
+function makeSortable(container, rowSel, onDone, onState){
+  container.addEventListener('pointerdown', e => {
+    const grip = e.target.closest('.grip'); if (!grip || e.button !== 0) return; const row = grip.closest(rowSel); if (!row || !row.dataset.sortable) return;
+    e.preventDefault(); row.classList.add('dragging'); try { grip.setPointerCapture(e.pointerId); } catch {} if (onState) onState(true);
+    const move = ev => { const rows = [...row.parentNode.querySelectorAll(rowSel)].filter(r => r !== row && r.dataset.sortable);
+      let before = null; for (const r of rows) { const b = r.getBoundingClientRect(); if (ev.clientY < b.top + b.height/2) { before = r; break; } }
+      if (before) row.parentNode.insertBefore(row, before); else if (rows.length) rows[rows.length - 1].after(row);
+      const cb = container.getBoundingClientRect(); if (ev.clientY < cb.top + 24) container.scrollTop -= 8; else if (ev.clientY > cb.bottom - 24) container.scrollTop += 8; };
+    const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
+      row.classList.remove('dragging'); if (onState) onState(false); onDone([...container.querySelectorAll(rowSel)].filter(r => r.dataset.sortable).map(r => r.dataset.id)); };
+    grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+  });
+}
+makeSortable($('list'), '.item', ids => api.reorder(ids), on => { dragging = on; });
 addEventListener('storage', e => { if (e.key === STORE || e.key === null) render(); if (e.key === AKEY) { const i = Number(e.newValue); if (i >= 0 && i < ALPHAS.length) { ai = i; setAlpha(i); } } });
 setInterval(render, 4000); render();
 </script>

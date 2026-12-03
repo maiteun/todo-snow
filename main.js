@@ -163,6 +163,7 @@ ipcMain.on('widget:collapse', (_e, on) => applyCollapse(!!on));
 ipcMain.handle('widget:set', (_e, on) => { setWidget(!!on); return !!widget; });
 ipcMain.handle('widget:status', () => !!widget);
 ipcMain.on('widget:hide', () => setWidget(false));
+ipcMain.on('widget:reorder', (_e, ids) => { if (win && Array.isArray(ids)) win.webContents.send('widget-reorder', ids.slice(0, 300).map(String)); });
 ipcMain.on('widget:add', (_e, text) => { if (win && typeof text === 'string' && text.trim()) win.webContents.send('widget-add', text.trim().slice(0, 500)); });
 ipcMain.on('widget:done', (_e, id) => { if (win) win.webContents.send('widget-done', id); });
 ipcMain.on('widget:open', (_e, id) => { showWin(); if (win && id) win.webContents.send('widget-open', id); });

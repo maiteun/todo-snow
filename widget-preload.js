@@ -7,5 +7,6 @@ contextBridge.exposeInMainWorld('widgetApi', {
   hide: () => ipcRenderer.send('widget:hide'),
   collapse: (on) => ipcRenderer.send('widget:collapse', on),  // − 버튼: 제목 줄만 남기고 접어요
   onCollapsed: (h) => ipcRenderer.on('widget-collapsed', (_e, on) => h(on)),
+  reorder: (ids) => ipcRenderer.send('widget:reorder', ids),  // 끌어서 바꾼 순서를 메인 앱에 알려요
   add: (text) => ipcRenderer.send('widget:add', text),     // 아래 ＋ 칸에 적으면 메인 앱이 할 일로 담아요
 });

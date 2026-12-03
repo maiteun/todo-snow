@@ -374,6 +374,9 @@ body.wall #chat{display:none!important}
 .badge{font-size:11px;color:var(--muted);background:rgba(255,255,255,.08);border-radius:999px;padding:2px 8px;flex:none}
 .item .del{opacity:.35;width:28px;height:28px;border-radius:50%;font-size:11.5px}
 .item:hover .del{opacity:1}
+.grip{flex:none;cursor:grab;color:var(--muted);font-size:12px;letter-spacing:-3px;padding:4px 3px 4px 0;user-select:none;touch-action:none;opacity:.35}
+.item:hover .grip{opacity:1}.grip:active{cursor:grabbing}
+.item.dragging{background:rgba(255,211,110,.16);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .item .del:hover{background:rgba(255,120,120,.18)}
 .empty{padding:36px 10px;text-align:center;color:var(--muted);line-height:1.7}
 .drawer footer{padding:12px 14px 16px;display:flex;gap:8px}
@@ -1922,7 +1925,8 @@ function renderList(){
   for (const [title, list] of [['진행 중', todos.filter(t => !t.done)], ['끝낸 todo', todos.filter(t => t.done)]]) { if (!list.length) continue;
     const h = document.createElement('div'); h.className = 'sec'; h.textContent = `${title} · ${list.length}`; body.appendChild(h);
     for (const t of list) {
-      const row = document.createElement('div'); row.className = 'item' + (t.done ? ' done' : '');
+      const row = document.createElement('div'); row.className = 'item' + (t.done ? ' done' : ''); row.dataset.id = t.id;
+      if (!t.done) { row.dataset.sortable = '1'; const gp = document.createElement('span'); gp.className = 'grip'; gp.textContent = '⋮⋮'; gp.title = '끌어서 순서(우선순위) 바꾸기'; row.appendChild(gp); }
       const chk = document.createElement('button'); chk.className = 'chk'; chk.textContent = '✓'; chk.title = t.done ? '다시 진행 중으로' : '끝내기 (❄️ +1)'; chk.onclick = () => setDone(t.id, !t.done);
       const tx = document.createElement('span'); tx.className = 'txt'; tx.textContent = t.text; tx.title = '카드 열기'; tx.onclick = () => openDetail(t.id);
       const { n, d } = subStat(t);
@@ -1932,6 +1936,26 @@ function renderList(){
       body.appendChild(row);
     } }
 }
+function makeSortable(container, rowSel, onDone, onState){
+  container.addEventListener('pointerdown', e => {
+    const grip = e.target.closest('.grip'); if (!grip || e.button !== 0) return; const row = grip.closest(rowSel); if (!row || !row.dataset.sortable) return;
+    e.preventDefault(); row.classList.add('dragging'); try { grip.setPointerCapture(e.pointerId); } catch {} if (onState) onState(true);
+    const move = ev => { const rows = [...row.parentNode.querySelectorAll(rowSel)].filter(r => r !== row && r.dataset.sortable);
+      let before = null; for (const r of rows) { const b = r.getBoundingClientRect(); if (ev.clientY < b.top + b.height/2) { before = r; break; } }
+      if (before) row.parentNode.insertBefore(row, before); else if (rows.length) rows[rows.length - 1].after(row);
+      const cb = container.getBoundingClientRect(); if (ev.clientY < cb.top + 24) container.scrollTop -= 8; else if (ev.clientY > cb.bottom - 24) container.scrollTop += 8; };
+    const up = () => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up);
+      row.classList.remove('dragging'); if (onState) onState(false); onDone([...container.querySelectorAll(rowSel)].filter(r => r.dataset.sortable).map(r => r.dataset.id)); };
+    grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+  });
+}
+// 진행 중 todo 의 순서를 바꿔요 (끝낸 todo 는 그대로 뒤에). 플로팅 창·숲 동료에게 보이는 순서도 이 순서예요
+function reorderPending(ids){
+  const map = new Map(todos.map(t => [t.id, t])), pend = ids.map(id => map.get(id)).filter(t => t && !t.done);
+  const before = todos.filter(t => !t.done).map(t => t.id).join(','); todos = pend.concat(todos.filter(t => !pend.includes(t)));
+  if (todos.filter(t => !t.done).map(t => t.id).join(',') !== before) { sync({ quiet:true }); if (typeof F !== 'undefined' && F) forestPush(true).catch(() => {}); }
+}
+makeSortable($('listBody'), '.item', reorderPending);
 $('listBtn').onclick = () => $('drawer').classList.toggle('open');
 $('dClose').onclick = () => $('drawer').classList.remove('open');
 $('clearDone').onclick = () => { const n = todos.filter(t => t.done).length; if (!n) return toast('정리할 끝낸 todo가 없어요');
@@ -2243,6 +2267,7 @@ if (window.desktop?.onQuickAdd) {
     lsSet(STORE + ':jiraDigestAt', String(Date.now())); return { ok:true, total:r.total, log };
   });
   window.desktop.onWidgetDone && window.desktop.onWidgetDone(id => setDone(id, true));      // 플로팅 창에서 체크하면 여기서 진짜로 끝내요
+  window.desktop.onWidgetReorder && window.desktop.onWidgetReorder(ids => reorderPending(ids));      // 플로팅 창에서 끌어서 바꾼 순서
   window.desktop.onWidgetAdd && window.desktop.onWidgetAdd(text => throwPaste(text));           // 플로팅 창의 ＋ 칸에 적은 글(링크도 가능)을 담아요
   window.desktop.onWidgetOpen && window.desktop.onWidgetOpen(id => { if (id === 'throw') { if (G.balls) setMode('throw'); else toast('⚪ 아직 눈덩이가 없어요 · todo를 하나 끝내면 하나 생겨요'); } else openDetail(id); });          // 플로팅 창에서 제목을 누르면 카드가 열려요
   if (window.desktop.widget) { const pb = $('pinBtn'); pb.style.display = '';

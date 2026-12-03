@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('desktop', {
   // 플로팅 todo 창
   widget: { set: (on) => ipcRenderer.invoke('widget:set', on), status: () => ipcRenderer.invoke('widget:status') },
   onWidgetDone: (h) => ipcRenderer.on('widget-done', (_e, id) => h(id)),
+  onWidgetReorder: (h) => ipcRenderer.on('widget-reorder', (_e, ids) => h(ids)),
   onWidgetAdd: (h) => ipcRenderer.on('widget-add', (_e, text) => h(text)),
   onWidgetOpen: (h) => ipcRenderer.on('widget-open', (_e, id) => h(id)),
   hotkey: process.platform === 'darwin' ? '⌘+Option+T' : 'Ctrl+Alt+T',
