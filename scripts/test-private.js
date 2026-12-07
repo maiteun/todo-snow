@@ -1,0 +1,35 @@
+// 나만 보기 todo · 이웃 공개 스위치 점검 (임시 데이터, 화면 없이, 서버에 숲을 만들지 않아요)
+const { app, BrowserWindow } = require('electron');
+const path = require('path'), fs = require('fs'), os = require('os');
+app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'todo-snow-priv-')));
+const OUT = path.join(__dirname, 'preview'); fs.mkdirSync(OUT, { recursive: true });
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const STORE = 'xmas-forest-todos-v1';
+app.whenReady().then(async () => {
+  const win = new BrowserWindow({ width: 1280, height: 800, show: false, useContentSize: true, webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), contextIsolation: true, backgroundThrottling: false, offscreen: true } });
+  const js = c => win.webContents.executeJavaScript(c); win.setContentSize(1280, 800); win.webContents.setFrameRate(30);
+  const errs = []; win.webContents.on('console-message', (_e, lvl, msg) => { if (lvl >= 3 && !/jira:status|app:info/.test(msg)) errs.push(msg); });
+  const idx = path.join(__dirname, '..', 'index.html');
+  await win.loadFile(idx);
+  await js(`(() => { const s = localStorage; s.setItem('${STORE}', JSON.stringify([{id:'a',text:'공개 todo',done:false,subs:[]}]));
+    s.setItem('${STORE}:forests', JSON.stringify({ v:2, active:'00000000-0000-0000-0000-000000000000', list:[{ forestId:'00000000-0000-0000-0000-000000000000', code:'SNOW-TEST', name:'테스트 숲', nick:'나', color:'#ff8fa3', share:true }] }));
+    for (const k of [':seeded', ':cleared-1', ':reset-game-2', ':onboarded', ':jiraHinted', ':joinHinted', ':throwTipDone', ':walkHint']) s.setItem('${STORE}' + k, '1'); s.setItem('${STORE}:seenVersion', '9.9.9'); })()`);
+  await win.loadFile(idx); await wait(5000);
+  console.log('pubChip:', await js(`(() => { const c = document.getElementById('pubChip'); return (c.hidden ? 'hidden' : 'shown') + ' "' + c.textContent + '"'; })()`));
+  await js(`document.getElementById('addBtn').click()`); await wait(300);
+  console.log('default:', await js(`document.getElementById('addPriv').textContent`));
+  await js(`document.getElementById('addPriv').click(); document.getElementById('todoInput').value = '비밀 todo';`); await wait(200);
+  fs.writeFileSync(path.join(OUT, 'priv-add.png'), (await win.webContents.capturePage()).toPNG());
+  await js(`document.getElementById('addConfirm').click()`); await wait(300);
+  await js(`document.getElementById('addBtn').click()`); await wait(200);
+  console.log('reset to:', await js(`document.getElementById('addPriv').textContent`));
+  await js(`document.getElementById('todoInput').value = '두번째 공개 todo'; document.getElementById('addConfirm').click()`); await wait(300);
+  console.log('saved:', await js(`JSON.parse(localStorage.getItem('${STORE}')).map(t => t.text + (t.hidden ? '🔒' : '👀')).join(', ')`));
+  await js(`document.getElementById('listBtn').click()`); await wait(500);
+  console.log('list locks:', await js(`[...document.querySelectorAll('#listBody .item')].map(r => r.querySelector('.txt').textContent.split('└')[0] + r.querySelector('.lock').textContent).join(', ')`));
+  await js(`document.querySelector('#listBody .item .lock').click()`); await wait(300);
+  console.log('after toggle:', await js(`JSON.parse(localStorage.getItem('${STORE}')).map(t => t.text + (t.hidden ? '🔒' : '👀')).join(', ')`));
+  fs.writeFileSync(path.join(OUT, 'priv-list.png'), (await win.webContents.capturePage()).toPNG());
+  console.log('errors:', errs.slice(0, 5).join(' || ') || 'none');
+  app.quit();
+});

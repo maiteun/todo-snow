@@ -395,6 +395,13 @@ body.throwing .tag.mtn,body.placing .tag.mtn{display:none!important}
 .item.done .txt{color:var(--muted);text-decoration:line-through}
 .item .subline{display:block;font-size:11px;color:var(--muted);margin-top:3px}
 .badge{font-size:11px;color:var(--muted);background:rgba(255,255,255,.08);border-radius:999px;padding:2px 8px;flex:none}
+.item .lock{opacity:.3;width:28px;height:28px;border-radius:50%;font-size:12px;filter:grayscale(1)}
+.item .lock:hover{opacity:.9;filter:none;background:rgba(255,255,255,.1)}
+.item .lock.on{opacity:.95;filter:none}
+.privbtn.on{background:rgba(255,215,120,.2);border-color:rgba(255,215,120,.6)}
+#pubChip{cursor:pointer;font:inherit;color:inherit}
+#pubChip[hidden]{display:none}
+#pubChip.off{opacity:.85;border:1px dashed rgba(255,255,255,.35)}
 .item .del{opacity:.35;width:28px;height:28px;border-radius:50%;font-size:11.5px}
 .item:hover .del{opacity:1}
 .grip{flex:none;cursor:grab;color:var(--muted);font-size:12px;letter-spacing:-3px;padding:4px 3px 4px 0;user-select:none;touch-action:none;opacity:.35}
@@ -464,6 +471,7 @@ body.wall .tag:not(.me){display:none}
       <div class="pstatus"><i class="dot"></i><span id="remainTxt">남은 todo 0개</span></div>
     </div>
   </div>
+  <button class="chip glass" id="pubChip" hidden title="이 숲을 다른 이웃이 구경할 수 있는지 · 누르면 바꿔요"><span id="pubTxt">🌐 이웃에게 공개</span></button>
   <button class="chip glass trip" id="tripBtn" title="이웃 숲이나 내 다른 숲으로 바로 놀러가요">🧭 <b id="tripTxt">이웃 숲 놀러가기</b></button>
   <div class="glass" id="tripMenu" hidden><div class="tmh">어느 숲에 놀러갈까요?</div><div id="tripList"></div><div class="tmf">둘레 산 위 이름표를 눌러도 가요</div></div>
   <div class="chip glass" title="todo를 끝낸 개수로 레벨이 올라요. 레벨이 오르면 상점에 새 색과 장식이 열려요">🌟 <b id="lvName">Lv.1</b> <span class="meter"><i id="lvMeter"></i></span> <span id="lvTxt">0/3</span></div>
@@ -513,7 +521,8 @@ body.wall .tag:not(.me){display:none}
     <div class="field"><label>하위 todo (선택 · 한 줄에 하나씩)</label>
       <textarea class="text subta" id="subInput" placeholder="디자인팀께 시안 요청&#10;개발팀 일정 확인&#10;초안 공유하기"></textarea></div>
     <div class="actions">
-      <button class="btn" id="toImport" style="margin-right:auto">📋 Jira 붙여넣기</button>
+      <button class="btn" id="toImport">📋 Jira 붙여넣기</button>
+      <button class="btn privbtn" id="addPriv" type="button" style="margin-right:auto" title="숲 동료에게 이 todo 제목을 보여줄지 정해요">👀 다같이 보기</button>
       <button class="btn" data-close>취소</button>
       <button class="btn cta" id="addConfirm">담기</button>
     </div>
@@ -1545,7 +1554,22 @@ walkMark.rotation.x = -Math.PI/2; scene.add(walkMark);
 function followCam(dt){ // 걸어가면 카메라도 트리와 나 사이를 보도록 살짝 따라와요
   const want = new THREE.Vector3(player.position.x*.55, 3.6, player.position.z*.55), k = Math.min(1, dt*2.5), nt = controls.target.clone().lerp(want, k);
   camera.position.add(nt.clone().sub(controls.target)); controls.target.copy(nt); }
+/* 눈사람에게 걸어가서 대화하기: 한 번 누르면 그 눈사람 앞까지 걸어가 대화창이 열리고, 두 번 누르면 프로필(레벨·todo) 카드 */
+let talkGoal = null, lastSmClick = null;
+function clickFriend(n){
+  if (lastSmClick && lastSmClick.uid === n.uid && Date.now() - lastSmClick.t < 380) { lastSmClick = null; talkGoal = null; walkTo = null; openFriend(n.uid); return; }
+  lastSmClick = { uid:n.uid, t:Date.now() };
+  if (travelling || mode !== 'view') return; talkGoal = { uid:n.uid, t:Date.now() }; walkMark.material.opacity = 0;
+}
+function arriveTalk(uid){ talkGoal = null; walkTo = null; setTimeout(() => { if (lastSmClick && lastSmClick.uid === uid && Date.now() - lastSmClick.t < 380) return; if (visiting || !F) openFriend(uid); else openTalk(uid); }, 400); }
+function steerTalk(){
+  if (!talkGoal) return; const n = npcs.find(x => x.uid === talkGoal.uid && x.s.visible); if (!n) { talkGoal = null; return; }
+  const dx = n.s.position.x - player.position.x, dz = n.s.position.z - player.position.z, d = Math.hypot(dx, dz);
+  if (d < 2 || Date.now() - talkGoal.t > 8000) { player.rotation.y = Math.atan2(dx, dz); arriveTalk(talkGoal.uid); return; }
+  walkTo = new THREE.Vector3(n.s.position.x - dx/d*1.6, 0, n.s.position.z - dz/d*1.6);
+}
 function updateWalk(dt){
+  if (mode === 'view' && !travelling && !keysDown.size) steerTalk(); else if (keysDown.size) talkGoal = null;
   walkMark.material.opacity = Math.max(0, walkMark.material.opacity - dt*.9);
   if (mode !== 'view' || travelling) { if (mode !== 'throw') player.userData.walking = false; return; }
   let mx = 0, mz = 0;
@@ -1756,9 +1780,14 @@ function toast(msg, action){
 }
 const shakeEl = el => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); el.focus(); };
 // todo 추가
-function openAdd(){ $('todoInput').value = ''; $('subInput').value = ''; $('addModal').classList.add('open'); $('todoInput').focus(); }
+let addPrivate = false;
+function setAddPriv(v){ addPrivate = v; const b = $('addPriv'); b.textContent = v ? '🔒 나만 보기' : '👀 다같이 보기'; b.classList.toggle('on', v); }
+$('addPriv').onclick = () => setAddPriv(!addPrivate);
+function openAdd(){ setAddPriv(false); $('todoInput').value = ''; $('subInput').value = ''; $('addModal').classList.add('open'); $('todoInput').focus(); }
 function closeAdd(){ $('addModal').classList.remove('open'); }
 function confirmAdd(){ const v = $('todoInput').value.trim(); if (!v) return shakeEl($('todoInput'));
+  const had = new Set(todos.map(t => t.id)), priv = addPrivate; try { confirmAdd2(v); } finally { if (priv) { todos.forEach(t => { if (!had.has(t.id)) t.hidden = true; }); saveTodos(); renderList(); if (F) forestPush(true).catch(() => {}); } } }
+function confirmAdd2(v){
   const subs = $('subInput').value.split('\n').map(s => s.replace(/^\s*[-*•·]\s*/, '').trim()).filter(Boolean).map(s => s.slice(0, 60));
   if (HAS_URL.test(v)) { // 제목 칸에 링크를 넣었으면 링크 todo로
     closeAdd(); const title = v.replace(URL_G, '').trim(); const url = v.match(URL_G)[0];
@@ -2054,8 +2083,10 @@ function renderList(){
       const tx = document.createElement('span'); tx.className = 'txt'; tx.textContent = t.text; tx.title = '카드 열기'; tx.onclick = () => openDetail(t.id);
       const { n, d } = subStat(t);
       if (n && !t.done) { const next = t.subs.find(s => !s.done), sl = document.createElement('span'); sl.className = 'subline'; sl.textContent = next ? `└ 다음: ${next.text}` : '└ 하위 todo 모두 완료!'; tx.appendChild(sl); }
+      const lk = document.createElement('button'); lk.className = 'lock' + (t.hidden ? ' on' : ''); lk.textContent = t.hidden ? '🔒' : '👀'; lk.title = t.hidden ? '나만 보기 · 누르면 다같이 보기' : '다같이 보기 · 누르면 나만 보기';
+      lk.onclick = () => { t.hidden = !t.hidden; saveTodos(); renderList(); if (detailId === t.id) renderDetail(); if (F) forestPush(true).catch(() => {}); toast(t.hidden ? '🔒 이 todo는 나만 봐요' : '👀 이 todo를 숲 동료도 볼 수 있어요'); };
       const del = document.createElement('button'); del.className = 'del'; del.textContent = '✕'; del.title = '빼기'; del.onclick = () => removeTodo(t.id);
-      row.append(chk, tx); if (n) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = `${d}/${n}`; row.append(b); } row.append(del);
+      row.append(chk, tx); if (n) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = `${d}/${n}`; row.append(b); } row.append(lk, del);
       body.appendChild(row);
     } }
 }
@@ -2223,12 +2254,12 @@ cv.addEventListener('pointerup', e => {
     if (it) toast(`${it.emoji} ${it.name} · ${fmt(pl.at)}`, { label:'가방에 넣기', fn:() => unplace(pid) }); return; }
   const sm = pick(e, [player, ...npcs.map(n => n.s)])[0];
   if (sm) { let o = sm.object; while (o.parent && o.parent !== scene) o = o.parent;
-    if (o === player) emote('wave'); else if (npcs.find(x => x.s === o && x.friend)) openFriend(npcs.find(x => x.s === o).uid); else { playAnim(o, 'wave'); floatText(o.position.clone().add(new THREE.Vector3(0, 2.7, 0)), CHATTER[Math.floor(Math.random()*CHATTER.length)]); } return; }
+    if (o === player) emote('wave'); else if (npcs.find(x => x.s === o && x.friend)) clickFriend(npcs.find(x => x.s === o)); else { playAnim(o, 'wave'); floatText(o.position.clone().add(new THREE.Vector3(0, 2.7, 0)), CHATTER[Math.floor(Math.random()*CHATTER.length)]); } return; }
   const hc = pick(e, cabinGroups)[0];
   if (hc) { let o = hc.object; while (o && o.userData.cabinIdx === undefined) o = o.parent;
     if (o) { const m = houseOwner[o.userData.cabinIdx]; if (m) openFriend(m.user_id); else toast(F ? '🏠 아직 주인이 없는 집이에요. 동료를 숲에 초대해 보세요' : '🏠 내 집이에요. 🌲 친구 숲에서 동료를 초대하면 집이 하나씩 생겨요'); return; } }
   if (mode === 'view' && !travelling) { const gh = pick(e, [groundMesh])[0];   // 땅을 누르면 그쪽으로 걸어가요
-    if (gh) { const dx = gh.point.x - player.position.x, dz = gh.point.z - player.position.z, L = Math.hypot(dx, dz), k = L > 9 ? 9/L : 1;
+    if (gh) { talkGoal = null; const dx = gh.point.x - player.position.x, dz = gh.point.z - player.position.z, L = Math.hypot(dx, dz), k = L > 9 ? 9/L : 1;
       let tx = player.position.x + dx*k, tz = player.position.z + dz*k; const tr = Math.hypot(tx, tz); if (tr > EDGE_R - 2) { tx *= (EDGE_R - 2)/tr; tz *= (EDGE_R - 2)/tr; }
       walkTo = new THREE.Vector3(tx, gh.point.y, tz); walkMark.position.set(walkTo.x, gh.point.y + .06, walkTo.z); walkMark.material.opacity = .9; } }
   closeDetail();
@@ -2548,7 +2579,7 @@ function syncFolks(){
     n.m = m; n.home = on || rank >= cabinSpots.length ? null : doorPos(rank);
     setTag(n.label.el, m.nickname, (on ? '' : '💤 ') + 'Lv.' + m.level); setBubble(n.bubble.el, m.tree && m.tree.msg); dress(n.s, m.tree && m.tree.look); }
   houseOwner = []; members.forEach((m, rank) => { if (rank < cabinGroups.length) houseOwner[HOUSE_ORDER[rank]] = m; });
-  applyHouses(); applyHomes(); setTag(meLabel.el, '나', F ? F.nick : '포근한 눈뭉치'); $('pname').textContent = visiting ? '🧭 ' + visiting.name + ' 구경 중' : F ? '🌲 ' + F.name : '🏠 내 트리'; updateSignposts(); try { updateMtnLabels(); } catch {} renderChat(); markBubbles();
+  applyHouses(); applyHomes(); setTag(meLabel.el, '나', F ? F.nick : '포근한 눈뭉치'); $('pname').textContent = visiting ? '🧭 ' + visiting.name + ' 구경 중' : F ? '🌲 ' + F.name : '🏠 내 트리'; updateSignposts(); try { updateMtnLabels(); updatePubChip(); } catch {} renderChat(); markBubbles();
 }
 function applyHouses(){
   cabinGroups.forEach((g, i) => { const m = houseOwner[i], L = cabinLabels[i], warm = g.userData.warm; L.el.innerHTML = '';
@@ -2722,7 +2753,7 @@ function renderForest(){
   { const lb = h('label', 'jauto'), cb3 = h('input'), fid = F.forestId; cb3.type = 'checkbox'; cb3.disabled = true;
     lb.append(cb3, document.createTextNode(' 🧭 이웃에게 우리 숲 보여주기 (트리·눈사람·집만 보여요. todo·한마디·채팅은 비공개)')); box.append(lb);
     sb('POST', '/rest/v1/rpc/forest_is_public', { p_forest:fid }).then(v => { cb3.checked = v === true; cb3.disabled = false; }).catch(() => { lb.title = '서버에 supabase/neighbors.sql 을 먼저 실행해야 해요'; });
-    cb3.onchange = () => sb('POST', '/rest/v1/rpc/set_forest_public', { p_forest:fid, p_public:cb3.checked })
+    cb3.onchange = () => setPublic(fid, cb3.checked)
       .then(() => toast(cb3.checked ? '🧭 이웃들이 우리 숲을 구경할 수 있어요' : '🔒 우리 숲을 이웃에게 숨겼어요')).catch(e => { cb3.checked = !cb3.checked; toast('🧭 ' + errText(e)); }); }
   { const row = h('div', 'frow'), ni = h('input', 'text'), sv = h('button', 'btn', '저장'); ni.maxLength = 20; ni.value = F.nick;
     sv.onclick = () => { const v = ni.value.trim().slice(0, 20); if (!v) return shakeEl(ni); F.nick = v; saveF(); forestPush(true).then(forestTick).catch(() => {}); toast('🏷️ 이 숲에서는 "' + v + '" 로 보여요'); };
@@ -2759,8 +2790,8 @@ function openFriend(uid){
     if (!list.length) ul.append(h('div', 'chatempty', me ? 'todo 제목을 숨겨 두었거나 아직 없어요' : '보여줄 todo가 없어요\n(없거나, 숨겨 두었어요)'));
     for (const x of list) ul.append(h('div', 'ft' + (x.d ? ' d' : ''), h('span', '', x.d ? '✓' : '○'), h('span', '', String(x.t || ''))));
     box.append(ul); }
-  if (!me && !visiting) { const row = h('div', 'frow2'); const w = h('button', 'btn', '👋 인사하기'), hb = h('button', 'btn cta', '❤️ 하트 보내기');
-    w.onclick = () => sendFolk(m, 'wave'); hb.onclick = () => sendFolk(m, 'heart'); row.append(w, hb); box.append(row); }
+  if (!me && !visiting) { const row = h('div', 'frow2'); const tk = h('button', 'btn cta', '💬 대화하기'), w = h('button', 'btn', '👋 인사'), hb = h('button', 'btn', '❤️ 하트');
+    tk.onclick = () => { $('friendModal').classList.remove('open'); openTalk(m.user_id); }; w.onclick = () => sendFolk(m, 'wave'); hb.onclick = () => sendFolk(m, 'heart'); row.append(tk, w, hb); box.append(row); }
   $('friendModal').classList.add('open');
 }
 async function sendFolk(m, kind){
@@ -2894,6 +2925,16 @@ function updateMtnLabels(){
   tripDests = dests; $('tripTxt').textContent = visiting ? '우리 숲으로 돌아가기' : '이웃 숲 놀러가기'; if (!$('tripMenu').hidden) renderTrip();
 }
 let tripDests = [];
+/* 이웃 공개 스위치 (왼쪽 위): 지금 있는 숲이 공개인지 보여주고, 누르면 켜고 꺼요. 🌲 창의 스위치와 같은 값이에요 */
+let pubState = { id:null, v:null, busy:false };
+function paintPub(){ const c = $('pubChip'), v = pubState.v; c.classList.toggle('off', v === false); $('pubTxt').textContent = v === false ? '🔒 이웃에게 비공개' : '🌐 이웃에게 공개'; }
+function updatePubChip(){ const c = $('pubChip'); if (!F || visiting) { c.hidden = true; return; } c.hidden = false;
+  if (pubState.id !== F.forestId) { pubState = { id:F.forestId, v:null, busy:false }; paintPub(); const fid = F.forestId;
+    sb('POST', '/rest/v1/rpc/forest_is_public', { p_forest:fid }).then(v => { if (pubState.id === fid) { pubState.v = v === true; paintPub(); } }).catch(() => {}); } }
+async function setPublic(fid, v){ await sb('POST', '/rest/v1/rpc/set_forest_public', { p_forest:fid, p_public:v }); if (pubState.id === fid) { pubState.v = v; paintPub(); } neighborAt = 0; }
+$('pubChip').addEventListener('click', async () => { if (!F || pubState.busy) return; const fid = F.forestId, next = !(pubState.v !== false); pubState.busy = true;
+  try { await setPublic(fid, next); toast(next ? '🌐 이웃들이 ' + F.name + ' 을 구경할 수 있어요 (트리·눈사람·집만 보여요)' : '🔒 ' + F.name + ' 은 이제 숲 사람만 봐요'); }
+  catch (e) { toast('🧭 ' + errText(e)); } finally { pubState.busy = false; } });
 function renderTrip(){
   const box = $('tripList'); box.textContent = ''; let lastKind = '';
   const all = tripDests.concat(visiting ? [] : [{ kind:'neighbor', id:null, name:'🎲 아무 이웃 숲이나' }]);
@@ -2907,11 +2948,10 @@ document.addEventListener('pointerdown', e => { const m = $('tripMenu'); if (!m.
 function goDest(d, a){ if (travelling || mode !== 'view') return; if (d.kind === 'home') travel(endVisit, a); else if (d.kind === 'mine') travel(() => switchForest(d.id), a); else travel(() => startVisit(d.id), a); }
 setTimeout(() => refreshNeighbors(), 4000); setInterval(refreshNeighbors, 60000);
 
-/* ---- 다른 눈사람 가까이 가면: 바로 "대화하기" 버튼이 떠요 ----
-   한마디가 있으면 그 한마디에 댓글 달기, 없으면 인사·하트 카드. 버튼을 누르거나 Enter */
+/* ---- 다른 눈사람 가까이 가면: 바로 "대화하기" 버튼이 떠요 (누르거나 Enter → 1:1 대화창). 이웃 숲 구경 중이면 프로필 카드 ---- */
 const meetTag = addLabel(player, '', 'meet', 2.55); let meetUid = null;
 function meetGo(){ if (!meetUid) return; const n = npcs.find(x => x.uid === meetUid); if (!n) return;
-  if (!visiting && msgOf(meetUid)) openThread(meetUid); else openFriend(meetUid); }
+  if (!visiting && F) openTalk(meetUid); else openFriend(meetUid); }
 meetTag.el.addEventListener('click', meetGo);
 function updateMeet(){
   let best = null, bd = 2.6;
@@ -2920,7 +2960,7 @@ function updateMeet(){
   const uid = best ? best.uid : null; if (uid === meetUid) return; meetUid = uid;
   if (!best) { meetTag.el.textContent = ''; return; }
   meetTag.obj = best.s; const name = (best.m && best.m.nickname) || '친구';
-  meetTag.el.textContent = (!visiting && msgOf(uid) ? '💬 ' + name + ' 님 한마디에 답하기' : '👋 ' + name + ' 님과 인사하기') + '  ⏎';
+  meetTag.el.textContent = (!visiting && F ? '💬 ' + name + ' 님과 대화하기' + (talkUnread(uid) ? ' 🔴' : '') : '👀 ' + name + ' 님 구경하기') + '  ⏎';
 }
 addEventListener('keydown', e => { if (e.key === 'Enter' && meetUid && !e.isComposing && !/input|textarea/i.test(document.activeElement?.tagName || '') && !document.querySelector('.modal.open')) { e.preventDefault(); meetGo(); } });
 
@@ -2939,7 +2979,9 @@ function addChatEvent(ev, live){
   chatIds.add(ev.id); if (chats.length > 300) chats.shift(); if (replies.length > 300) replies.shift();
   if (live && ev.from_user !== myUid()) { const n = npcs.find(x => x.uid === ev.from_user);
     if (p.k === 'chat' && n) floatText(n.s.position.clone().add(new THREE.Vector3(0, 2.7, 0)), '💬');
-    if (p.k === 'reply' && ev.to_user === myUid()) { toast('💬 ' + nameOf(ev.from_user) + ' 님이 내 한마디에 댓글을 남겼어요'); chime([1318.5, 1760]); } }
+    if (p.k === 'reply' && ev.to_user === myUid()) { const from = ev.from_user, open = $('threadModal').classList.contains('open') && thMode === 'dm' && thUid === from;
+      if (p.mid === 'dm') { if (!open) toast('💬 ' + nameOf(from) + ': ' + String(p.text || '').slice(0, 40), { label:'답하기', fn:() => openTalk(from) }); if (n) floatText(n.s.position.clone().add(new THREE.Vector3(0, 2.7, 0)), '💬'); }
+      else toast('💬 ' + nameOf(from) + ' 님이 내 한마디에 댓글을 남겼어요'); chime([1318.5, 1760]); } }
   renderChat(); markBubbles(); if (thUid && $('threadModal').classList.contains('open')) renderThread();
 }
 async function hydrateChat(){ const f0 = F;
@@ -2971,24 +3013,29 @@ $('chatIn').addEventListener('keydown', async e => {
 // 한마디 말풍선을 누르면 댓글창 — 새 댓글이 있으면 말풍선에 빨간 점
 const midOf = uid => uid === myUid() ? myMsgAt : (((members.find(m => m.user_id === uid) || {}).tree || {}).msgAt || '');
 const msgOf = uid => uid === myUid() ? myMsg : (((members.find(m => m.user_id === uid) || {}).tree || {}).msg || '');
-const threadReplies = uid => { const mid = midOf(uid), cut = Date.now() - DAY; return replies.filter(r => r.to === uid && r.mid === mid && r.at > cut).sort((a, b) => a.id - b.id); };
+const threadReplies = uid => { const mid = midOf(uid), cut = Date.now() - DAY; return replies.filter(r => r.to === uid && r.mid === mid && r.mid !== 'dm' && r.at > cut).sort((a, b) => a.id - b.id); };
+const talkReplies = uid => { const me = myUid(), cut = Date.now() - DAY; return replies.filter(r => r.mid === 'dm' && r.at > cut && ((r.uid === me && r.to === uid) || (r.uid === uid && r.to === me))).sort((a, b) => a.id - b.id); };
+const talkUnread = uid => { const seen = replySeen['dm|' + uid] || 0; return talkReplies(uid).some(r => r.id > seen && r.uid !== myUid()); };
 function replyUnread(uid){ const seen = replySeen[uid + '|' + midOf(uid)] || 0; return threadReplies(uid).some(r => r.id > seen && r.uid !== myUid()); }
 function markBubbles(){
   meBubble.el.classList.toggle('new', !!myMsg && !!F && replyUnread(myUid()));
   for (const n of npcs) if (n.friend && n.m) n.bubble.el.classList.toggle('new', !!msgOf(n.uid) && replyUnread(n.uid));
 }
 function renderThread(){
-  const list = $('thList'); list.innerHTML = ''; const rs = threadReplies(thUid);
-  $('thMsg').textContent = '“' + msgOf(thUid) + '”'; $('thTitle').textContent = '💬 ' + nameOf(thUid) + ' 님의 한마디';
-  if (!rs.length) list.appendChild(h('div', 'chatempty', '아직 댓글이 없어요\n첫 댓글을 남겨 보세요'));
+  const list = $('thList'); list.innerHTML = ''; const dm = thMode === 'dm', rs = dm ? talkReplies(thUid) : threadReplies(thUid), say = msgOf(thUid);
+  $('thMsg').textContent = say ? (dm ? '머리 위 한마디: ' : '') + '“' + say + '”' : ''; $('thMsg').hidden = !say;
+  $('thTitle').textContent = dm ? '💬 ' + nameOf(thUid) + ' 님과 대화' : '💬 ' + nameOf(thUid) + ' 님의 한마디'; $('thIn').placeholder = dm ? '메시지 보내기 (Enter)' : '댓글 남기기 (Enter)';
+  if (!rs.length) list.appendChild(h('div', 'chatempty', dm ? '둘이 나눈 대화가 여기 보여요\n(하루가 지나면 사라져요)' : '아직 댓글이 없어요\n첫 댓글을 남겨 보세요'));
   for (const r of rs) list.appendChild(h('div', 'thr', h('b', '', nameOf(r.uid)), document.createTextNode(r.text), h('small', '', hhmm(r.at))));
-  if (rs.length) { replySeen[thUid + '|' + midOf(thUid)] = rs[rs.length - 1].id; lsSet(STORE + ':replySeen', JSON.stringify(replySeen)); markBubbles(); }
+  if (rs.length) { replySeen[dm ? 'dm|' + thUid : thUid + '|' + midOf(thUid)] = rs[rs.length - 1].id; lsSet(STORE + ':replySeen', JSON.stringify(replySeen)); markBubbles(); }
   list.scrollTop = list.scrollHeight;
 }
-function openThread(uid){ if (!F || !uid || !msgOf(uid)) return; thUid = uid; renderThread(); $('threadModal').classList.add('open'); setTimeout(() => $('thIn').focus(), 60); }
+let thMode = 'msg';
+function openTalk(uid){ if (!F || !uid || uid === myUid()) return; thMode = 'dm'; thUid = uid; renderThread(); $('threadModal').classList.add('open'); setTimeout(() => $('thIn').focus(), 60); }
+function openThread(uid){ if (!F || !uid || !msgOf(uid)) return; thMode = 'msg'; thUid = uid; renderThread(); $('threadModal').classList.add('open'); setTimeout(() => $('thIn').focus(), 60); }
 async function sendReply(){
   const v = $('thIn').value.trim().slice(0, 60); if (!v || !thUid || !F) return; if (Date.now() < chatLock) return; chatLock = Date.now() + 800; $('thIn').value = '';
-  try { await sb('POST', '/rest/v1/events', { forest_id:F.forestId, to_user:thUid, kind:'cheer', payload:{ k:'reply', mid:midOf(thUid), text:v } }); await pollNow(); }
+  try { await sb('POST', '/rest/v1/events', { forest_id:F.forestId, to_user:thUid, kind:'cheer', payload:{ k:'reply', mid:thMode === 'dm' ? 'dm' : midOf(thUid), text:v } }); await pollNow(); }
   catch (err) { toast('💬 ' + errText(err)); $('thIn').value = v; } }
 $('thSend').onclick = sendReply; $('thIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) sendReply(); });
 $('threadModal').addEventListener('click', e => { if (e.target === $('threadModal') || e.target.hasAttribute('data-close')) $('threadModal').classList.remove('open'); });
