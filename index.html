@@ -2415,7 +2415,7 @@ if (window.desktop?.onQuickAdd) {
   (async () => { try { const i = await window.desktop.appInfo(); curV = i.version; packaged = i.packaged; autoOK = i.auto; latestV = lsGet(STORE + ':updLatest') || ''; upd = await window.desktop.updater.state();
     renderGate(); window.desktop.updater.onState(st => { upd = st; renderGate(); });
     if (packaged && window.desktop.notes) { const seen = lsGet(STORE + ':seenVersion'); lsSet(STORE + ':seenVersion', curV);   // 업데이트하고 처음 켰을 때만 (새로 설치한 사람은 안 보여요)
-      if ((seen || lsGet(STORE + ':onboarded')) && seen !== curV) { // 예전 버전에서 올라온 사람도 보여줘요 const notes = (await window.desktop.notes())[curV]; if (notes && notes.length) setTimeout(() => {
+      if ((seen || lsGet(STORE + ':onboarded')) && seen !== curV) { /* 예전 버전에서 올라온 사람도 보여줘요 */ const notes = (await window.desktop.notes())[curV]; if (notes && notes.length) setTimeout(() => {
         $('wnTitle').textContent = 'v' + curV + ' 업데이트됐어요'; const ul = $('wnList'); ul.innerHTML = ''; notes.slice(0, 6).forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
         $('whatsNew').classList.add('open'); }, 2500); } } setTimeout(checkUpdate, 1200); setInterval(checkUpdate, 60*60*1000); } catch {} })();
   
