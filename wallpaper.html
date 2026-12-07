@@ -400,6 +400,9 @@ body.throwing .tag.mtn,body.placing .tag.mtn{display:none!important}
 .item .lock.on{opacity:.95;filter:none}
 .btn.poke{width:100%;justify-content:center;border:1px dashed rgba(255,215,120,.55)}
 .btn.poke:disabled{opacity:.55}
+.fname{display:flex;align-items:center;gap:6px}
+.fedit{all:unset;cursor:pointer;font-size:14px;opacity:.45;padding:2px 6px;border-radius:8px}
+.fedit:hover{opacity:1;background:rgba(255,255,255,.1)}
 .privbtn.on{background:rgba(255,215,120,.2);border-color:rgba(255,215,120,.6)}
 #pubChip{cursor:pointer;font:inherit;color:inherit}
 #pubChip[hidden]{display:none}
@@ -2766,7 +2769,12 @@ function renderForest(){
     fc.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) forestJoin(); });
     const jb = h('button', 'btn cta', '들어가기'); jb.id = 'fJoin'; jb.onclick = forestJoin; row2.append(fc, jb); jn.append(row2); box.append(jn);
     return; }
-  box.append(h('h3', '', '🌲 ' + F.name));
+  { const title = h('h3', 'fname', '🌲 ' + F.name), ed = h('button', 'fedit', '✏️'); ed.title = '숲 이름 바꾸기 (숲 사람 모두에게 바뀌어요)';
+    ed.onclick = () => { const row = h('div', 'frow'), inp = h('input', 'text'), ok = h('button', 'btn cta', '저장'), no = h('button', 'btn', '취소');
+      inp.maxLength = 20; inp.value = F.name; row.append(inp, ok, no); title.replaceWith(row); inp.focus(); inp.select();
+      no.onclick = renderForest; inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) ok.click(); if (e.key === 'Escape') { e.stopPropagation(); renderForest(); } });
+      ok.onclick = () => renameForest(inp.value).then(done => { if (!done) shakeEl(inp); }); };
+    title.append(ed); box.append(title); }
   const codeRow = h('div', 'fcode'); const cs = h('b', '', F.code), cb = h('button', 'btn', '📋 코드 복사');
   cb.onclick = () => { navigator.clipboard?.writeText(F.code).then(() => toast('📋 초대 코드를 복사했어요. 동료에게 보내 주세요')).catch(() => toast('코드: ' + F.code)); };
   codeRow.append(h('span', '', '초대 코드'), cs, cb); box.append(codeRow);
@@ -2791,6 +2799,20 @@ function renderForest(){
   box.append(ul);
   const lv = h('button', 'btn danger', '숲 나가기'); lv.onclick = forestLeave; box.append(h('div', 'fleave', lv));
 }
+async function renameForest(raw){
+  const f = F, v = String(raw || '').trim().slice(0, 20); if (!f || !v) return false; if (v === f.name) { renderForest(); return true; }
+  try { await sb('POST', '/rest/v1/rpc/rename_forest', { p_forest:f.forestId, p_name:v }); }
+  catch (e) { toast('🌲 ' + (/function|schema|404|PGRST/i.test(String(e && e.message)) ? '서버에 supabase/rename.sql 설정이 먼저 필요해요' : errText(e))); return false; }
+  const old = f.name; f.name = v; saveF(); if (F === f) syncFolks(); renderForest(); try { updateMtnLabels(); } catch {}
+  sb('POST', '/rest/v1/events', { forest_id:f.forestId, kind:'cheer', payload:{ k:'chat', text:'🌲 숲 이름을 「' + old + '」에서 「' + v + '」(으)로 바꿨어요' } }).then(pollNow).catch(() => {});
+  toast('🌲 숲 이름을 「' + v + '」(으)로 바꿨어요'); return true;
+}
+// 다른 사람이 숲 이름을 바꿨으면 따라가요 (2분마다)
+async function syncForestNames(){ if (!sess || !FS.list.length) return; let changed = false;
+  for (const f of FS.list.slice()) { try { const r = await sb('POST', '/rest/v1/rpc/forest_info', { p_forest:f.forestId });
+    if (r && r[0] && (r[0].name !== f.name || r[0].code !== f.code)) { f.name = r[0].name; f.code = r[0].code; changed = true; } } catch {} }
+  if (changed) { saveF(); if (F) syncFolks(); if ($('forestModal').classList.contains('open')) renderForest(); try { updateMtnLabels(); } catch {} } }
+setInterval(syncForestNames, 120000); setTimeout(syncForestNames, 30000);
 function openForest(){ forestView = 'view'; renderForest(); $('forestModal').classList.add('open');
   if (F) { forestTick(); // 숲 이름이나 초대 코드가 서버에서 바뀌었으면 따라가요
     sb('POST', '/rest/v1/rpc/forest_info', { p_forest:F.forestId }).then(r => { if (F && r && r[0] && (r[0].code !== F.code || r[0].name !== F.name)) { F.code = r[0].code; F.name = r[0].name; saveF(); renderForest(); } }).catch(() => {}); } }
