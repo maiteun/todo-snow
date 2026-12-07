@@ -398,6 +398,8 @@ body.throwing .tag.mtn,body.placing .tag.mtn{display:none!important}
 .item .lock{opacity:.3;width:28px;height:28px;border-radius:50%;font-size:12px;filter:grayscale(1)}
 .item .lock:hover{opacity:.9;filter:none;background:rgba(255,255,255,.1)}
 .item .lock.on{opacity:.95;filter:none}
+.btn.poke{width:100%;justify-content:center;border:1px dashed rgba(255,215,120,.55)}
+.btn.poke:disabled{opacity:.55}
 .privbtn.on{background:rgba(255,215,120,.2);border-color:rgba(255,215,120,.6)}
 #pubChip{cursor:pointer;font:inherit;color:inherit}
 #pubChip[hidden]{display:none}
@@ -2588,8 +2590,26 @@ function applyHouses(){
 }
 
 /* ---- 내 상태 올리기 / 친구 상태·인사 받기 ---- */
+/* ---- 알림 (트레이에서도): 창을 안 보고 있을 때 동료가 보낸 것·매일 리마인드를 OS 알림으로 ---- */
+const seenNow = () => { if (!document.hidden && document.hasFocus()) lsSet(STORE + ':seenAt', String(Date.now())); };
+addEventListener('focus', seenNow); document.addEventListener('visibilitychange', seenNow); document.addEventListener('pointerdown', seenNow, true); seenNow();
+const seenAt = () => Number(lsGet(STORE + ':seenAt')) || 0;
+function osNotify(title, body, act){ if (!window.desktop || !window.desktop.notify) return; if (!document.hidden && document.hasFocus()) return; window.desktop.notify(title, body, act || null); }
+window.desktop && window.desktop.onNotifyClick && window.desktop.onNotifyClick(act => { if (!act) return;
+  const go = () => { if (act.talk) openTalk(act.talk); else if (act.list && !$('drawer').classList.contains('open')) $('listBtn').click(); };
+  if (act.forest && (!F || F.forestId !== act.forest) && FS.list.some(f => f.forestId === act.forest)) { switchForest(act.forest).then(() => setTimeout(go, 2500)); } else go(); });
+// 매일 오후 2시가 지났는데 오늘 한 번도 안 들어왔으면 한 번 알려요
+function dailyNudge(){
+  const now = new Date(), today = now.toDateString(); if (now.getHours() < 14 || now.getDay() === 0 || now.getDay() === 6) return;
+  if (lsGet(STORE + ':nudgeDay') === today || new Date(seenAt()).toDateString() === today) return; lsSet(STORE + ':nudgeDay', today);
+  const left = todos.filter(t => !t.done).length;
+  if (left) osNotify('⛄ 오늘 todo ' + left + '개 남았어요', (G.balls ? '눈덩이 ⚪ ' + G.balls + '개로 트리를 칠하러 와요' : '하나 끝내면 눈덩이 ⚪ 1개가 생겨요') + ' · 누르면 바구니가 열려요', { list:1 });
+  else osNotify('🎄 트리가 기다려요', F ? F.name + ' 숲 동료들이 와 있어요 · 오늘 할 일을 담아 볼까요?' : '오늘 할 일을 담고 하나씩 끝내 봐요', { list:1 });
+}
+setInterval(dailyNudge, 60000); setTimeout(dailyNudge, 20000);
+const ago = t => { const d = Math.floor((Date.now() - t) / 86400000); return d >= 1 ? d + '일 전' : Math.floor((Date.now() - t) / 3600000) >= 1 ? Math.floor((Date.now() - t) / 3600000) + '시간 전' : '방금'; };
 const myStats = (f, withCover = true) => ({ nickname:f.nick, color:f.color, level:levelOf(G.done), done_count:G.done, ...(withCover ? { coverage:Math.round(coverPct*10)/10 } : {}),
-  balls:G.balls, tree:{ msg:myMsg, msgAt:myMsgAt, look:G.look, home:G.home }, todos:shareList(f) });
+  balls:G.balls, tree:{ msg:myMsg, msgAt:myMsgAt, look:G.look, home:G.home, seenAt:Math.floor(seenAt()/600000)*600000 }, todos:shareList(f) });
 async function forestPush(force){
   if (!F) return; const f = F, st = myStats(f), key = f.forestId + JSON.stringify(st);
   if (!force && key === lastPushKey && Date.now() - lastPushAt < 60000) return;
@@ -2613,8 +2633,9 @@ async function forestPoll(){
   if (F !== f || visiting) return;
   for (const ev of evs) { f.lastEvt = ev.id; if (ev.kind === 'paint') { onPaintEvent(ev); continue; } if (ev.kind === 'cheer') { addChatEvent(ev, true); continue; } if (ev.from_user === myUid()) continue;
     const from = members.find(m => m.user_id === ev.from_user), name = from ? from.nickname : '친구', n = npcs.find(x => x.uid === ev.from_user);
-    if ((ev.kind === 'wave' || ev.kind === 'heart') && ev.to_user === myUid()) {
-      toast(ev.kind === 'wave' ? '👋 ' + name + ' 님이 인사했어요' : '❤️ ' + name + ' 님이 하트를 보냈어요'); chime([1318.5, 1760]);
+    if ((ev.kind === 'wave' || ev.kind === 'heart') && ev.to_user === myUid()) { const poke = ev.kind === 'wave' && ev.payload && ev.payload.poke;
+      const msg = poke ? '👉 ' + name + ' 님이 콕 찔렀어요! 숲에서 기다려요' : ev.kind === 'wave' ? '👋 ' + name + ' 님이 인사했어요' : '❤️ ' + name + ' 님이 하트를 보냈어요';
+      toast(msg); chime([1318.5, 1760]); osNotify(msg, poke ? '오늘 todo 하나 끝내고 트리를 같이 칠해요 ⛄' : '🌲 ' + f.name, { forest:f.forestId, talk:ev.from_user });
       if (n) { playAnim(n.s, ev.kind === 'wave' ? 'wave' : 'hop'); floatText(n.s.position.clone().add(new THREE.Vector3(0, 2.7, 0)), ev.kind === 'wave' ? '👋' : '❤️'); }
     } else if (ev.kind === 'levelup' && !ev.to_user) toast('🎉 ' + name + ' 님이 Lv.' + ((ev.payload && ev.payload.level) || '?') + ' 이 됐어요'); }
   if (evs.length) saveF();
@@ -2627,8 +2648,11 @@ async function backgroundTick(){
     for (const f of FS.list.slice()) { if (f === F) continue;
       try { await sb('PATCH', '/rest/v1/members?forest_id=eq.' + f.forestId + '&user_id=eq.' + myUid(), { ...myStats(f, false), updated_at:new Date().toISOString() });
         if (f.lastEvt == null) { const last = await sb('GET', '/rest/v1/events?forest_id=eq.' + f.forestId + '&select=id&order=id.desc&limit=1'); f.lastEvt = last[0] ? last[0].id : 0; continue; }
-        const evs = await sb('GET', '/rest/v1/events?forest_id=eq.' + f.forestId + '&id=gt.' + f.lastEvt + '&select=id,from_user,kind&order=id.asc&limit=30');
+        const evs = await sb('GET', '/rest/v1/events?forest_id=eq.' + f.forestId + '&id=gt.' + f.lastEvt + '&select=id,from_user,to_user,kind,payload&order=id.asc&limit=30');
         f.unread = evs.some(e => e.from_user !== myUid() && e.kind !== 'levelup');
+        const toMe = evs.filter(e => e.to_user === myUid() && e.from_user !== myUid() && e.id > (f.notified || 0) && (e.kind === 'wave' || e.kind === 'heart' || (e.kind === 'cheer' && e.payload && e.payload.k === 'reply')));
+        if (toMe.length) { f.notified = toMe[toMe.length - 1].id; const e = toMe[toMe.length - 1], k = e.kind === 'cheer' ? (e.payload.mid === 'dm' ? '💬 메시지' : '💬 댓글') : e.payload && e.payload.poke ? '👉 콕' : e.kind === 'wave' ? '👋 인사' : '❤️ 하트';
+          osNotify('🌲 ' + f.name + ' 에서 ' + k + (toMe.length > 1 ? ' 외 ' + (toMe.length - 1) + '개' : ''), e.kind === 'cheer' ? String(e.payload.text || '').slice(0, 80) : '누르면 그 숲으로 가요', { forest:f.forestId, talk:e.kind === 'cheer' && e.payload.mid === 'dm' ? e.from_user : null }); }
       } catch (e) { console.warn('forest(bg)', f.name, e); } }
     saveF(); if ($('forestModal').classList.contains('open')) renderForest();
   } finally { bgBusy = false; }
@@ -2778,7 +2802,7 @@ function openFriend(uid){
   const m = members.find(x => x.user_id === uid); if (!m) return; friendUid = uid;
   const me = uid === myUid(), on = isOnline(m), box = $('friendBody'); box.innerHTML = '';
   const top = h('div', 'ftop'); const dot = h('i', 'fdot big' + (on ? ' on' : '')); dot.style.setProperty('--c', m.color);
-  top.append(dot, h('div', '', h('h3', '', m.nickname + (me ? ' (나)' : '')), h('small', 'fstate', on ? '🟢 지금 숲에 있어요' : '💤 자리를 비웠어요'))); box.append(top);
+  top.append(dot, h('div', '', h('h3', '', m.nickname + (me ? ' (나)' : '')), h('small', 'fstate', (m.tree && m.tree.seenAt && !me) ? (Date.now() - m.tree.seenAt < 20*60000 ? '🟢 지금 숲에 있어요' : '💤 마지막 방문 ' + ago(m.tree.seenAt)) : on ? '🟢 지금 숲에 있어요' : '💤 자리를 비웠어요'))); box.append(top);
   if (m.tree && m.tree.msg) box.append(h('div', 'fsay', '💬 ' + m.tree.msg));
   const g = h('div', 'fstats');
   [['⭐', 'Lv.' + m.level, '레벨'], ['✅', m.done_count + '개', '끝낸 todo'], ['🎨', Math.round(m.coverage) + '%', '눈 덮임'], ['⚪', m.balls + '개', '눈덩이']].forEach(([i, v, l]) => g.append(h('div', 'fstat', h('span', '', i), h('b', '', v), h('small', '', l))));
@@ -2790,7 +2814,12 @@ function openFriend(uid){
     for (const x of list) ul.append(h('div', 'ft' + (x.d ? ' d' : ''), h('span', '', x.d ? '✓' : '○'), h('span', '', String(x.t || ''))));
     box.append(ul); }
   if (!me && !visiting) { const row = h('div', 'frow2'); const tk = h('button', 'btn cta', '💬 대화하기'), w = h('button', 'btn', '👋 인사'), hb = h('button', 'btn', '❤️ 하트');
-    tk.onclick = () => { $('friendModal').classList.remove('open'); openTalk(m.user_id); }; w.onclick = () => sendFolk(m, 'wave'); hb.onclick = () => sendFolk(m, 'heart'); row.append(tk, w, hb); box.append(row); }
+    tk.onclick = () => { $('friendModal').classList.remove('open'); openTalk(m.user_id); }; w.onclick = () => sendFolk(m, 'wave'); hb.onclick = () => sendFolk(m, 'heart'); row.append(tk, w, hb); box.append(row);
+    const away = !(m.tree && m.tree.seenAt) || Date.now() - m.tree.seenAt > 4*3600000;
+    if (away) { const pk = h('button', 'btn poke', '👉 콕 찌르기'), last = Number(lsGet(STORE + ':poke:' + m.user_id)) || 0; pk.title = m.nickname + ' 님 컴퓨터에 알림이 가요 (앱이 켜져 있으면)';
+      if (Date.now() - last < 6*3600000) { pk.disabled = true; pk.textContent = '👉 콕 찔렀어요'; }
+      pk.onclick = async () => { pk.disabled = true; try { await sb('POST', '/rest/v1/events', { forest_id:F.forestId, to_user:m.user_id, kind:'wave', payload:{ poke:1 } }); lsSet(STORE + ':poke:' + m.user_id, String(Date.now())); pk.textContent = '👉 콕 찔렀어요'; toast('👉 ' + m.nickname + ' 님을 콕 찔렀어요 · 알림이 갔어요'); chime([1568, 2093]); } catch (e) { pk.disabled = false; toast('👉 ' + errText(e)); } };
+      box.append(h('div', 'frow2', pk)); } }
   $('friendModal').classList.add('open');
 }
 async function sendFolk(m, kind){
@@ -2979,6 +3008,7 @@ function addChatEvent(ev, live){
   if (live && ev.from_user !== myUid()) { const n = npcs.find(x => x.uid === ev.from_user);
     if (p.k === 'chat' && n) floatText(n.s.position.clone().add(new THREE.Vector3(0, 2.7, 0)), '💬');
     if (p.k === 'reply' && ev.to_user === myUid()) { const from = ev.from_user, open = $('threadModal').classList.contains('open') && thMode === 'dm' && thUid === from;
+      osNotify(p.mid === 'dm' ? '💬 ' + nameOf(from) : '💬 ' + nameOf(from) + ' 님이 내 한마디에 댓글', String(p.text || '').slice(0, 80), { forest:F && F.forestId, talk:p.mid === 'dm' ? from : null });
       if (p.mid === 'dm') { if (!open) toast('💬 ' + nameOf(from) + ': ' + String(p.text || '').slice(0, 40), { label:'답하기', fn:() => openTalk(from) }); if (n) floatText(n.s.position.clone().add(new THREE.Vector3(0, 2.7, 0)), '💬'); }
       else toast('💬 ' + nameOf(from) + ' 님이 내 한마디에 댓글을 남겼어요'); chime([1318.5, 1760]); } }
   renderChat(); markBubbles(); if (thUid && $('threadModal').classList.contains('open')) renderThread();

@@ -65,6 +65,8 @@ function showWin() {
   if (win.isMinimized()) win.restore();
   win.show(); win.focus();
 }
+// 컴퓨터를 켤 때 자동으로 실행됐으면 창은 띄우지 않고 트레이·플로팅 창만 (알림은 계속 받아요)
+const START_HIDDEN = process.argv.includes('--hidden') || (process.platform === 'darwin' && (() => { try { return app.getLoginItemSettings().wasOpenedAtLogin; } catch { return false; } })());
 function notify(title, body) {
   if (!Notification.isSupported()) return;
   const n = new Notification({ title, body, icon: treeIcon(64), silent: false });
@@ -77,7 +79,7 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
   win.loadFile(path.join(__dirname, 'index.html'));
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => { if (!START_HIDDEN) win.show(); else logLine('start hidden (login)'); });
   win.webContents.on('did-finish-load', () => { pageReady = true; while (pending.length) win.webContents.send('quick-add', pending.shift()); });
   // 카드의 Slack/Jira 링크는 평소 쓰는 브라우저(이미 로그인된 곳)에서 열어요
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -93,7 +95,7 @@ const IS_MAC = process.platform === 'darwin';
 const hotkeyLabel = () => IS_MAC ? '⌘+Option+T' : HOTKEY.replace('CommandOrControl', 'Ctrl');
 function loginItemOpts(open) {
   // 개발 중(npm start)에는 이 폴더를 인자로 넘겨야 앱이 제대로 켜져요
-  return app.isPackaged ? { openAtLogin: open } : { openAtLogin: open, path: process.execPath, args: [path.resolve(__dirname)] };
+  return app.isPackaged ? { openAtLogin: open, args: ['--hidden'] } : { openAtLogin: open, path: process.execPath, args: [path.resolve(__dirname), '--hidden'] };
 }
 function buildTrayMenu() {
   const auto = app.getLoginItemSettings(loginItemOpts(true)).openAtLogin;
@@ -317,6 +319,11 @@ function adfToText(n) { // Jira 설명(ADF 형식) → 일반 글
   };
   return walk(n).replace(/\n{3,}/g, '\n\n').trim();
 }
+ipcMain.on('app:notify', (_e, o) => {
+  if (!o || !Notification.isSupported()) return; if (win && win.isVisible() && win.isFocused() && !o.force) return;
+  const n = new Notification({ title: String(o.title || '').slice(0, 80), body: String(o.body || '').slice(0, 200), icon: treeIcon(64), silent: false });
+  n.on('click', () => { showWin(); if (win && o.act) win.webContents.send('notify-click', o.act); }); n.show();
+});
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:notes', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'release-notes.json'), 'utf8')); } catch { return {}; } });
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), packaged: app.isPackaged, auto: app.isPackaged && (process.platform === 'win32' || process.platform === 'darwin') }));
@@ -425,6 +432,8 @@ if (!app.requestSingleInstanceLock()) {
     const fixWidget = () => { if (widget && !widget.isDestroyed() && !onScreen(widget.getBounds())) { logLine('widget off-screen -> move home'); resetWidgetPos(); } };
     screen.on('display-removed', fixWidget); screen.on('display-metrics-changed', fixWidget); screen.on('display-added', fixWidget);
     setupUpdater();
+    // 처음 한 번: "시작할 때 실행"을 기본으로 켜요 (트레이에 있어야 알림을 받을 수 있어요). 트레이 메뉴에서 끄면 다시 켜지 않아요
+    if (app.isPackaged && !loadD().loginDefault) { try { app.setLoginItemSettings(loginItemOpts(true)); buildTrayMenu(); logLine('login item on (default)'); } catch (e) { logLine('login item fail ' + e); } saveD({ loginDefault: true }); }
     setInterval(jiraDailyCheck, 60 * 1000); setTimeout(jiraDailyCheck, 25 * 1000);
     if (!globalShortcut.register(HOTKEY, quickAdd)) notify('단축키를 쓸 수 없어요', `${hotkeyLabel()} 를 다른 프로그램이 쓰고 있어요. 트레이 메뉴에서 담기를 눌러주세요`);
   });
