@@ -7,6 +7,10 @@
 -- =========================================================
 
 alter table public.forests add column if not exists is_public boolean not null default false;
+-- 새로 만드는 숲은 기본으로 이웃에게 공개 (🌲 창에서 끌 수 있어요)
+alter table public.forests alter column is_public set default true;
+-- 이미 있는 숲도 한꺼번에 켜려면 아래 줄의 -- 를 지우고 실행하세요 (각 숲 사람들에게 미리 알려 주세요)
+-- update public.forests set is_public = true where not is_public;
 
 -- 이웃 공개 켜고 끄기 (그 숲 멤버만)
 create or replace function public.set_forest_public(p_forest uuid, p_public boolean)

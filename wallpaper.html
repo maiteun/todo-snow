@@ -198,6 +198,8 @@ body.wall #chat{display:none!important}
 .ftab:hover{background:rgba(255,255,255,.13)}.ftab.on{background:var(--gold);color:#3a2a06;border-color:transparent}
 .ftab .tdot,.iconbtn .rdot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#ff4b4b;box-shadow:0 0 0 2px rgba(10,16,41,.9)}
 .iconbtn .rdot{top:2px;right:2px}
+.tag.meet{pointer-events:auto;cursor:pointer;background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2a06;border:0;font:400 12.5px 'Jua';padding:6px 13px;box-shadow:0 6px 16px rgba(0,0,0,.35);animation:meetpop .25s ease-out}
+@keyframes meetpop{from{opacity:0;margin-top:8px}to{opacity:1;margin-top:0}}
 .tag.balltag{background:rgba(255,255,255,.94);color:#26304f;border:0;border-radius:12px;padding:7px 11px;font-size:11px;line-height:1.5;
   white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3);border-left:3px solid #ffc548}
 .tag.balltag .bt-h{font-family:'Jua';font-size:11px;color:#8a6a20;margin-bottom:1px}
@@ -2676,6 +2678,7 @@ function renderForest(){
   if (!F || forestView === 'add') {
     box.append(h('h3', '', FS.list.length ? '＋ 숲 추가' : '🌲 친구 숲'));
     if (FS.list.length) box.append(h('p', 'sub', '숲은 여러 개 둘 수 있어요 (예: 회사 팀, 친구들). 숲마다 트리·동료·채팅이 따로예요.'));
+    box.append(h('p', 'sub', '🧭 새로 만든 숲은 이웃에게 공개돼요 (트리·눈사람·집만 보여요). 숲 안의 🌲 창에서 끌 수 있어요.'));
     const sub = h('p', 'sub', '동료와 한 숲에 모이면 서로의 눈사람과 집이 광장에 나타나요. 인사 👋 와 하트 ❤️ 도 보낼 수 있어요.'); box.append(sub);
     box.append(h('p', 'sub fsafe', '🌲 같은 숲 사람끼리 하나의 트리를 같이 칠해요. 이름표·색·레벨·눈 덮임과 todo 제목이 서로 보여요 (카드에서 🔒로 숨길 수 있어요). 링크·메모·하위 todo는 올라가지 않아요.'));
     const nf = h('div', 'field'); nf.append(h('label', '', '내 이름표'));
@@ -2852,6 +2855,23 @@ function endVisit(){ if (!visiting) return; visiting = null; resetForestView(); 
 if (!lsGet(STORE + ':walkHint') && lsGet(STORE + ':onboarded')) { lsSet(STORE + ':walkHint', '1');
   setTimeout(() => toast('⌨️ 방향키나 땅을 눌러서 눈사람을 움직여요 · 광장 끝 표지판 쪽으로 가면 다른 숲으로 가요'), 6000); }
 
+/* ---- 다른 눈사람 가까이 가면: 바로 "대화하기" 버튼이 떠요 ----
+   한마디가 있으면 그 한마디에 댓글 달기, 없으면 인사·하트 카드. 버튼을 누르거나 Enter */
+const meetTag = addLabel(player, '', 'meet', 2.55); let meetUid = null;
+function meetGo(){ if (!meetUid) return; const n = npcs.find(x => x.uid === meetUid); if (!n) return;
+  if (!visiting && msgOf(meetUid)) openThread(meetUid); else openFriend(meetUid); }
+meetTag.el.addEventListener('click', meetGo);
+function updateMeet(){
+  let best = null, bd = 2.6;
+  if (mode === 'view' && !travelling && !document.querySelector('.modal.open')) for (const n of npcs) { if (!n.friend || !n.s.visible) continue;
+    const d = Math.hypot(n.s.position.x - player.position.x, n.s.position.z - player.position.z); if (d < bd) { bd = d; best = n; } }
+  const uid = best ? best.uid : null; if (uid === meetUid) return; meetUid = uid;
+  if (!best) { meetTag.el.textContent = ''; return; }
+  meetTag.obj = best.s; const name = (best.m && best.m.nickname) || '친구';
+  meetTag.el.textContent = (!visiting && msgOf(uid) ? '💬 ' + name + ' 님 한마디에 답하기' : '👋 ' + name + ' 님과 인사하기') + '  ⏎';
+}
+addEventListener('keydown', e => { if (e.key === 'Enter' && meetUid && !e.isComposing && !/input|textarea/i.test(document.activeElement?.tagName || '') && !document.querySelector('.modal.open')) { e.preventDefault(); meetGo(); } });
+
 /* ---- 하루짜리 채팅 + 한마디 댓글 ----
    서버의 events 표(kind='cheer')에 글을 쌓고, 화면에는 최근 24시간 것만 보여줘요 (하루가 지나면 사라진 것처럼 보여요). 다른 사람에게 보이는 건 이름과 글뿐이에요 */
 const chats = [], replies = [], chatIds = new Set(); let chatReady = false, chatLock = 0, thUid = null;
@@ -3000,7 +3020,7 @@ function loop(now = 0){
   if (heldBall.visible) { const hp = handPos();
     if (pull) { hp.x += -pull.dx*.004; hp.y += -Math.max(0, pull.dy)*.004; hp.z += Math.hypot(pull.dx, pull.dy)*.005; }
     heldBall.position.copy(hp); const p = paintById(G.paint); heldBall.material.color.set(p.hex || RB[Math.floor(t*2) % RB.length]); }
-  updateWalk(dt); animSnowman(player, dt, t); updateNpcs(dt, t); updateFlying(dt); updateBursts(dt);
+  updateWalk(dt); updateMeet(); animSnowman(player, dt, t); updateNpcs(dt, t); updateFlying(dt); updateBursts(dt);
   if (mode === 'view' && !controls.autoRotate && performance.now() - lastInteract > (WALL ? 5000 : 12000) && !detailId && !tweens.length) controls.autoRotate = true;
   controls.autoRotateSpeed = WALL ? .2 : .35;
   controls.update(dt); updateLabels(); composer.render();
