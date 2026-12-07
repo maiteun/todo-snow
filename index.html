@@ -565,6 +565,7 @@ body.wall .tag:not(.me){display:none}
     <ul class="ugnotes" id="ugNotes"></ul>
     <button class="btn cta" id="ugGo" style="width:100%">다운로드 페이지 열기</button>
     <button class="btn" id="ugRecheck" style="width:100%;margin-top:8px">다시 확인</button>
+    <button id="ugManual" hidden style="margin-top:10px;background:none;border:0;color:var(--muted);font-size:11.5px;cursor:pointer;text-decoration:underline">자동 업데이트가 안 되면 · 직접 받기</button>
   </div>
 </div>
 
@@ -2397,7 +2398,7 @@ if (window.desktop?.onQuickAdd) {
       toast(on ? '📌 플로팅 창을 껐어요' : '📌 화면 오른쪽에 플로팅 창을 띄웠어요 · 트레이 메뉴에서 끌 수 있어요'); }; }
   // 새 버전이 나오면 업데이트하기 전에는 쓸 수 없어요 (같은 버전이어야 같은 트리·채팅이 맞아서요)
   const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
-  let upd = { state:'none' }, latestV = '', curV = '', packaged = false, autoOK = false;
+  let upd = { state:'none' }, latestV = '', curV = '', packaged = false, autoOK = false, askedCheck = false;
   function renderGate(){
     const outdated = packaged && ((latestV && curV && newer(latestV, curV)) || ['available', 'downloading', 'ready'].includes(upd.state));
     $('updateGate').classList.toggle('open', !!outdated); if (!outdated) return;
@@ -2405,13 +2406,17 @@ if (window.desktop?.onQuickAdd) {
     $('ugTxt').textContent = '새 버전' + (v ? ' ' + v : '') + ' 이 나왔어요. 모두가 같은 버전이어야 같은 트리와 채팅이 맞게 보여서, 업데이트한 뒤에 쓸 수 있어요.';
     if (autoOK && upd.state === 'ready') { go.textContent = '지금 업데이트 (자동으로 다시 켜져요)'; go.disabled = false; go.onclick = async () => { go.disabled = true; go.textContent = '업데이트하는 중…'; if (!(await window.desktop.updater.install())) { go.disabled = false; go.textContent = '다운로드 페이지 열기'; go.onclick = () => window.open('https://maiteun.github.io/todo-snow-download/'); } }; }
     else if (autoOK && (upd.state === 'available' || upd.state === 'downloading')) { go.textContent = '새 버전을 받는 중… ' + (upd.percent || 0) + '%'; go.disabled = true; }
+    else if (autoOK && upd.state !== 'error') { go.textContent = '새 버전을 준비하는 중… 잠시만요'; go.disabled = true;   // 받기가 끝나면 "지금 업데이트"로 바뀌어요
+      if (!askedCheck) { askedCheck = true; if (window.desktop.updater.check) window.desktop.updater.check(); } }
+    else if (autoOK) { go.textContent = '다시 받아 보기'; go.disabled = false; go.onclick = () => { askedCheck = false; upd = { state:'none' }; renderGate(); }; }
     else { go.textContent = '다운로드 페이지 열기'; go.disabled = false; go.onclick = () => window.open('https://maiteun.github.io/todo-snow-download/'); }
+    $('ugManual').hidden = !autoOK;
   }
   const showNotes = lines => { const ul = $('ugNotes'); ul.innerHTML = ''; (lines || []).slice(0, 5).forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }); };
   try { showNotes(JSON.parse(lsGet(STORE + ':updNotes') || '[]')); } catch {}
   async function checkUpdate(){ try { const r = await fetch('https://api.github.com/repos/maiteun/todo-snow-download/releases/latest'); if (r.ok) { const j = await r.json(); latestV = String(j.tag_name || '').replace(/^v/, ''); lsSet(STORE + ':updLatest', latestV);
     const lines = String(j.body || '').split('\n').map(l => l.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean); lsSet(STORE + ':updNotes', JSON.stringify(lines)); showNotes(lines); } } catch {} renderGate(); } // 릴리스에 적힌 바뀐 점도 같이 보여줘요
-  $('ugRecheck').onclick = checkUpdate;
+  $('ugRecheck').onclick = checkUpdate; $('ugManual').onclick = () => window.open('https://maiteun.github.io/todo-snow-download/');
   (async () => { try { const i = await window.desktop.appInfo(); curV = i.version; packaged = i.packaged; autoOK = i.auto; latestV = lsGet(STORE + ':updLatest') || ''; upd = await window.desktop.updater.state();
     renderGate(); window.desktop.updater.onState(st => { upd = st; renderGate(); });
     if (packaged && window.desktop.notes) { const seen = lsGet(STORE + ':seenVersion'); lsSet(STORE + ':seenVersion', curV);   // 업데이트하고 처음 켰을 때만 (새로 설치한 사람은 안 보여요)

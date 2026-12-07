@@ -208,6 +208,8 @@ const UPD_API = 'https://api.github.com/repos/maiteun/todo-snow-download/release
 const updSend = (s) => { updState = s; if (win && !win.isDestroyed()) win.webContents.send('updater', s); };
 const newerV = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 ipcMain.handle('updater:state', () => updState);
+// 업데이트 화면이 열리면 바로 새 버전을 확인하고 받기 시작해요 (한 시간을 기다리지 않게)
+ipcMain.handle('updater:check', () => { if (process.platform === 'win32' && autoUpdater) autoUpdater.checkForUpdates().catch(() => updSend({ state: 'error' })); else if (process.platform === 'darwin' && app.isPackaged) macCheck(); return true; });
 ipcMain.handle('updater:install', () => {
   if (process.platform === 'win32' && autoUpdater) { quitting = true; autoUpdater.quitAndInstall(true, true); return true; }
   if (process.platform === 'darwin' && macZip) {

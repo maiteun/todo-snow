@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld('desktop', {
   confluence: { page: (url) => ipcRenderer.invoke('confluence:page', url), login: (origin) => ipcRenderer.invoke('confluence:login', origin) },
   appInfo: () => ipcRenderer.invoke('app:info'),
   notes: () => ipcRenderer.invoke('app:notes'),
-  updater: { state: () => ipcRenderer.invoke('updater:state'), install: () => ipcRenderer.invoke('updater:install'), onState: (h) => ipcRenderer.on('updater', (_e, s) => h(s)) },
+  updater: { check: () => ipcRenderer.invoke('updater:check'), state: () => ipcRenderer.invoke('updater:state'), install: () => ipcRenderer.invoke('updater:install'), onState: (h) => ipcRenderer.on('updater', (_e, s) => h(s)) },
   // 플로팅 todo 창
   widget: { set: (on) => ipcRenderer.invoke('widget:set', on), status: () => ipcRenderer.invoke('widget:status') },
   onWidgetDone: (h) => ipcRenderer.on('widget-done', (_e, id) => h(id)),
