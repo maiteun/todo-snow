@@ -170,6 +170,8 @@ body.throwing .bottom .primary,body.throwing .emotes,body.placing .bottom .prima
 .tag.me b{background:none;color:#ffd36e;padding:0;margin-right:6px;font-size:12px;font-weight:400}
 .tag.who{background:none;border:0;padding:0;margin-top:30px;color:#fff;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 8px rgba(0,0,0,.5)}
 .tag.who b{font-weight:400;margin-right:6px;font-size:12px}
+.ugnotes{list-style:none;margin:0 0 14px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.07);text-align:left;font-size:12.5px;line-height:1.7}
+.ugnotes:empty{display:none}.ugnotes li::before{content:'✨ '}
 #chat{position:fixed;z-index:5;top:78px;right:16px;width:272px;border-radius:18px;overflow:hidden;font-size:12.5px;display:none}
 body.wall #chat{display:none!important}
 #chatHead{display:flex;align-items:center;gap:8px;width:100%;padding:9px 14px;background:none;border:0;color:inherit;font:400 13px 'Jua';text-align:left;cursor:pointer}
@@ -548,10 +550,19 @@ body.wall .tag:not(.me){display:none}
   <div id="chatBody"><div id="chatLog"></div><input id="chatIn" placeholder="한마디 남기기 · 하루 뒤 사라져요" maxlength="120" autocomplete="off"></div>
 </div>
 
+<div class="modal" id="whatsNew">
+  <div class="sheet glass" style="width:min(360px,calc(100% - 32px));text-align:center">
+    <div style="font-size:40px;line-height:1">🎁</div><h3 style="margin-top:8px" id="wnTitle">업데이트됐어요</h3>
+    <ul class="ugnotes" id="wnList"></ul>
+    <button class="btn cta" id="wnOk" style="width:100%">좋아요</button>
+  </div>
+</div>
+
 <div class="modal" id="updateGate" style="z-index:90;background:rgba(5,8,22,.8);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)">
   <div class="sheet glass" style="width:min(380px,calc(100% - 32px));text-align:center">
     <div style="font-size:42px;line-height:1">🎁</div><h3 style="margin-top:8px">새 버전이 나왔어요</h3>
     <p class="sub" id="ugTxt" style="text-align:center"></p>
+    <ul class="ugnotes" id="ugNotes"></ul>
     <button class="btn cta" id="ugGo" style="width:100%">다운로드 페이지 열기</button>
     <button class="btn" id="ugRecheck" style="width:100%;margin-top:8px">다시 확인</button>
   </div>
@@ -2270,6 +2281,8 @@ $('dataWhere').textContent = window.desktop
   ? '저장 위치: 이 PC의 %APPDATA%\\크리스마스 할 일 숲 폴더 (앱 이름을 바꿔도 예전 이름 그대로예요)'
   : '저장 위치: 지금 쓰는 브라우저 안 (브라우저마다 따로)';
 $('dataBtn').onclick = openData;
+$('wnOk').onclick = () => $('whatsNew').classList.remove('open');
+$('whatsNew').addEventListener('click', e => { if (e.target === $('whatsNew')) $('whatsNew').classList.remove('open'); });
 $('dataExportBtn').onclick = exportData;
 $('dataImportBtn').onclick = () => { $('dataFile').value = ''; $('dataFile').click(); };
 $('dataFile').onchange = () => { const f = $('dataFile').files[0]; if (f) importData(f); };
@@ -2394,10 +2407,17 @@ if (window.desktop?.onQuickAdd) {
     else if (autoOK && (upd.state === 'available' || upd.state === 'downloading')) { go.textContent = '새 버전을 받는 중… ' + (upd.percent || 0) + '%'; go.disabled = true; }
     else { go.textContent = '다운로드 페이지 열기'; go.disabled = false; go.onclick = () => window.open('https://maiteun.github.io/todo-snow-download/'); }
   }
-  async function checkUpdate(){ try { const r = await fetch('https://api.github.com/repos/maiteun/todo-snow-download/releases/latest'); if (r.ok) { const j = await r.json(); latestV = String(j.tag_name || '').replace(/^v/, ''); lsSet(STORE + ':updLatest', latestV); } } catch {} renderGate(); }
+  const showNotes = lines => { const ul = $('ugNotes'); ul.innerHTML = ''; (lines || []).slice(0, 5).forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }); };
+  try { showNotes(JSON.parse(lsGet(STORE + ':updNotes') || '[]')); } catch {}
+  async function checkUpdate(){ try { const r = await fetch('https://api.github.com/repos/maiteun/todo-snow-download/releases/latest'); if (r.ok) { const j = await r.json(); latestV = String(j.tag_name || '').replace(/^v/, ''); lsSet(STORE + ':updLatest', latestV);
+    const lines = String(j.body || '').split('\n').map(l => l.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean); lsSet(STORE + ':updNotes', JSON.stringify(lines)); showNotes(lines); } } catch {} renderGate(); } // 릴리스에 적힌 바뀐 점도 같이 보여줘요
   $('ugRecheck').onclick = checkUpdate;
   (async () => { try { const i = await window.desktop.appInfo(); curV = i.version; packaged = i.packaged; autoOK = i.auto; latestV = lsGet(STORE + ':updLatest') || ''; upd = await window.desktop.updater.state();
-    renderGate(); window.desktop.updater.onState(st => { upd = st; renderGate(); }); setTimeout(checkUpdate, 1200); setInterval(checkUpdate, 60*60*1000); } catch {} })();
+    renderGate(); window.desktop.updater.onState(st => { upd = st; renderGate(); });
+    if (packaged && window.desktop.notes) { const seen = lsGet(STORE + ':seenVersion'); lsSet(STORE + ':seenVersion', curV);   // 업데이트하고 처음 켰을 때만 (새로 설치한 사람은 안 보여요)
+      if (seen && seen !== curV) { const notes = (await window.desktop.notes())[curV]; if (notes && notes.length) setTimeout(() => {
+        $('wnTitle').textContent = 'v' + curV + ' 업데이트됐어요'; const ul = $('wnList'); ul.innerHTML = ''; notes.slice(0, 6).forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+        $('whatsNew').classList.add('open'); }, 2500); } } setTimeout(checkUpdate, 1200); setInterval(checkUpdate, 60*60*1000); } catch {} })();
   
   const hk = window.desktop.hotkey || 'Ctrl+Alt+T';
   document.querySelector('.drawer .dsub').textContent = `끝낼 때마다 ❄️ +1 · 링크 복사 후 ${hk} 로 어디서든 바로 담기`;

@@ -41,6 +41,9 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: 바뀐 점 (release-notes.json → 릴리스 설명)
+        run: node -e "const v=process.env.GITHUB_REF_NAME.replace(/^v/,'');let n=[];try{n=require('./release-notes.json')[v]||[]}catch(e){};require('fs').writeFileSync('notes.md',(n.length?n:['작은 개선과 고침']).map(x=>'- '+x).join('\\n'))"
       - uses: actions/download-artifact@v4
         with:
           path: out
@@ -52,3 +55,4 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
           files: out/*
+          body_path: notes.md

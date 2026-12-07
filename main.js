@@ -316,6 +316,7 @@ function adfToText(n) { // Jira 설명(ADF 형식) → 일반 글
   return walk(n).replace(/\n{3,}/g, '\n\n').trim();
 }
 ipcMain.handle('app:version', () => app.getVersion());
+ipcMain.handle('app:notes', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'release-notes.json'), 'utf8')); } catch { return {}; } });
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), packaged: app.isPackaged, auto: app.isPackaged && (process.platform === 'win32' || process.platform === 'darwin') }));
 ipcMain.handle('jira:status', async () => {
   const { site } = loadCfg(); if (!site) return { connected: false };

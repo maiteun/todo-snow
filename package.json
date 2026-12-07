@@ -22,7 +22,8 @@
       "preload.js",
       "package.json",
       "widget.html",
-      "widget-preload.js"
+      "widget-preload.js",
+      "release-notes.json"
     ],
     "directories": {
       "output": "dist",

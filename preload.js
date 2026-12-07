@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('desktop', {
   onJiraDaily: (handler) => ipcRenderer.on('jira-daily', async () => { let r; try { r = await handler(); } catch (e) { r = { ok: false, error: String((e && e.message) || e) }; } ipcRenderer.send('jira-daily-result', r); }),
   confluence: { page: (url) => ipcRenderer.invoke('confluence:page', url), login: (origin) => ipcRenderer.invoke('confluence:login', origin) },
   appInfo: () => ipcRenderer.invoke('app:info'),
+  notes: () => ipcRenderer.invoke('app:notes'),
   updater: { state: () => ipcRenderer.invoke('updater:state'), install: () => ipcRenderer.invoke('updater:install'), onState: (h) => ipcRenderer.on('updater', (_e, s) => h(s)) },
   // 플로팅 todo 창
   widget: { set: (on) => ipcRenderer.invoke('widget:set', on), status: () => ipcRenderer.invoke('widget:status') },
