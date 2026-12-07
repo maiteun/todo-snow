@@ -357,6 +357,11 @@ body.wall #chat{display:none!important}
 .drawer{position:fixed;z-index:9;top:16px;right:16px;bottom:16px;width:min(360px,calc(100% - 32px));border-radius:24px;background:var(--glass-strong);
   display:flex;flex-direction:column;transform:translateX(calc(100% + 24px));transition:transform .3s}
 .drawer.open{transform:none}
+.drawer header{cursor:grab}
+.drawer.floating{top:auto;right:auto;bottom:auto;resize:both;overflow:hidden;min-width:260px;min-height:240px;max-width:92vw;max-height:92vh;transition:opacity .2s,transform .2s;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.drawer.floating:not(.open){transform:scale(.97);opacity:0;pointer-events:none}
+#travelFade{position:fixed;inset:0;z-index:30;background:#0b1230;opacity:0;pointer-events:none;transition:opacity .4s;display:grid;place-items:center;font:400 22px 'Jua';color:#fff}
+#travelFade.on{opacity:1}
 .drawer header{padding:18px 16px 2px 20px;display:flex;justify-content:space-between;align-items:center;font-family:'Jua';font-size:17.5px}
 .drawer header .x{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:13px}
 .drawer header .x:hover{background:rgba(255,255,255,.1)}
@@ -429,6 +434,7 @@ body.wall .tag:not(.me){display:none}
 <div id="app"></div>
 <div id="labels"></div>
 
+<div id="travelFade">🌲 걸어가는 중…</div>
 <div id="ddaySky" aria-hidden="true">D-?</div>
 <div id="carol" title="누르면 유튜브에서 이 노래가 열려요"><span class="cplay">▶</span><span class="ceq"><i></i><i></i><i></i><i></i></span><span class="ct"><b id="carolT"></b><small id="carolA"></small></span><i class="cnext" id="carolNext" title="다른 곡 추천">↻</i><span id="carolEmo" hidden></span></div>
 <div class="hud top-left">
@@ -691,7 +697,7 @@ body.wall .tag:not(.me){display:none}
 </div>
 
 <aside class="drawer glass" id="drawer">
-  <header>todo 바구니 <button class="x" id="dClose" title="닫기">✕</button></header>
+  <header title="끌어서 옮기기 · 두 번 누르면 오른쪽에 붙여요">todo 바구니 <button class="x" id="dClose" title="닫기">✕</button></header>
   <div class="dsub">끝낼 때마다 ❄️ +1 · 링크는 Ctrl+V 나 끌어다 놓기로 바로 담겨요</div>
   <div class="listbody" id="listBody"></div>
   <footer>
@@ -870,7 +876,8 @@ controls.minDistance = 6; controls.maxDistance = 34; controls.maxPolarAngle = Ma
 const portrait = () => innerWidth/innerHeight < 1;
 function treeView(){ if (WALL) return { pos:new THREE.Vector3(0, 5.2, 23), target:new THREE.Vector3(0, 4.4, 0) };
   return portrait() ? { pos:new THREE.Vector3(0, 6.5, 27), target:new THREE.Vector3(0, 4.6, 0) } : { pos:new THREE.Vector3(0, 5.4, 19.5), target:new THREE.Vector3(0, 4.1, 0) }; }
-function throwView(){ return portrait() ? { pos:new THREE.Vector3(0, 4.2, 23), target:new THREE.Vector3(.4, 3.4, 0) } : { pos:new THREE.Vector3(-.3, 3.0, 17.2), target:new THREE.Vector3(.4, 2.9, 0) }; }
+function throwView(){ const v = portrait() ? { pos:new THREE.Vector3(0, 4.2, 23), target:new THREE.Vector3(.4, 3.4, 0) } : { pos:new THREE.Vector3(-.3, 3.0, 17.2), target:new THREE.Vector3(.4, 2.9, 0) };
+  const d = throwAng - THROW_A0; return { pos:rotY(v.pos, d), target:rotY(v.target, d) }; } // 서 있던 쪽에서 트리를 바라봐요
 { const v = treeView(); camera.position.copy(v.pos); controls.target.copy(v.target); }
 
 const composer = new EffectComposer(renderer);
@@ -1363,7 +1370,7 @@ function updateHomeFx(t){ for (const f of homeFx) f.sprites.forEach((m, i) => { 
   m.position.set(f.base.x + Math.sin(k*5 + i)*.25*k, f.base.y + k*2.4, f.base.z + Math.cos(k*4 + i)*.12*k); m.scale.setScalar(.3 + k*1.1); m.material.opacity = .5*(1 - k)*Math.min(1, k*6); }); }
 function applyHomes(){
   const lists = cabinGroups.map(() => null);
-  if (F) members.forEach((m, rank) => { if (rank < cabinGroups.length) lists[HOUSE_ORDER[rank]] = m.user_id === myUid() ? G.home : ((m.tree && m.tree.home) || []); });
+  if (F || visiting) members.forEach((m, rank) => { if (rank < cabinGroups.length) lists[HOUSE_ORDER[rank]] = m.user_id === myUid() ? G.home : ((m.tree && m.tree.home) || []); });
   else lists[HOUSE_ORDER[0]] = G.home;
   cabinGroups.forEach((g, i) => decorateHouse(g, lists[i] || []));
   homeFx = []; cabinGroups.forEach(g => { if (g.userData.fx) homeFx.push(...g.userData.fx); });
@@ -1409,7 +1416,7 @@ function updateNpcs(dt, t){
     if (n.home) { n.s.userData.walking = false; n.s.position.copy(n.home);
       let d0 = Math.atan2(camera.position.x - n.home.x, camera.position.z - n.home.z) - n.s.rotation.y; d0 = Math.atan2(Math.sin(d0), Math.cos(d0)); n.s.rotation.y += d0*Math.min(1, dt*4); animSnowman(n.s, dt, t); continue; }
     n.pause -= dt; let walking = n.pause < 0; if (n.pause < -7 - Math.random()*4) n.pause = 2 + Math.random()*3;
-    if (mode === 'throw' && Math.cos(n.a) > .45) { walking = true; n.sp = n.base * (Math.sin(n.a) >= 0 ? 1 : -1) * 2.2; } // 던질 때는 앞을 비켜줘요
+    if (mode === 'throw' && Math.cos(n.a - throwAng) > .45) { walking = true; n.sp = n.base * (Math.sin(n.a - throwAng) >= 0 ? 1 : -1) * 2.2; } // 던질 때는 앞을 비켜줘요
     else n.sp = n.base * Math.sign(n.sp);
     if (walking) n.a += n.sp*dt;
     n.s.userData.walking = walking; n.s.position.set(Math.sin(n.a)*n.R, 0, Math.cos(n.a)*n.R);
@@ -1464,8 +1471,9 @@ function setMode(m){
   $('throwBtn').classList.toggle('on', m === 'throw');
   controls.enabled = m !== 'throw'; controls.autoRotate = false; lastInteract = performance.now();
   closeDetail(); hideTip(); ghostClear(); clearPreview();
-  if (m === 'throw') { const v = throwView(); flyTo(v.pos, v.target, 1.3); hop(THROW_SPOT, Math.PI); showThrowTip(); }
-  else if (prev === 'throw') { const v = treeView(); flyTo(v.pos, v.target, 1.3); hop(PLAYER_HOME, .1); }
+  if (m === 'throw') { standSpot = player.position.clone(); walkTo = null; keysDown.clear(); throwAng = Math.atan2(player.position.x, player.position.z);
+    const v = throwView(); flyTo(v.pos, v.target, 1.3); hop(throwSpot(), throwAng + Math.PI); showThrowTip(); }
+  else if (prev === 'throw') { const v = treeView(); flyTo(v.pos, v.target, 1.3); hop(standSpot, Math.atan2(standSpot.x, standSpot.z)); }
   updateHint();
 }
 const srcText = src => src.map(s => `'${s}'`).join(' · ');
@@ -1493,6 +1501,46 @@ function updateHint(){
   } else h.classList.remove('show');
 }
 
+/* ---- 내 눈사람 걷기: 방향키로 걷거나, 땅을 누르면 그쪽으로 걸어가요 ----
+   던지기를 누르면 지금 서 있는 쪽에서 트리를 향해 던져요. 던지는 중에는 ← → 로 트리 둘레를 돌아요 */
+const THROW_R = Math.hypot(THROW_SPOT.x, THROW_SPOT.z), THROW_A0 = Math.atan2(THROW_SPOT.x, THROW_SPOT.z), EDGE_R = 29;
+let throwAng = THROW_A0, walkTo = null, standSpot = PLAYER_HOME.clone(), travelling = false;
+const keysDown = new Set();
+const rotY = (v, a) => new THREE.Vector3(v.x*Math.cos(a) + v.z*Math.sin(a), v.y, -v.x*Math.sin(a) + v.z*Math.cos(a));
+const throwSpot = () => new THREE.Vector3(Math.sin(throwAng)*THROW_R, 0, Math.cos(throwAng)*THROW_R);
+const walkMark = new THREE.Mesh(new THREE.RingGeometry(.3, .46, 28), new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:0, depthWrite:false }));
+walkMark.rotation.x = -Math.PI/2; scene.add(walkMark);
+function followCam(dt){ // 걸어가면 카메라도 트리와 나 사이를 보도록 살짝 따라와요
+  const want = new THREE.Vector3(player.position.x*.55, 3.6, player.position.z*.55), k = Math.min(1, dt*2.5), nt = controls.target.clone().lerp(want, k);
+  camera.position.add(nt.clone().sub(controls.target)); controls.target.copy(nt); }
+function updateWalk(dt){
+  walkMark.material.opacity = Math.max(0, walkMark.material.opacity - dt*.9);
+  if (mode !== 'view' || travelling) { if (mode !== 'throw') player.userData.walking = false; return; }
+  let mx = 0, mz = 0;
+  if (keysDown.size) { const f = new THREE.Vector3(); camera.getWorldDirection(f); f.y = 0; f.normalize(); const r = new THREE.Vector3(-f.z, 0, f.x);
+    if (keysDown.has('ArrowUp')) { mx += f.x; mz += f.z; } if (keysDown.has('ArrowDown')) { mx -= f.x; mz -= f.z; }
+    if (keysDown.has('ArrowRight')) { mx += r.x; mz += r.z; } if (keysDown.has('ArrowLeft')) { mx -= r.x; mz -= r.z; } walkTo = null; }
+  else if (walkTo) { mx = walkTo.x - player.position.x; mz = walkTo.z - player.position.z; if (Math.hypot(mx, mz) < .15) { walkTo = null; mx = mz = 0; } }
+  const L = Math.hypot(mx, mz); player.userData.walking = L > 0; if (!L) return;
+  const step = Math.min(5.5*dt, walkTo ? L : 5.5*dt); let nx = player.position.x + mx/L*step, nz = player.position.z + mz/L*step;
+  const a = Math.atan2(nx, nz); let r = Math.hypot(nx, nz);
+  if (r < 6.3) { nx = Math.sin(a)*6.3; nz = Math.cos(a)*6.3; r = 6.3; }            // 트리 안으로는 못 들어가요
+  if (r > EDGE_R) { if (tryEdge(a)) return; nx = Math.sin(a)*EDGE_R; nz = Math.cos(a)*EDGE_R; walkTo = null; }  // 동·서·북쪽 끝은 다른 숲으로 가는 길
+  for (const c of cabinSpots) { const dx = nx - c.x, dz = nz - c.z, dd = Math.hypot(dx, dz); if (dd < 2.4 && dd > 0) { nx = c.x + dx/dd*2.4; nz = c.z + dz/dd*2.4; } } // 집은 통과하지 않아요
+  player.position.set(nx, groundY(nx, nz), nz);
+  let d = Math.atan2(mx, mz) - player.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); player.rotation.y += d*Math.min(1, dt*10);
+  followCam(dt);
+}
+addEventListener('keydown', e => {
+  if (!e.key.startsWith('Arrow') || /input|textarea|select/i.test(document.activeElement?.tagName || '') || document.querySelector('.modal.open')) return;
+  e.preventDefault();
+  if (mode === 'throw') { if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.repeat && !pull && !flying.length) {   // 트리 둘레를 돌아서 다른 쪽에서 던져요
+      throwAng += e.key === 'ArrowLeft' ? -.45 : .45; const v = throwView(); flyTo(v.pos, v.target, .6); hop(throwSpot(), throwAng + Math.PI); } return; }
+  if (mode === 'view') keysDown.add(e.key);
+});
+addEventListener('keyup', e => keysDown.delete(e.key));
+addEventListener('blur', () => keysDown.clear());
+
 // ---- 던지기 ----
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 const heldBall = new THREE.Mesh(OG.unit, new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.8 })); heldBall.scale.setScalar(.17); heldBall.castShadow = true; heldBall.visible = false; scene.add(heldBall);
@@ -1508,7 +1556,7 @@ const MAXPULL = 170;
 function handPos(){ const v = new THREE.Vector3(0, .62, 0); player.userData.armR.localToWorld(v); return v; }
 function launchVel(dx, dy){ // 아래로 당기면 앞으로+위로, 좌우로 당기면 반대 방향으로 날아가요
   const fwd = dy*.15, aimX = -THROW_SPOT.x/THROW_SPOT.z; // 똑바로 당기면 트리 한가운데로 가도록 보정
-  return new THREE.Vector3(-dx*.06 + fwd*aimX, dy*.095, -fwd); }
+  return rotY(new THREE.Vector3(-dx*.06 + fwd*aimX, dy*.095, -fwd), throwAng - THROW_A0); } // 다른 쪽에서 던지면 그만큼 돌려요
 function castSeg(a, b){ const d = b.clone().sub(a), len = d.length(); if (len < 1e-6) return null;
   ray.set(a, d.divideScalar(len)); ray.far = len; const h = ray.intersectObjects(tierMeshes, false)[0]; ray.far = Infinity; return h || null; }
 function simulate(start, vel){
@@ -1927,7 +1975,7 @@ const fmt = ts => { const d = new Date(ts); return `${d.getMonth()+1}월 ${d.get
 function openDetail(id){ detailId = id; renderDetail();
   const narrow = innerWidth <= 900; // 좁은 창: 바구니 위로 가운데 팝업
   $('detail').classList.toggle('center', narrow); $('cardDim').classList.toggle('show', narrow);
-  $('detail').style.right = !narrow && $('drawer').classList.contains('open') ? '396px' : '';
+  $('detail').style.right = !narrow && $('drawer').classList.contains('open') && !$('drawer').classList.contains('floating') ? '396px' : '';
   $('detail').classList.add('open'); document.body.classList.add('cardopen'); }
 function closeDetail(){ detailId = null; $('detail').classList.remove('open'); $('cardDim').classList.remove('show'); document.body.classList.remove('cardopen'); }
 $('cardDim').onclick = closeDetail;
@@ -2000,6 +2048,23 @@ function reorderPending(ids){
 makeSortable($('listBody'), '.item', reorderPending);
 $('listBtn').onclick = () => $('drawer').classList.toggle('open');
 $('dClose').onclick = () => $('drawer').classList.remove('open');
+// 바구니 옮기기: 윗줄을 끌면 앱 안 어디든 띄워 둘 수 있어요 (오른쪽 아래 모서리로 크기 조절). 윗줄을 두 번 누르면 원래 자리로
+const DKEY = STORE + ':drawerPos';
+function applyDrawerPos(p){ const d = $('drawer');
+  if (!p) { d.classList.remove('floating'); d.style.left = d.style.top = d.style.width = d.style.height = ''; return; }
+  const w = Math.min(p.w, innerWidth - 16), hh = Math.min(p.h, innerHeight - 16);
+  d.classList.add('floating'); d.style.width = w + 'px'; d.style.height = hh + 'px';
+  d.style.left = Math.max(8, Math.min(innerWidth - w - 8, p.x)) + 'px'; d.style.top = Math.max(8, Math.min(innerHeight - hh - 8, p.y)) + 'px'; }
+const saveDrawerPos = () => { const r = $('drawer').getBoundingClientRect(); if (r.width > 50) lsSet(DKEY, JSON.stringify({ x:r.left, y:r.top, w:r.width, h:r.height })); };
+try { applyDrawerPos(JSON.parse(lsGet(DKEY) || 'null')); } catch {}
+$('drawer').querySelector('header').addEventListener('pointerdown', e => {
+  if (e.target.closest('button') || e.button !== 0) return; const r = $('drawer').getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top; let moved = false;
+  const mv = ev => { if (!moved && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return; moved = true; applyDrawerPos({ x:ev.clientX - ox, y:ev.clientY - oy, w:r.width, h:r.height }); };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (moved) saveDrawerPos(); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); });
+$('drawer').querySelector('header').addEventListener('dblclick', e => { if (e.target.closest('button')) return; lsSet(DKEY, ''); applyDrawerPos(null); toast('🧺 바구니를 오른쪽에 붙였어요'); });
+new ResizeObserver(() => { if ($('drawer').classList.contains('floating') && $('drawer').classList.contains('open')) saveDrawerPos(); }).observe($('drawer'));
+addEventListener('resize', () => { try { const p = JSON.parse(lsGet(DKEY) || 'null'); if (p) applyDrawerPos(p); } catch {} });
 $('clearDone').onclick = () => { const n = todos.filter(t => t.done).length; if (!n) return toast('정리할 끝낸 todo가 없어요');
   const backup = todos.slice(); todos = todos.filter(t => !t.done); wasAllDone = true; sync({ quiet:true });
   toast(`🧹 끝낸 todo ${n}개를 정리했어요 (받은 보상은 그대로)`, { label:'되돌리기', fn:() => { todos = backup; sync({ quiet:true }); } }); };
@@ -2129,6 +2194,8 @@ cv.addEventListener('pointerup', e => {
   const hc = pick(e, cabinGroups)[0];
   if (hc) { let o = hc.object; while (o && o.userData.cabinIdx === undefined) o = o.parent;
     if (o) { const m = houseOwner[o.userData.cabinIdx]; if (m) openFriend(m.user_id); else toast(F ? '🏠 아직 주인이 없는 집이에요. 동료를 숲에 초대해 보세요' : '🏠 내 집이에요. 🌲 친구 숲에서 동료를 초대하면 집이 하나씩 생겨요'); return; } }
+  if (mode === 'view' && !travelling) { const gh = pick(e, [groundMesh])[0];   // 땅을 누르면 그쪽으로 걸어가요
+    if (gh) { walkTo = gh.point.clone(); walkMark.position.set(walkTo.x, gh.point.y + .06, walkTo.z); walkMark.material.opacity = .9; } }
   closeDetail();
 });
 cv.addEventListener('pointercancel', () => { pull = null; player.userData.windup = 0; clearPreview(); });
@@ -2433,12 +2500,12 @@ function syncFolks(){
     n.m = m; n.home = on || rank >= cabinSpots.length ? null : doorPos(rank);
     setTag(n.label.el, m.nickname, (on ? '' : '💤 ') + 'Lv.' + m.level); setBubble(n.bubble.el, m.tree && m.tree.msg); dress(n.s, m.tree && m.tree.look); }
   houseOwner = []; members.forEach((m, rank) => { if (rank < cabinGroups.length) houseOwner[HOUSE_ORDER[rank]] = m; });
-  applyHouses(); applyHomes(); setTag(meLabel.el, '나', F ? F.nick : '포근한 눈뭉치'); $('pname').textContent = F ? '🌲 ' + F.name : '🏠 내 트리'; renderChat(); markBubbles();
+  applyHouses(); applyHomes(); setTag(meLabel.el, '나', F ? F.nick : '포근한 눈뭉치'); $('pname').textContent = visiting ? '🧭 ' + visiting.name + ' 구경 중' : F ? '🌲 ' + F.name : '🏠 내 트리'; updateSignposts(); renderChat(); markBubbles();
 }
 function applyHouses(){
   cabinGroups.forEach((g, i) => { const m = houseOwner[i], L = cabinLabels[i], warm = g.userData.warm; L.el.innerHTML = '';
     if (m) { setTag(L.el, '🏠 ' + m.nickname + (m.user_id === myUid() ? ' (나)' : ''), 'Lv.' + m.level); warm.emissiveIntensity = isOnline(m) ? 2.6 : .3; }
-    else if (!F && i === HOUSE_ORDER[0]) { setTag(L.el, '🏠 내 집', ''); warm.emissiveIntensity = 2.6; }
+    else if (!F && !visiting && i === HOUSE_ORDER[0]) { setTag(L.el, '🏠 내 집', ''); warm.emissiveIntensity = 2.6; }
     else warm.emissiveIntensity = F ? .45 : 2.6; }); // 숲에 들어가 있으면 빈 집은 불이 꺼져 있어요
 }
 
@@ -2456,16 +2523,16 @@ async function forestPush(force){
 async function forestPoll(){
   const f = F; if (!f) return;   // 도중에 다른 숲으로 바꾸면(F 가 바뀌면) 이전 숲 결과는 버려요
   const rows = await sb('GET', '/rest/v1/members?forest_id=eq.' + f.forestId + '&select=user_id,nickname,color,level,done_count,coverage,balls,tree,todos,joined_at,updated_at&order=joined_at.asc');
-  if (F !== f) return;
+  if (F !== f || visiting) return;
   if (!rows.some(m => m.user_id === myUid())) { dropForest(f.forestId); resetForestView(); renderForest(); toast('🌲 ' + f.name + ' 숲에서 나가졌어요. 다시 초대 코드로 들어와 주세요'); return; }
   members = rows; syncFolks(); if ($('forestModal').classList.contains('open')) renderForest();
   if (!chatReady) { chatReady = true; try { await hydrateChat(); } catch (e) { chatReady = false; } }
-  if (F !== f) return;
+  if (F !== f || visiting) return;
   if (!treeReady) { treeReady = true; try { await hydrateTree(); } catch (e) { treeReady = false; } }
-  if (F !== f) return;
+  if (F !== f || visiting) return;
   if (f.lastEvt == null) { const last = await sb('GET', '/rest/v1/events?forest_id=eq.' + f.forestId + '&select=id&order=id.desc&limit=1'); f.lastEvt = last[0] ? last[0].id : 0; saveF(); return; }
   const evs = await sb('GET', '/rest/v1/events?forest_id=eq.' + f.forestId + '&id=gt.' + f.lastEvt + '&order=id.asc&limit=50');
-  if (F !== f) return;
+  if (F !== f || visiting) return;
   for (const ev of evs) { f.lastEvt = ev.id; if (ev.kind === 'paint') { onPaintEvent(ev); continue; } if (ev.kind === 'cheer') { addChatEvent(ev, true); continue; } if (ev.from_user === myUid()) continue;
     const from = members.find(m => m.user_id === ev.from_user), name = from ? from.nickname : '친구', n = npcs.find(x => x.uid === ev.from_user);
     if ((ev.kind === 'wave' || ev.kind === 'heart') && ev.to_user === myUid()) {
@@ -2496,13 +2563,14 @@ function resetForestView(){
   syncFolks();
 }
 async function switchForest(id){
-  const next = id ? FS.list.find(f => f.forestId === id) || null : null; if (next === F) { renderForest(); return; }
+  const wasVisiting = !!visiting; visiting = null;
+  const next = id ? FS.list.find(f => f.forestId === id) || null : null; if (next === F) { if (wasVisiting) { resetForestView(); if (F) setTimeout(forestTick, 200); } renderForest(); return; }
   F = next; if (F) F.unread = false; saveF(); resetForestView(); renderForest();
   toast(F ? '🌲 ' + F.name + ' 숲으로 왔어요' : '🏠 내 트리로 왔어요 · 혼자 칠하는 트리예요');
   if (F) setTimeout(forestTick, 200);
 }
 async function forestTick(){
-  if (!F || tickBusy) return; tickBusy = true;
+  if (!F || tickBusy || visiting) return; tickBusy = true;
   try { await forestPush(false); await forestPoll(); } catch (e) { console.warn('forest', e); } finally { tickBusy = false; }
 }
 setInterval(forestTick, 5000);
@@ -2602,6 +2670,11 @@ function renderForest(){
   { const lb = h('label', 'jauto'), cb2 = h('input'); cb2.type = 'checkbox'; cb2.checked = F.share !== false;
     cb2.onchange = () => { F.share = cb2.checked; saveF(); forestPush(true).catch(() => {}); toast(cb2.checked ? '📋 내 todo 제목을 동료에게 보여줘요' : '🔒 내 todo 제목을 숨겼어요'); };
     lb.append(cb2, document.createTextNode(' 이 숲에 내 todo 제목 보여주기 (링크·메모는 안 보여요)')); box.append(lb); }
+  { const lb = h('label', 'jauto'), cb3 = h('input'), fid = F.forestId; cb3.type = 'checkbox'; cb3.disabled = true;
+    lb.append(cb3, document.createTextNode(' 🧭 이웃에게 우리 숲 보여주기 (트리·눈사람·집만 보여요. todo·한마디·채팅은 비공개)')); box.append(lb);
+    sb('POST', '/rest/v1/rpc/forest_is_public', { p_forest:fid }).then(v => { cb3.checked = v === true; cb3.disabled = false; }).catch(() => { lb.title = '서버에 supabase/neighbors.sql 을 먼저 실행해야 해요'; });
+    cb3.onchange = () => sb('POST', '/rest/v1/rpc/set_forest_public', { p_forest:fid, p_public:cb3.checked })
+      .then(() => toast(cb3.checked ? '🧭 이웃들이 우리 숲을 구경할 수 있어요' : '🔒 우리 숲을 이웃에게 숨겼어요')).catch(e => { cb3.checked = !cb3.checked; toast('🧭 ' + errText(e)); }); }
   { const row = h('div', 'frow'), ni = h('input', 'text'), sv = h('button', 'btn', '저장'); ni.maxLength = 20; ni.value = F.nick;
     sv.onclick = () => { const v = ni.value.trim().slice(0, 20); if (!v) return shakeEl(ni); F.nick = v; saveF(); forestPush(true).then(forestTick).catch(() => {}); toast('🏷️ 이 숲에서는 "' + v + '" 로 보여요'); };
     const fl = h('div', 'field'); fl.append(h('label', '', '이 숲에서 내 이름표'), row); row.append(ni, sv); box.append(fl); }
@@ -2637,7 +2710,7 @@ function openFriend(uid){
     if (!list.length) ul.append(h('div', 'chatempty', me ? 'todo 제목을 숨겨 두었거나 아직 없어요' : '보여줄 todo가 없어요\n(없거나, 숨겨 두었어요)'));
     for (const x of list) ul.append(h('div', 'ft' + (x.d ? ' d' : ''), h('span', '', x.d ? '✓' : '○'), h('span', '', String(x.t || ''))));
     box.append(ul); }
-  if (!me) { const row = h('div', 'frow2'); const w = h('button', 'btn', '👋 인사하기'), hb = h('button', 'btn cta', '❤️ 하트 보내기');
+  if (!me && !visiting) { const row = h('div', 'frow2'); const w = h('button', 'btn', '👋 인사하기'), hb = h('button', 'btn cta', '❤️ 하트 보내기');
     w.onclick = () => sendFolk(m, 'wave'); hb.onclick = () => sendFolk(m, 'heart'); row.append(w, hb); box.append(row); }
   $('friendModal').classList.add('open');
 }
@@ -2676,7 +2749,7 @@ async function hydrateTree(){ const f0 = F;
   treeIds.clear(); switchTree(true);
   rows.forEach(ev => { treeIds.add(ev.id); const p = ev.payload || {}; if (validPaint(p)) paint(p.k, +p.u, +p.v, String(p.c), false); });
 }
-async function sendPaint(k, u, v, c){ try { await sb('POST', '/rest/v1/events', { forest_id:F.forestId, kind:'paint', payload:{ k, u:+u.toFixed(4), v:+v.toFixed(4), c } }); } catch (e) { console.warn('paint', e); } }
+async function sendPaint(k, u, v, c){ if (visiting || !F) return; try { await sb('POST', '/rest/v1/events', { forest_id:F.forestId, kind:'paint', payload:{ k, u:+u.toFixed(4), v:+v.toFixed(4), c } }); } catch (e) { console.warn('paint', e); } }
 function onPaintEvent(ev){
   if (treeIds.has(ev.id)) return; treeIds.add(ev.id); if (ev.from_user === myUid() || !treeShared) return;   // 내가 던진 건 이미 칠해져 있어요
   const p = ev.payload || {}; if (!validPaint(p)) return; paint(p.k, +p.u, +p.v, String(p.c), false);
@@ -2687,6 +2760,71 @@ function onPaintEvent(ev){
 }
 $('cHide').onchange = () => { const t = todos.find(x => x.id === detailId); if (!t) return; t.hidden = $('cHide').checked; saveTodos(); if (F) forestPush(true).catch(() => {}); };
 if (F && !lsGet(STORE + ':shareNotice')) { lsSet(STORE + ':shareNotice', '1'); setTimeout(() => toast('📋 이제 같은 숲 동료에게 내 todo 제목이 보이고, 트리도 함께 써요. 숨기려면 🌲 창에서 설정해요', { label:'설정', fn:openForest }), 5000); }
+
+/* ---- 숲과 숲을 잇는 길 ----
+   광장 동쪽(오른쪽) 끝 = 다음 숲, 서쪽(왼쪽) 끝 = 이전 숲 (🏠 내 트리 → 내 숲들 → 다시 내 트리), 북쪽(트리 뒤) 끝 = 이웃 숲 구경
+   이웃 숲은 그 숲이 "이웃에게 공개"를 켠 경우에만, 트리·눈사람·집만 보여요 (supabase/neighbors.sql 필요) */
+let visiting = null, edgeToastAt = 0;
+const SIGNS = [['east', Math.PI/2], ['west', -Math.PI/2], ['north', Math.PI]].map(([key, a]) => {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const g = new THREE.Group(), R = EDGE_R - 1.4; g.position.set(Math.sin(a)*R, 0, Math.cos(a)*R); g.position.y = groundY(g.position.x, g.position.z) - .05; g.rotation.y = a + Math.PI;
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(.09, .11, 2.4, 8), shared.woodDark); post.position.y = 1.2; post.castShadow = true;
+  const board = new THREE.Mesh(new THREE.BoxGeometry(2.6, .82, .1), shared.wood); board.position.y = 2.1; board.castShadow = true;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(2.5, .78), new THREE.MeshBasicMaterial({ map:tex, transparent:true })); face.position.set(0, 2.1, .06);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(2.7, .12, .2), shared.snowBright); cap.position.y = 2.56;
+  g.add(post, board, face, cap); scene.add(g); return { key, a, c, tex, text:'' };
+});
+function drawSign(sg, text){ if (sg.text === text) return; sg.text = text; const x = sg.c.getContext('2d'); x.clearRect(0, 0, 512, 160);
+  x.fillStyle = '#fff8ec'; x.font = "400 46px Jua, sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const t = text.length > 14 ? text.slice(0, 13) + '…' : text; x.fillText(t, 256, 82); sg.tex.needsUpdate = true; }
+function edgeRing(){ return [null, ...FS.list.map(f => f.forestId)]; }
+function edgeName(id){ return id ? ((FS.list.find(f => f.forestId === id) || {}).name || '숲') : '내 트리'; }
+function updateSignposts(){
+  const ring = edgeRing(), i = Math.max(0, ring.indexOf(F ? F.forestId : null)), n = ring.length;
+  for (const sg of SIGNS) {
+    if (visiting) drawSign(sg, '↩ 우리 숲으로');
+    else if (sg.key === 'north') drawSign(sg, '🧭 이웃 숲 구경');
+    else if (n < 2) drawSign(sg, sg.key === 'east' ? '숲을 만들면 길이 생겨요' : '🌲 창에서 숲 추가');
+    else drawSign(sg, sg.key === 'east' ? edgeName(ring[(i + 1) % n]) + ' →' : '← ' + edgeName(ring[(i - 1 + n) % n]));
+  }
+}
+function tryEdge(a){
+  const near = b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < .45;
+  const east = near(Math.PI/2), west = near(-Math.PI/2), north = near(Math.PI);
+  if (travelling || !(east || west || north)) return false;
+  if (visiting) { travel(endVisit, a); return true; }
+  if (north) { travel(startVisit, a); return true; }
+  const ring = edgeRing(); if (ring.length < 2) { if (Date.now() - edgeToastAt > 4000) { edgeToastAt = Date.now(); toast('🌲 숲을 만들거나 들어가면 이쪽 길로 오갈 수 있어요'); } return false; }
+  const i = Math.max(0, ring.indexOf(F ? F.forestId : null)), j = (i + (east ? 1 : -1) + ring.length) % ring.length;
+  travel(() => switchForest(ring[j]), a); return true;
+}
+async function travel(fn, a){
+  travelling = true; walkTo = null; keysDown.clear(); player.userData.walking = false; $('travelFade').classList.add('on');
+  await new Promise(r => setTimeout(r, 450));
+  try { await fn(); } catch (e) { console.warn('travel', e); }
+  const b = a + Math.PI, R = EDGE_R - 2.5, x = Math.sin(b)*R, z = Math.cos(b)*R;   // 반대쪽 끝에서 걸어 들어와요
+  player.position.set(x, groundY(x, z), z); player.rotation.y = a;
+  const v = treeView(); camera.position.copy(v.pos); controls.target.copy(v.target); for (let k = 0; k < 12; k++) followCam(.1);
+  setTimeout(() => { $('travelFade').classList.remove('on'); travelling = false; }, 300);
+}
+async function startVisit(){
+  let list;
+  try { list = await sb('POST', '/rest/v1/rpc/list_public_forests', {}); }
+  catch (e) { toast('🧭 이웃 숲을 불러오지 못했어요' + (/function|schema|404|PGRST/i.test(String(e && e.message)) ? ' · 서버에 neighbors.sql 설정이 필요해요' : '')); return; }
+  const mine = new Set(FS.list.map(f => f.forestId)), pool = (list || []).filter(f => !mine.has(f.id) && !(visiting && visiting.id === f.id));
+  if (!pool.length) { toast('🧭 아직 공개된 이웃 숲이 없어요 · 🌲 창에서 우리 숲을 이웃에게 공개해 보세요'); return; }
+  const pickF = pool[Math.floor(Math.random()*pool.length)], d = await sb('POST', '/rest/v1/rpc/peek_forest', { p_forest:pickF.id });
+  visiting = { id:pickF.id, name:(d && d.name) || pickF.name || '이웃 숲' };
+  members = ((d && d.members) || []).slice(0, cabinGroups.length + 10).map((m, i) => ({ user_id:'visit-' + i, nickname:String(m.nickname || '이웃'), color:/^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#9fb4ff',
+    level:m.level || 1, done_count:m.done_count || 0, coverage:m.coverage || 0, balls:0, tree:{ look:m.look || {}, home:Array.isArray(m.home) ? m.home : [] }, todos:[], joined_at:'', updated_at:new Date().toISOString() }));
+  houseOwner = []; chats.length = 0; replies.length = 0; chatIds.clear(); treeIds.clear(); treeReset(); treeShared = true;
+  for (const p of ((d && d.paints) || [])) if (validPaint(p)) paint(p.k, +p.u, +p.v, String(p.c), false);
+  lastMilestone = Math.floor(coverPct/25); syncFolks();
+  toast('🧭 ' + visiting.name + ' 숲에 놀러 왔어요 · 아무 끝으로나 걸어가면 우리 숲으로 돌아가요');
+}
+function endVisit(){ if (!visiting) return; visiting = null; resetForestView(); if (F) setTimeout(forestTick, 200); toast('↩ 우리 숲으로 돌아왔어요'); }
+if (!lsGet(STORE + ':walkHint') && lsGet(STORE + ':onboarded')) { lsSet(STORE + ':walkHint', '1');
+  setTimeout(() => toast('⌨️ 방향키나 땅을 눌러서 눈사람을 움직여요 · 광장 끝 표지판 쪽으로 가면 다른 숲으로 가요'), 6000); }
 
 /* ---- 하루짜리 채팅 + 한마디 댓글 ----
    서버의 events 표(kind='cheer')에 글을 쌓고, 화면에는 최근 24시간 것만 보여줘요 (하루가 지나면 사라진 것처럼 보여요). 다른 사람에게 보이는 건 이름과 글뿐이에요 */
@@ -2712,7 +2850,7 @@ async function hydrateChat(){ const f0 = F;
   if (F !== f0) return; rows.forEach(ev => addChatEvent(ev, false));
 }
 function renderChat(){
-  const box = $('chat');
+  const box = $('chat'); if (visiting) { box.style.display = 'none'; return; }
   if (!F) { box.style.display = 'none'; chats.length = 0; replies.length = 0; chatIds.clear(); chatReady = false; if (treeShared) switchTree(false); treeReady = false; return; }
   box.style.display = 'block'; const cut = Date.now() - DAY, list = chats.filter(c => c.at > cut).slice(-60), open = lsGet(STORE + ':chatOpen') === '1';
   box.classList.toggle('open', open); $('chatToggle').textContent = open ? '▴' : '▾';
@@ -2836,7 +2974,7 @@ function loop(now = 0){
   if (heldBall.visible) { const hp = handPos();
     if (pull) { hp.x += -pull.dx*.004; hp.y += -Math.max(0, pull.dy)*.004; hp.z += Math.hypot(pull.dx, pull.dy)*.005; }
     heldBall.position.copy(hp); const p = paintById(G.paint); heldBall.material.color.set(p.hex || RB[Math.floor(t*2) % RB.length]); }
-  animSnowman(player, dt, t); updateNpcs(dt, t); updateFlying(dt); updateBursts(dt);
+  updateWalk(dt); animSnowman(player, dt, t); updateNpcs(dt, t); updateFlying(dt); updateBursts(dt);
   if (mode === 'view' && !controls.autoRotate && performance.now() - lastInteract > (WALL ? 5000 : 12000) && !detailId && !tweens.length) controls.autoRotate = true;
   controls.autoRotateSpeed = WALL ? .2 : .35;
   controls.update(dt); updateLabels(); composer.render();

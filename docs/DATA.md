@@ -68,7 +68,7 @@
 
 | 표 | 한 줄 = | 주요 칸 |
 |---|---|---|
-| `forests` | 숲 하나 | `id`, `code`(초대 코드), `name` |
+| `forests` | 숲 하나 | `id`, `code`(초대 코드), `name`, `is_public`(이웃 공개, neighbors.sql) |
 | `members` | 어떤 숲의 어떤 사람 (`forest_id + user_id`) | `nickname`, `color`, `level`, `done_count`, `coverage`, `balls`, `tree`, `todos`, `updated_at` |
 | `events` | 숲에서 일어난 일 하나 | `forest_id`, `from_user`, `to_user`, `kind`, `payload`, `created_at` |
 
@@ -91,3 +91,10 @@
 - 숲의 트리는 `paint` 이벤트를 최근 900개까지 다시 그려서 만들어요.
 - 보안: 같은 숲 멤버만 읽고 쓸 수 있고, 남의 `members` 줄은 못 고쳐요 (RLS).
 - 서버의 오래된 이벤트는 지우지 않고 쌓여요. 나중에 정리가 필요하면 `created_at` 기준으로 지우면 돼요 (`paint` 는 지우면 트리 자국도 사라져요).
+
+## 3. 이웃 숲 구경 (`supabase/neighbors.sql`)
+- 숲 멤버가 🌲 창에서 "이웃에게 우리 숲 보여주기"를 켜면 `forests.is_public = true`.
+- `list_public_forests()`: 공개된 숲 무작위 30개 / `peek_forest(id)`: 공개된 숲의 이름, 눈사람(이름표·색·레벨·끝낸 개수·눈 덮임·옷·집 꾸미기), 트리 자국 900개.
+- todo 제목, 한마디, 채팅·댓글, 초대 코드는 이웃에게 보내지 않아요. 구경 중에는 내 칠하기·인사가 그 숲에 올라가지 않아요.
+- 화면: 광장 북쪽(트리 뒤) 끝 표지판으로 걸어가면 구경, 아무 끝으로 다시 걸어가면 돌아와요. 동·서쪽 끝은 내 숲들(🏠 내 트리 포함) 사이를 오가요.
+- 로컬: `:drawerPos`(바구니를 띄운 위치·크기), `:walkHint`(걷기 안내를 봤는지).
