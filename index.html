@@ -200,6 +200,20 @@ body.wall #chat{display:none!important}
 .iconbtn .rdot{top:2px;right:2px}
 .tag.meet{pointer-events:auto;cursor:pointer;background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2a06;border:0;font:400 12.5px 'Jua';padding:6px 13px;box-shadow:0 6px 16px rgba(0,0,0,.35);animation:meetpop .25s ease-out}
 @keyframes meetpop{from{opacity:0;margin-top:8px}to{opacity:1;margin-top:0}}
+.trip{cursor:pointer;font:inherit;color:inherit;border:1px solid rgba(255,215,120,.55)!important;animation:tripGlow 2.4s ease-in-out 3}
+.trip:hover{background:rgba(40,50,100,.75)}
+@keyframes tripGlow{50%{box-shadow:0 0 0 4px rgba(255,215,120,.28)}}
+#tripMenu{padding:10px;border-radius:14px;min-width:190px;max-width:260px;display:flex;flex-direction:column;gap:6px}
+#tripMenu[hidden]{display:none}
+#tripMenu .tmh{font:400 14px 'Jua';opacity:.9}
+#tripMenu .tmf{font-size:11px;opacity:.6}
+#tripList{display:flex;flex-direction:column;gap:5px;max-height:260px;overflow:auto}
+#tripList button{all:unset;cursor:pointer;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.08);font:400 13px 'Jua';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripList button:hover{background:rgba(255,215,120,.22)}
+#tripList .sec{font-size:11px;opacity:.6;margin-top:4px}
+.tag.mtn{pointer-events:auto;cursor:pointer;background:rgba(14,20,48,.62);border:1px solid rgba(255,255,255,.32);color:#fff;font:400 13px 'Jua';padding:6px 12px;box-shadow:0 4px 14px rgba(0,0,0,.35);backdrop-filter:blur(4px)}
+.tag.mtn:hover{border-color:var(--gold);background:rgba(24,32,70,.85)}
+body.throwing .tag.mtn,body.placing .tag.mtn{display:none!important}
 .tag.balltag{background:rgba(255,255,255,.94);color:#26304f;border:0;border-radius:12px;padding:7px 11px;font-size:11px;line-height:1.5;
   white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3);border-left:3px solid #ffc548}
 .tag.balltag .bt-h{font-family:'Jua';font-size:11px;color:#8a6a20;margin-bottom:1px}
@@ -449,6 +463,8 @@ body.wall .tag:not(.me){display:none}
       <div class="pstatus"><i class="dot"></i><span id="remainTxt">남은 todo 0개</span></div>
     </div>
   </div>
+  <button class="chip glass trip" id="tripBtn" title="이웃 숲이나 내 다른 숲으로 바로 놀러가요">🧭 <b id="tripTxt">이웃 숲 놀러가기</b></button>
+  <div class="glass" id="tripMenu" hidden><div class="tmh">어느 숲에 놀러갈까요?</div><div id="tripList"></div><div class="tmf">둘레 산 위 이름표를 눌러도 가요</div></div>
   <div class="chip glass" title="todo를 끝낸 개수로 레벨이 올라요. 레벨이 오르면 상점에 새 색과 장식이 열려요">🌟 <b id="lvName">Lv.1</b> <span class="meter"><i id="lvMeter"></i></span> <span id="lvTxt">0/3</span></div>
   <div class="chip glass res" title="todo 1개를 끝내면 눈덩이 1개 · 트리를 맞히면 별가루 +1">
     <span id="rFlake" hidden>❄️ 0</span><span id="rBall">⚪ 0</span><span id="rDust">✨ 0</span>
@@ -992,6 +1008,7 @@ function updateSky(dt, t){
     const k = sh.age/sh.life; sh.line.material.uniforms.uA.value = Math.min(1, k*5) * (1 - Math.max(0, (k - .55)/.45));
     if (sh.age >= sh.life) { scene.remove(sh.line); sh.line.geometry.dispose(); sh.line.material.dispose(); shooters.splice(i, 1); } }
 }
+const MOUNTAIN_TOPS = []; // 가까운 산 꼭대기 (숲 이름표를 달아요)
 { // 산: 알프스처럼 뾰족한 능선 (노이즈로 깎은 산맥 + 우뚝 선 봉우리)
   const hash = (i, j) => { const v = Math.sin(i*127.1 + j*311.7) * 43758.5453; return v - Math.floor(v); };
   const vnoise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j, u = fx*fx*(3-2*fx), w = fz*fz*(3-2*fz);
@@ -1047,7 +1064,7 @@ function updateSky(dt, t){
       c.copy(low).lerp(high, Math.min(1, h/H*1.1 + vnoise(x*.25, z*.25)*.22)); c.lerp(sn, snow); cols.push(c.r, c.g, c.b); }
     g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.95, flatShading:true }));
-    m.scale.set(R, 1, R); m.position.set(Math.sin(a)*d, 0, Math.cos(a)*d); m.rotation.y = rng()*6.28; scene.add(m);
+    m.scale.set(R, 1, R); m.position.set(Math.sin(a)*d, 0, Math.cos(a)*d); MOUNTAIN_TOPS.push({ a, pos:new THREE.Vector3(Math.sin(a)*d, (kind === 'dome' || kind === 'mesa' ? H*.5 : H*.82) + 1.5, Math.cos(a)*d) }); m.rotation.y = rng()*6.28; scene.add(m);
   });
 }
 const cabinGroups = [], cabinLabels = [];
@@ -1410,9 +1427,9 @@ function addLabel(obj, html, cls, yOff = 2.35){ const el = document.createElemen
   const rec = { obj, el, yOff }; labels.add(rec); return rec; }
 function updateLabels(){ const W = innerWidth, H = innerHeight;
   for (const r of labels) { r.obj.getWorldPosition(_v); _v.y += r.yOff; const dist = _v.distanceTo(camera.position); _v.project(camera);
-    if (_v.z > 1 || dist > 34 || !r.obj.visible || !r.el.childNodes.length) { r.el.style.display = 'none'; continue; }
+    if (_v.z > 1 || (dist > 34 && !r.far) || !r.obj.visible || !r.el.childNodes.length) { r.el.style.display = 'none'; continue; }
     r.el.style.display = ''; r.el.style.transform = `translate(${(_v.x*.5+.5)*W}px,${(-_v.y*.5+.5)*H}px) translate(-50%,-100%)`;
-    r.el.style.opacity = dist > 26 ? Math.max(0, (34-dist)/8) : 1; } }
+    r.el.style.opacity = r.far || dist <= 26 ? 1 : Math.max(0, (34-dist)/8); } }
 function floatText(world, text, cls = ''){ _v.copy(world).project(camera); if (_v.z > 1) return;
   const el = document.createElement('div'); el.className = 'float ' + cls; el.textContent = text;
   el.style.left = (_v.x*.5+.5)*innerWidth + 'px'; el.style.top = (-_v.y*.5+.5)*innerHeight + 'px'; labelsEl.appendChild(el); setTimeout(() => el.remove(), 1750); }
@@ -1539,7 +1556,8 @@ function updateWalk(dt){
   const step = Math.min(5.5*dt, walkTo ? L : 5.5*dt); let nx = player.position.x + mx/L*step, nz = player.position.z + mz/L*step;
   const a = Math.atan2(nx, nz); let r = Math.hypot(nx, nz);
   if (r < 6.3) { nx = Math.sin(a)*6.3; nz = Math.cos(a)*6.3; r = 6.3; }            // 트리 안으로는 못 들어가요
-  if (r > EDGE_R) { if (tryEdge(a)) return; nx = Math.sin(a)*EDGE_R; nz = Math.cos(a)*EDGE_R; walkTo = null; }  // 동·서·북쪽 끝은 다른 숲으로 가는 길
+  if (walkTo && r > EDGE_R - 2) { nx = Math.sin(a)*(EDGE_R - 2); nz = Math.cos(a)*(EDGE_R - 2); walkTo = null; }   // 클릭으로 걸을 땐 벽 앞에서 멈춰요
+  else if (r > EDGE_R) { if (tryEdge(a)) return; nx = Math.sin(a)*EDGE_R; nz = Math.cos(a)*EDGE_R; walkTo = null; }  // 동·서·북쪽 끝은 다른 숲으로 가는 길
   for (const c of cabinSpots) { const dx = nx - c.x, dz = nz - c.z, dd = Math.hypot(dx, dz); if (dd < 2.4 && dd > 0) { nx = c.x + dx/dd*2.4; nz = c.z + dz/dd*2.4; } } // 집은 통과하지 않아요
   player.position.set(nx, groundY(nx, nz), nz);
   let d = Math.atan2(mx, mz) - player.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); player.rotation.y += d*Math.min(1, dt*10);
@@ -2209,7 +2227,9 @@ cv.addEventListener('pointerup', e => {
   if (hc) { let o = hc.object; while (o && o.userData.cabinIdx === undefined) o = o.parent;
     if (o) { const m = houseOwner[o.userData.cabinIdx]; if (m) openFriend(m.user_id); else toast(F ? '🏠 아직 주인이 없는 집이에요. 동료를 숲에 초대해 보세요' : '🏠 내 집이에요. 🌲 친구 숲에서 동료를 초대하면 집이 하나씩 생겨요'); return; } }
   if (mode === 'view' && !travelling) { const gh = pick(e, [groundMesh])[0];   // 땅을 누르면 그쪽으로 걸어가요
-    if (gh) { walkTo = gh.point.clone(); walkMark.position.set(walkTo.x, gh.point.y + .06, walkTo.z); walkMark.material.opacity = .9; } }
+    if (gh) { const dx = gh.point.x - player.position.x, dz = gh.point.z - player.position.z, L = Math.hypot(dx, dz), k = L > 9 ? 9/L : 1;
+      let tx = player.position.x + dx*k, tz = player.position.z + dz*k; const tr = Math.hypot(tx, tz); if (tr > EDGE_R - 2) { tx *= (EDGE_R - 2)/tr; tz *= (EDGE_R - 2)/tr; }
+      walkTo = new THREE.Vector3(tx, gh.point.y, tz); walkMark.position.set(walkTo.x, gh.point.y + .06, walkTo.z); walkMark.material.opacity = .9; } }
   closeDetail();
 });
 cv.addEventListener('pointercancel', () => { pull = null; player.userData.windup = 0; clearPreview(); });
@@ -2527,7 +2547,7 @@ function syncFolks(){
     n.m = m; n.home = on || rank >= cabinSpots.length ? null : doorPos(rank);
     setTag(n.label.el, m.nickname, (on ? '' : '💤 ') + 'Lv.' + m.level); setBubble(n.bubble.el, m.tree && m.tree.msg); dress(n.s, m.tree && m.tree.look); }
   houseOwner = []; members.forEach((m, rank) => { if (rank < cabinGroups.length) houseOwner[HOUSE_ORDER[rank]] = m; });
-  applyHouses(); applyHomes(); setTag(meLabel.el, '나', F ? F.nick : '포근한 눈뭉치'); $('pname').textContent = visiting ? '🧭 ' + visiting.name + ' 구경 중' : F ? '🌲 ' + F.name : '🏠 내 트리'; updateSignposts(); renderChat(); markBubbles();
+  applyHouses(); applyHomes(); setTag(meLabel.el, '나', F ? F.nick : '포근한 눈뭉치'); $('pname').textContent = visiting ? '🧭 ' + visiting.name + ' 구경 중' : F ? '🌲 ' + F.name : '🏠 내 트리'; updateSignposts(); try { updateMtnLabels(); } catch {} renderChat(); markBubbles();
 }
 function applyHouses(){
   cabinGroups.forEach((g, i) => { const m = houseOwner[i], L = cabinLabels[i], warm = g.userData.warm; L.el.innerHTML = '';
@@ -2835,24 +2855,56 @@ async function travel(fn, a){
   const v = treeView(); camera.position.copy(v.pos); controls.target.copy(v.target); for (let k = 0; k < 12; k++) followCam(.1);
   setTimeout(() => { $('travelFade').classList.remove('on'); travelling = false; }, 300);
 }
-async function startVisit(){
+async function startVisit(targetId){
   let list;
   try { list = await sb('POST', '/rest/v1/rpc/list_public_forests', {}); }
   catch (e) { toast('🧭 이웃 숲을 불러오지 못했어요' + (/function|schema|404|PGRST/i.test(String(e && e.message)) ? ' · 서버에 neighbors.sql 설정이 필요해요' : '')); return; }
   const mine = new Set(FS.list.map(f => f.forestId)), pool = (list || []).filter(f => !mine.has(f.id) && !(visiting && visiting.id === f.id));
   if (!pool.length) { toast('🧭 아직 공개된 이웃 숲이 없어요 · 🌲 창에서 우리 숲을 이웃에게 공개해 보세요'); return; }
-  const pickF = pool[Math.floor(Math.random()*pool.length)], d = await sb('POST', '/rest/v1/rpc/peek_forest', { p_forest:pickF.id });
+  const pickF = (targetId && pool.find(f => f.id === targetId)) || pool[Math.floor(Math.random()*pool.length)], d = await sb('POST', '/rest/v1/rpc/peek_forest', { p_forest:pickF.id });
   visiting = { id:pickF.id, name:(d && d.name) || pickF.name || '이웃 숲' };
   members = ((d && d.members) || []).slice(0, cabinGroups.length + 10).map((m, i) => ({ user_id:'visit-' + i, nickname:String(m.nickname || '이웃'), color:/^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#9fb4ff',
     level:m.level || 1, done_count:m.done_count || 0, coverage:m.coverage || 0, balls:0, tree:{ look:m.look || {}, home:Array.isArray(m.home) ? m.home : [] }, todos:[], joined_at:'', updated_at:new Date().toISOString() }));
   houseOwner = []; chats.length = 0; replies.length = 0; chatIds.clear(); treeIds.clear(); treeReset(); treeShared = true;
   for (const p of ((d && d.paints) || [])) if (validPaint(p)) paint(p.k, +p.u, +p.v, String(p.c), false);
   lastMilestone = Math.floor(coverPct/25); syncFolks();
-  toast('🧭 ' + visiting.name + ' 숲에 놀러 왔어요 · 아무 끝으로나 걸어가면 우리 숲으로 돌아가요');
+  toast('🧭 ' + visiting.name + ' 숲에 놀러 왔어요 · 왼쪽 위 「🧭 우리 숲으로 돌아가기」를 누르면 돌아가요');
 }
 function endVisit(){ if (!visiting) return; visiting = null; resetForestView(); if (F) setTimeout(forestTick, 200); toast('↩ 우리 숲으로 돌아왔어요'); }
 if (!lsGet(STORE + ':walkHint') && lsGet(STORE + ':onboarded')) { lsSet(STORE + ':walkHint', '1');
   setTimeout(() => toast('⌨️ 방향키나 땅을 눌러서 눈사람을 움직여요 · 광장 끝 표지판 쪽으로 가면 다른 숲으로 가요'), 6000); }
+
+/* ---- 산 위 숲 이름표: 둘레 산마다 갈 수 있는 숲 이름이 떠 있고, 누르면 그 숲으로 바로 가요 ----
+   트리 뒤쪽(잘 보이는) 산부터: 내 다른 숲 → 공개된 이웃 숲 순서. 구경 중이면 "우리 숲으로" */
+const mtnLabels = MOUNTAIN_TOPS.slice().sort((p, q) => Math.abs(Math.atan2(Math.sin(p.a - Math.PI), Math.cos(p.a - Math.PI))) - Math.abs(Math.atan2(Math.sin(q.a - Math.PI), Math.cos(q.a - Math.PI))))
+  .map(sp => { const o = new THREE.Object3D(); o.position.copy(sp.pos); scene.add(o); const rec = addLabel(o, '', 'mtn', 0); rec.far = true; rec.a = sp.a; rec.dest = null;
+    rec.el.title = '누르면 이 숲으로 가요'; rec.el.addEventListener('click', () => { if (rec.dest) goDest(rec.dest, rec.a); }); return rec; });
+let neighborCache = [], neighborAt = 0;
+async function refreshNeighbors(force){
+  if (!force && (Date.now() - neighborAt < 5*60*1000 || (!sess && !FS.list.length))) return; neighborAt = Date.now();
+  try { neighborCache = (await sb('POST', '/rest/v1/rpc/list_public_forests', {})) || []; } catch { neighborCache = []; } updateMtnLabels();
+}
+function updateMtnLabels(){
+  const dests = [], mine = new Set(FS.list.map(f => f.forestId));
+  if (visiting) dests.push({ kind:'home', name:'↩ 우리 숲으로' });
+  else { if (F) dests.push({ kind:'mine', id:null, name:'🏠 내 트리' }); FS.list.forEach(f => { if (f !== F) dests.push({ kind:'mine', id:f.forestId, name:'🌲 ' + f.name }); }); }
+  neighborCache.filter(f => !mine.has(f.id) && !(visiting && visiting.id === f.id)).slice(0, 6).forEach(f => dests.push({ kind:'neighbor', id:f.id, name:'🧭 ' + f.name }));
+  mtnLabels.forEach((rec, i) => { rec.dest = dests[i] || null; rec.el.textContent = rec.dest ? rec.dest.name : ''; });
+  tripDests = dests; $('tripTxt').textContent = visiting ? '우리 숲으로 돌아가기' : '이웃 숲 놀러가기'; if (!$('tripMenu').hidden) renderTrip();
+}
+let tripDests = [];
+function renderTrip(){
+  const box = $('tripList'); box.textContent = ''; let lastKind = '';
+  const all = tripDests.concat(visiting ? [] : [{ kind:'neighbor', id:null, name:'🎲 아무 이웃 숲이나' }]);
+  all.forEach(d => { if (d.kind !== lastKind && d.kind === 'neighbor') { const h = document.createElement('div'); h.className = 'sec'; h.textContent = '공개된 이웃 숲'; box.appendChild(h); } lastKind = d.kind;
+    const b = document.createElement('button'); b.textContent = d.name; b.onclick = () => { $('tripMenu').hidden = true; const rec = mtnLabels.find(r => r.dest === d); goDest(d, rec ? rec.a : Math.PI); }; box.appendChild(b); });
+}
+$('tripBtn').addEventListener('click', e => { e.stopPropagation();
+  if (visiting) { goDest({ kind:'home' }, Math.PI); return; }
+  const m = $('tripMenu'); m.hidden = !m.hidden; if (!m.hidden) { renderTrip(); refreshNeighbors(!neighborCache.length); } });
+document.addEventListener('pointerdown', e => { const m = $('tripMenu'); if (!m.hidden && !m.contains(e.target) && e.target !== $('tripBtn')) m.hidden = true; });
+function goDest(d, a){ if (travelling || mode !== 'view') return; if (d.kind === 'home') travel(endVisit, a); else if (d.kind === 'mine') travel(() => switchForest(d.id), a); else travel(() => startVisit(d.id), a); }
+setTimeout(() => refreshNeighbors(), 4000); setInterval(refreshNeighbors, 60000);
 
 /* ---- 다른 눈사람 가까이 가면: 바로 "대화하기" 버튼이 떠요 ----
    한마디가 있으면 그 한마디에 댓글 달기, 없으면 인사·하트 카드. 버튼을 누르거나 Enter */
