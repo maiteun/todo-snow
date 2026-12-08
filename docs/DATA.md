@@ -105,6 +105,8 @@
 - `profiles` (user_id, country_id): 사람이 속한 나라. 숲 초대 코드로 처음 들어간 숲의 나라가 돼요. 숲을 새로 만들 때 나라가 없으면 나라 코드가 필요해요.
 - `admins` (user_id): 나라를 만들고(`admin_create_country`) 옮겨 다닐 수 있는(`admin_move_me`) 사람. SQL 로만 등록.
 - 다른 나라 숲은 초대 코드로도 못 들어가고(`NO_FOREST`), 이웃 숲 목록·구경도 내 나라 안에서만.
+- 기본 세계 (world.sql): `countries.is_default` 인 나라. 나라 없는 새 사람이 숲을 만들면 나라 코드를 묻지 않고 여기로. 기본 세계 숲은 처음엔 비공개(`is_public=false`).
+- `countries.prefix`: flitto 는 `FLITTO` → flitto 숲 코드는 `SNOW-FLITTO-XXXXX`. 예전 `SNOW-XXXXX` 도 `find_forest_by_code` 가 받아줘요. 기본 세계 사람이 FLITTO 코드로 들어오면 flitto 로 옮겨져요(반대는 안 됨).
 - 앱: 관리자에게만 🌲 창 아래 "👑 나라" 칸이 보여요. 숲 탭·표지판·산 이름표는 지금 나라의 숲만.
 
 ## 익명 사용 통계 (app_pings)
