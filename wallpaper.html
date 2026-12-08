@@ -222,6 +222,7 @@ body.throwing .tag.mtn,body.placing .tag.mtn{display:none!important}
 .tag.balltag .bt-h{font-family:'Jua';font-size:11px;color:#8a6a20;margin-bottom:1px}
 .tag.bubble{background:rgba(255,255,255,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#1d2745;border:0;border-radius:14px;padding:6px 12px;font-size:12.5px;font-weight:600;line-height:1.35;white-space:normal;text-align:center;max-width:210px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .tag.bubble::after{content:'';position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);border:6px solid transparent;border-top-color:rgba(255,255,255,.66);border-bottom:0}
+.tag.bubble.santab{font-family:'Jua';font-weight:400;font-size:13px;color:#8a1520}
 .mchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .mchips button{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:inherit;font-size:12.5px}
 .mchips button:hover{background:rgba(255,255,255,.15)}
@@ -408,7 +409,7 @@ body.throwing .tag.mtn,body.placing .tag.mtn{display:none!important}
 .fedit:hover{opacity:1;background:rgba(255,255,255,.1)}
 #rGift{cursor:pointer;padding:0 2px;border-radius:6px}
 #rGift:hover{background:rgba(255,255,255,.12)}
-.tag.santa,.tag.giftlbl{pointer-events:auto;cursor:pointer;background:rgba(170,30,40,.85);color:#fff;border:0;font-size:11.5px;font-weight:600;padding:4px 10px}
+.tag.giftlbl{pointer-events:auto;cursor:pointer;background:rgba(170,30,40,.85);color:#fff;border:0;font-size:11.5px;font-weight:600;padding:4px 10px}
 .tag.giftlbl{background:rgba(20,28,60,.78);border:1px solid rgba(255,215,120,.6)}
 .tag.giftlbl.mine{opacity:.75;border-style:dashed}
 body.giftplacing #cv{cursor:crosshair}
@@ -1601,11 +1602,19 @@ function critTarget(){ for (let k = 0; k < 20; k++) { const a = Math.random()*Ma
   if (cabinSpots.every(c => Math.hypot(c.x - x, c.z - z) > 3.4)) return new THREE.Vector3(x, 0, z); } return new THREE.Vector3(0, 0, 12); }
 function addCritter(kind){ const m = kind === 'santa' ? makeSanta() : makeReindeer(), p = critTarget(); m.g.position.copy(p); scene.add(m.g);
   const c = { kind, ...m, target:critTarget(), pause:Math.random()*3, speed:kind === 'santa' ? 1.1 : 2.1 + Math.random()*.6, phase:Math.random()*6, busy:false };
-  if (kind === 'santa') { c.label = addLabel(m.g, '🎅 산타 · 선물 게임', 'santa', 2.85); c.label.el.addEventListener('click', e => { e.stopPropagation(); clickCritter(c); }); }
+  if (kind === 'santa') { c.label = addLabel(m.g, '', 'bubble santab', 3.0); c.label.el.addEventListener('click', e => { e.stopPropagation(); clickCritter(c); }); }
   critters.push(c); return c; }
 if (!WALL) { for (let i = 0; i < 3; i++) addCritter('deer'); addCritter('santa'); }
 else for (let i = 0; i < 2; i++) addCritter('deer');
 const santa = () => critters.find(c => c.kind === 'santa');
+/* 산타 말풍선: 오늘 선물 게임이 남아 있을 때만. 다 받으면 말풍선 없이 돌아다녀요 */
+let santaLine = 0;
+function santaBubble(next){ const c = santa(); if (!c || !c.label) return; let left = 0; try { left = SANTA_MAX - santaToday().wins; } catch { return; }
+  if (left <= 0) { c.label.el.textContent = ''; return; }
+  if (next) santaLine++;
+  const lines = ['호호호! 게임 한 판 하고 선물 받아 가요 🎁', '오늘 선물이 ' + left + '개 남았어요, 호호 🎅', '나를 눌러 봐요! 선물 상자가 기다려요 🎄', '착한 아이에게 줄 선물이 있어요, 호호호 ✨'];
+  c.label.el.textContent = lines[santaLine % lines.length]; }
+setInterval(() => santaBubble(true), 9000);
 function clickCritter(c){
   if (c.kind === 'santa') { openSantaGame(); return; }
   c.pause = 2.5; c.hop = 1; floatText(c.g.position.clone().add(new THREE.Vector3(0, 2.4, 0)), ['🦌 루돌프!', '❤️', '🔴 반짝', '🎄'][Math.floor(Math.random()*4)]); chime([1568, 2093]);
@@ -3035,6 +3044,7 @@ setTimeout(usagePing, 12000); setInterval(usagePing, 3600000);
 const SANTA_MAX = 3, SG_GOAL = 6, SG_TIME = 20;
 let sg = null;
 function santaToday(){ const d = new Date().toDateString(); if (!G.santa || G.santa.day !== d) G.santa = { day:d, wins:0 }; return G.santa; }
+santaBubble();
 function openSantaGame(){
   const st = santaToday(), c = santa();
   if (st.wins >= SANTA_MAX) { toast('🎅 호호호! 오늘 선물은 다 나눠 줬어요 · 내일 또 와요'); if (c) floatText(c.g.position.clone().add(new THREE.Vector3(0, 3, 0)), '내일 또 와요! 🎅'); return; }
@@ -3071,7 +3081,7 @@ function sgStart(){
 }
 function sgEnd(win){
   const st = santaToday();
-  if (win) { st.wins++; G.gifts = (G.gifts || 0) + 1; saveGame(); updateHud(); chime([1046.5, 1318.5, 1568, 2093]);
+  if (win) { st.wins++; G.gifts = (G.gifts || 0) + 1; saveGame(); updateHud(); santaBubble(); chime([1046.5, 1318.5, 1568, 2093]);
     $('sgSt').textContent = '🎉 선물 상자를 받았어요! (🎁 ' + G.gifts + '개)'; $('sgGo').textContent = '🎁 바로 보내기'; $('sgGo').disabled = false; $('sgGo').dataset.next = 'send';
     const c = santa(); if (c) burst(c.g.position.clone().add(new THREE.Vector3(0, 2, 0)), { count:60, color:[2, .5, .5] }); }
   else { $('sgSt').textContent = '아쉬워요! ' + (sg ? sg.score : 0) + ' / ' + SG_GOAL + ' · 다시 해 볼까요?'; $('sgGo').textContent = '다시 하기'; $('sgGo').disabled = false; $('sgGo').dataset.next = ''; }

@@ -32,12 +32,12 @@ app.whenReady().then(async () => { ipcMain.handle('app:version', () => '0.1.29')
   const shot = async n => fs.writeFileSync(path.join(__dirname, 'preview', n), (await win.webContents.capturePage()).toPNG());
   console.log('early errors:', errs.slice(0, 5).join(' || ') || 'none'); console.log('sync:', await js('window.__calls.filter(c => /my_gifts/.test(c)).length'));
   console.log('labels before dbg:', await js("[...document.querySelectorAll('.tag.giftlbl')].map(e => e.textContent).join(' | ')"), '/ calls:', await js("window.__calls.map(c => c.slice(0,30)).join(' ; ')"));
-  console.log('santa label:', await js(`[...document.querySelectorAll('.tag.santa')].map(e => e.textContent + ' ' + e.style.display).join()`));
+  console.log('santa label:', await js(`[...document.querySelectorAll('.tag.santab')].map(e => e.textContent + ' ' + e.style.display).join()`));
   console.log('gift labels:', await js(`[...document.querySelectorAll('.tag.giftlbl')].map(e => e.textContent).join(' | ')`));
   console.log('toast:', await js(`[...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ')`));
   await shot('gift-world.png');
   // 산타 게임: 시작 → 점수를 목표로 만들어 이기기
-  await js(`document.querySelector('.tag.santa').click()`); await wait(400);
+  await js(`document.querySelector('.tag.santab').click()`); await wait(400);
   console.log('santa modal:', await js(`document.getElementById('santaModal').classList.contains('open') + ' / ' + document.getElementById('sgSt').textContent`));
   await js(`document.getElementById('sgGo').click()`); await wait(1500); await shot('gift-game.png');
   await js(`document.getElementById('sgCv').dispatchEvent(new PointerEvent('pointermove', { clientX:0, clientY:0 }))`);

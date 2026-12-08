@@ -1,0 +1,25 @@
+// 산타 말풍선 점검: 선물 게임이 남았을 때만 말풍선 (서버 응답은 가짜)
+const { app, BrowserWindow, ipcMain } = require('electron');
+const path = require('path'), fs = require('fs'), os = require('os');
+app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'todo-snow-santa-')));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const STORE = 'xmas-forest-todos-v1', ROOT = path.join(__dirname, '..');
+const FAKE = `(() => { const of = window.fetch; window.fetch = async (u, o) => { u = String(u); if (!/supabase/.test(u)) return of(u, o); return new Response('[]', { status:200, headers:{ 'content-type':'application/json' } }); }; })()`;
+app.whenReady().then(async () => { ipcMain.handle('app:version', () => '0.1.30');
+  const win = new BrowserWindow({ width: 1280, height: 800, show: false, useContentSize: true, webPreferences: { preload: path.join(ROOT, 'preload.js'), contextIsolation: true, backgroundThrottling: false, offscreen: true } });
+  const js = c => win.webContents.executeJavaScript(c); const errs = []; win.webContents.setFrameRate(30);
+  win.webContents.on('console-message', (_e, l, m) => { if (l >= 2 && !/jira:status|app:info|deprecat|Content-Security/i.test(m)) errs.push(m); });
+  win.webContents.on('dom-ready', () => js(FAKE).catch(() => {}));
+  const idx = path.join(ROOT, 'index.html'); await win.loadFile(idx);
+  await js(`(() => { const s = localStorage; s.setItem('${STORE}', '[]');
+    for (const k of [':seeded', ':cleared-1', ':reset-game-2', ':onboarded', ':jiraHinted', ':joinHinted', ':throwTipDone', ':walkHint', ':coachDone']) s.setItem('${STORE}' + k, '1'); s.setItem('${STORE}:seenVersion', '9.9.9'); })()`);
+  await win.loadFile(idx); await wait(6000);
+  const bub = () => js(`[...document.querySelectorAll('.tag.santab')].map(e => JSON.stringify(e.textContent) + ' shown=' + (e.style.display !== 'none')).join()`);
+  console.log('left 3:', await bub());
+  await wait(9500); console.log('after 9s:', await bub());
+  await js("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'))");
+  fs.writeFileSync(path.join(__dirname, 'preview', 'santa-bubble.png'), (await win.webContents.capturePage()).toPNG());
+  await js(`(() => { const k = '${STORE}:game2', g = JSON.parse(localStorage.getItem(k) || '{}'); g.santa = { day:new Date().toDateString(), wins:3 }; localStorage.setItem(k, JSON.stringify(g)); })()`);
+  await win.loadFile(idx); await wait(6000);
+  console.log('left 0:', await bub());
+  console.log('errors:', errs.slice(0, 5).join(' || ') || 'none'); app.quit(); });
