@@ -14,7 +14,7 @@ app.whenReady().then(async () => { ipcMain.handle('app:version', () => '0.1.30')
   await js(`(() => { const s = localStorage; s.setItem('${STORE}', '[]');
     for (const k of [':seeded', ':cleared-1', ':reset-game-2', ':onboarded', ':jiraHinted', ':joinHinted', ':throwTipDone', ':walkHint', ':coachDone']) s.setItem('${STORE}' + k, '1'); s.setItem('${STORE}:seenVersion', '9.9.9'); })()`);
   await win.loadFile(idx); await wait(6000);
-  const bub = () => js(`[...document.querySelectorAll('.tag.santab')].map(e => JSON.stringify(e.textContent) + ' shown=' + (e.style.display !== 'none')).join()`);
+  const bub = () => js(`[...document.querySelectorAll('.tag.santab')].map(e => JSON.stringify(e.textContent) + ' shown=' + (e.style.display !== 'none') + ' h=' + e.offsetHeight).join()`);
   console.log('left 3:', await bub());
   await wait(9500); console.log('after 9s:', await bub());
   await js("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'))");

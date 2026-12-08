@@ -222,7 +222,7 @@ body.throwing .tag.mtn,body.placing .tag.mtn{display:none!important}
 .tag.balltag .bt-h{font-family:'Jua';font-size:11px;color:#8a6a20;margin-bottom:1px}
 .tag.bubble{background:rgba(255,255,255,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#1d2745;border:0;border-radius:14px;padding:6px 12px;font-size:12.5px;font-weight:600;line-height:1.35;white-space:normal;text-align:center;max-width:210px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 .tag.bubble::after{content:'';position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);border:6px solid transparent;border-top-color:rgba(255,255,255,.66);border-bottom:0}
-.tag.bubble.santab{font-family:'Jua';font-weight:400;font-size:13px;color:#8a1520}
+.tag.bubble.santab{font-family:'Jua';font-weight:400;font-size:13px;color:#8a1520;white-space:nowrap;max-width:none}
 .mchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .mchips button{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:inherit;font-size:12.5px}
 .mchips button:hover{background:rgba(255,255,255,.15)}
@@ -1611,7 +1611,7 @@ let santaLine = 0;
 function santaBubble(next){ const c = santa(); if (!c || !c.label) return; let left = 0; try { left = SANTA_MAX - santaToday().wins; } catch { return; }
   if (left <= 0) { c.label.el.textContent = ''; return; }
   if (next) santaLine++;
-  const lines = ['호호호! 게임 한 판 하고 선물 받아 가요 🎁', '오늘 선물이 ' + left + '개 남았어요, 호호 🎅', '나를 눌러 봐요! 선물 상자가 기다려요 🎄', '착한 아이에게 줄 선물이 있어요, 호호호 ✨'];
+  const lines = ['호호호! 게임하고 선물 받아 가요 🎁', '오늘 선물 ' + left + '개 남았어요, 호호 🎅', '나를 눌러 봐요! 선물이 있어요 🎄', '착한 아이에게 선물을! 호호호 ✨'];
   c.label.el.textContent = lines[santaLine % lines.length]; }
 setInterval(() => santaBubble(true), 9000);
 function clickCritter(c){
