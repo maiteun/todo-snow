@@ -183,6 +183,9 @@ body.wall #chat{display:none!important}
 .chatempty{color:var(--muted);text-align:center;padding:12px 0;line-height:1.6;white-space:pre-line}
 #chatIn{width:100%;border:0;border-top:1px solid var(--line);background:rgba(255,255,255,.06);padding:10px 14px;color:inherit;font:inherit;outline:none}
 .tag.bubble{pointer-events:auto;cursor:pointer}
+.tag.donetag{pointer-events:auto;cursor:pointer;background:rgba(46,160,90,.88);color:#fff;border:0;font-size:11.5px;font-weight:600;padding:4px 10px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.tag.donetag.pop{animation:donePop .9s ease-out}
+@keyframes donePop{0%{scale:.4}40%{scale:1.3}100%{scale:1}}
 .tag.bubble.new::before{content:'';position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#ff4b4b;box-shadow:0 0 0 2px #fff}
 .thmsg{margin:8px 0 12px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.1);font-size:14.5px}
 .thlist{max-height:30vh;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
@@ -403,6 +406,46 @@ body.throwing .tag.mtn,body.placing .tag.mtn{display:none!important}
 .fname{display:flex;align-items:center;gap:6px}
 .fedit{all:unset;cursor:pointer;font-size:14px;opacity:.45;padding:2px 6px;border-radius:8px}
 .fedit:hover{opacity:1;background:rgba(255,255,255,.1)}
+#rGift{cursor:pointer;padding:0 2px;border-radius:6px}
+#rGift:hover{background:rgba(255,255,255,.12)}
+.tag.santa,.tag.giftlbl{pointer-events:auto;cursor:pointer;background:rgba(170,30,40,.85);color:#fff;border:0;font-size:11.5px;font-weight:600;padding:4px 10px}
+.tag.giftlbl{background:rgba(20,28,60,.78);border:1px solid rgba(255,215,120,.6)}
+.tag.giftlbl.mine{opacity:.75;border-style:dashed}
+body.giftplacing #cv{cursor:crosshair}
+.sheet.santa{width:min(420px,calc(100% - 24px));text-align:center}
+#sgCv{width:360px;max-width:100%;border-radius:14px;background:#0d1638;touch-action:none;display:block;margin:6px auto}
+.sgst{font:400 15px 'Jua';min-height:22px;margin:4px 0}
+.sheet.gift{width:min(460px,calc(100% - 24px));max-height:86vh;overflow:auto}
+.glist{display:flex;flex-direction:column;gap:6px;margin:8px 0 14px}
+.grow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);font-size:13px}
+.grow small{opacity:.6;flex:1}
+.grow .btn{padding:4px 10px;font-size:12px}
+.gfield{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.gfield label{font-size:12px;opacity:.75}
+.gfield select,.gfield textarea{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 10px;font:inherit}
+.gfield select option{color:#111}
+.gfield textarea{min-height:90px;resize:vertical}
+.gprev{max-width:100%;max-height:180px;border-radius:10px;display:block}
+.sheet.giftopen{width:min(440px,calc(100% - 24px));text-align:center}
+.gobox{font-size:84px;line-height:1;margin:14px 0;display:inline-block;cursor:pointer;user-select:none}
+.gobox.shake{animation:goShake .9s ease-in-out infinite}
+.gobox.pop{animation:goPop .6s ease-out forwards}
+@keyframes goShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(4deg)}}
+@keyframes goPop{0%{transform:scale(1)}50%{transform:scale(1.5) rotate(10deg)}100%{transform:scale(1)}}
+.gomsg{white-space:pre-wrap;font-size:15px;line-height:1.55;background:rgba(255,255,255,.08);border-radius:14px;padding:14px;margin:10px 0;text-align:left}
+.goimg{max-width:100%;max-height:52vh;border-radius:12px;margin:6px 0}
+.myid{margin:10px 0 0;font-size:11px;opacity:.65;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.myid code{font-size:10.5px;user-select:all}
+.tag.me{pointer-events:auto;cursor:pointer}
+.tag.me:hover b{text-decoration:underline}
+.fadmin{margin-top:16px;padding:12px;border-radius:14px;border:1px dashed rgba(255,215,120,.5);background:rgba(255,215,120,.06)}
+.fadmin h4{margin:0 0 8px;font:400 14px 'Jua'}
+.crow{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid rgba(255,255,255,.08);font-size:12.5px}
+.crow:first-of-type{border-top:0}
+.crow b{min-width:70px}
+.crow small{opacity:.65;flex:1}
+.crow code{font-size:11px;opacity:.8}
+.crow .btn{padding:4px 10px;font-size:11.5px}
 .privbtn.on{background:rgba(255,215,120,.2);border-color:rgba(255,215,120,.6)}
 #pubChip{cursor:pointer;font:inherit;color:inherit}
 #pubChip[hidden]{display:none}
@@ -481,7 +524,7 @@ body.wall .tag:not(.me){display:none}
   <div class="glass" id="tripMenu" hidden><div class="tmh">어느 숲에 놀러갈까요?</div><div id="tripList"></div><div class="tmf">둘레 산 위 이름표를 눌러도 가요</div></div>
   <div class="chip glass" title="todo를 끝낸 개수로 레벨이 올라요. 레벨이 오르면 상점에 새 색과 장식이 열려요">🌟 <b id="lvName">Lv.1</b> <span class="meter"><i id="lvMeter"></i></span> <span id="lvTxt">0/3</span></div>
   <div class="chip glass res" title="todo 1개를 끝내면 눈덩이 1개 · 트리를 맞히면 별가루 +1">
-    <span id="rFlake" hidden>❄️ 0</span><span id="rBall">⚪ 0</span><span id="rDust">✨ 0</span>
+    <span id="rFlake" hidden>❄️ 0</span><span id="rBall">⚪ 0</span><span id="rDust">✨ 0</span><span id="rGift" title="선물 상자 · 눌러서 보내기 / 받은 선물 보기">🎁 0</span>
   </div>
   <div class="chip glass" title="눈덩이로 트리를 맞혀 칠한 비율">🎨 눈 덮임 <b id="covTxt">0%</b></div>
 </div>
@@ -677,6 +720,33 @@ body.wall .tag:not(.me){display:none}
   </div>
 </div>
 
+<div class="modal" id="santaModal">
+  <div class="sheet glass santa">
+    <h3>🎅 산타의 선물 잡기</h3>
+    <p class="sub">떨어지는 🎁 를 자루로 받아요. <b>20초 안에 6개</b>면 선물 상자를 받아요! ⚫ 석탄은 -1 · 마우스나 ←→</p>
+    <canvas id="sgCv" width="360" height="420"></canvas>
+    <div class="sgst" id="sgSt"></div>
+    <div class="actions"><button class="btn" data-close>닫기</button><button class="btn cta" id="sgGo">시작!</button></div>
+  </div>
+</div>
+
+<div class="modal" id="giftModal">
+  <div class="sheet glass gift"><div id="giftBody"></div></div>
+</div>
+
+<div class="modal" id="giftOpenModal">
+  <div class="sheet glass giftopen"><div id="goBody"></div><div class="actions"><button class="btn" data-close>닫기</button></div></div>
+</div>
+
+<div class="modal" id="askModal">
+  <div class="sheet glass" style="width:min(400px,calc(100% - 32px))">
+    <h3 id="askTitle"></h3>
+    <p class="sub" id="askSub"></p>
+    <input class="text" id="askIn" maxlength="30" autocomplete="off">
+    <div class="actions"><button class="btn" id="askNo">취소</button><button class="btn cta" id="askOk">확인</button></div>
+  </div>
+</div>
+
 <div class="modal" id="dataModal">
   <div class="sheet glass" style="width:min(460px,calc(100% - 32px))">
     <h3>💾 내 데이터 옮기기</h3>
@@ -690,6 +760,7 @@ body.wall .tag:not(.me){display:none}
       <button class="btn cta" id="dataExportBtn">💾 내보내기</button>
     </div>
     <input type="file" id="dataFile" accept=".json,application/json" hidden>
+    <p class="sub myid">내 ID <code id="myIdTxt">-</code> <button class="btn" id="myIdCopy" style="padding:3px 10px;font-size:11px">복사</button></p>
   </div>
 </div>
 
@@ -1475,6 +1546,91 @@ function updateNpcs(dt, t){
 }
 
 /* =========================================================
+   루돌프와 산타: 광장 여기저기를 돌아다녀요. 산타를 누르면 선물 잡기 게임
+   ========================================================= */
+const critters = [];
+const furMat = new THREE.MeshStandardMaterial({ color:0x8a5a3b, roughness:.9 }), furDark = new THREE.MeshStandardMaterial({ color:0x4a2f20, roughness:.9 });
+const antlerMat = new THREE.MeshStandardMaterial({ color:0xc9a77a, roughness:.8 }), creamMat = new THREE.MeshStandardMaterial({ color:0xf2e6d4, roughness:.9 });
+const redNoseMat = new THREE.MeshStandardMaterial({ color:0xff2a2a, emissive:0xff1a1a, emissiveIntensity:1.6, roughness:.3 });
+const santaRed = new THREE.MeshStandardMaterial({ color:0xc81e2a, roughness:.7 }), santaWhite = new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.95 });
+const skinMat = new THREE.MeshStandardMaterial({ color:0xf3c6a5, roughness:.8 }), bootMat = new THREE.MeshStandardMaterial({ color:0x1b1b1f, roughness:.6 });
+const sackMat = new THREE.MeshStandardMaterial({ color:0x8b6a3e, roughness:.95 }), buckleMat = new THREE.MeshStandardMaterial({ color:0xdcb35c, metalness:.8, roughness:.3 });
+const cylG = new THREE.CylinderGeometry(1, 1, 1, 10);
+function critPart(g, geo, mat, sx, sy, sz, x, y, z, rx = 0, rz = 0){ const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.rotation.x = rx; m.rotation.z = rz; m.castShadow = true; g.add(m); return m; }
+function makeReindeer(){
+  const g = new THREE.Group(), legs = [];
+  critPart(g, OG.unit, furMat, .36, .32, .66, 0, 1.0, 0);                       // 몸
+  critPart(g, OG.unit, creamMat, .26, .2, .4, 0, .86, .08);                      // 배
+  critPart(g, cylG, furMat, .13, .5, .13, 0, 1.38, .52, -.55);                   // 목
+  const head = critPart(g, OG.unit, furMat, .2, .19, .3, 0, 1.66, .74);          // 머리
+  critPart(g, OG.unit, creamMat, .13, .11, .14, 0, 1.6, .98);                    // 주둥이
+  const nose = critPart(g, OG.unit, redNoseMat, .085, .08, .08, 0, 1.63, 1.11);  // 빨간 코
+  [-1, 1].forEach(sd => { critPart(g, OG.unit, coalMat, .035, .04, .03, sd*.1, 1.74, .95);
+    critPart(g, OG.unit, furDark, .06, .12, .03, sd*.18, 1.82, .66, 0, sd*.9);                         // 귀
+    critPart(g, cylG, antlerMat, .025, .36, .025, sd*.1, 2.0, .66, -.2, -sd*.35);                      // 뿔
+    critPart(g, cylG, antlerMat, .02, .2, .02, sd*.2, 2.12, .7, .2, -sd*1.1);
+    critPart(g, cylG, antlerMat, .02, .16, .02, sd*.12, 2.1, .58, -.9, -sd*.2); });
+  [[-.18, .38], [.18, .38], [-.18, -.38], [.18, -.38]].forEach(([x, z]) => { const pivot = new THREE.Group(); pivot.position.set(x, .92, z); g.add(pivot);
+    const leg = new THREE.Mesh(cylG, furMat); leg.scale.set(.055, .82, .055); leg.position.y = -.41; leg.castShadow = true; pivot.add(leg);
+    const hoof = new THREE.Mesh(cylG, furDark); hoof.scale.set(.065, .08, .065); hoof.position.y = -.84; pivot.add(hoof); legs.push(pivot); });
+  critPart(g, OG.unit, creamMat, .08, .1, .06, 0, 1.12, -.66);                   // 꼬리
+  g.scale.setScalar(.95); return { g, legs, nose, head };
+}
+function makeSanta(){
+  const g = new THREE.Group(), legs = [];
+  critPart(g, new THREE.CylinderGeometry(.42, .62, 1.0, 16), santaRed, 1, 1, 1, 0, 1.05, 0);     // 외투
+  critPart(g, cylG, santaWhite, .63, .08, .63, 0, .57, 0);                                       // 밑단 털
+  critPart(g, cylG, bootMat, .52, .1, .52, 0, 1.05, 0);                                          // 벨트
+  critPart(g, new THREE.BoxGeometry(1, 1, 1), buckleMat, .16, .12, .04, 0, 1.05, .52);
+  critPart(g, cylG, santaWhite, .07, .9, .07, 0, 1.05, .45);                                     // 가운데 털
+  critPart(g, OG.unit, skinMat, .3, .3, .3, 0, 1.78, 0);                                         // 얼굴
+  critPart(g, OG.unit, santaWhite, .3, .3, .2, 0, 1.6, .16);                                     // 수염
+  critPart(g, OG.unit, santaWhite, .12, .05, .05, -.08, 1.74, .27, 0, .3); critPart(g, OG.unit, santaWhite, .12, .05, .05, .08, 1.74, .27, 0, -.3);  // 콧수염
+  critPart(g, OG.unit, skinMat, .06, .06, .06, 0, 1.8, .3);                                      // 코
+  [-1, 1].forEach(sd => critPart(g, OG.unit, coalMat, .03, .035, .02, sd*.1, 1.88, .26));
+  critPart(g, cylG, santaWhite, .32, .07, .32, 0, 2.0, 0);                                       // 모자 털
+  const hat = critPart(g, new THREE.ConeGeometry(.3, .62, 14), santaRed, 1, 1, 1, .06, 2.3, -.04, -.25, -.2);
+  critPart(g, OG.unit, santaWhite, .09, .09, .09, .16, 2.58, -.16);                              // 방울
+  const sack = critPart(g, OG.unit, sackMat, .4, .46, .36, -.18, 1.35, -.5);                     // 선물 자루
+  [-1, 1].forEach(sd => { const arm = critPart(g, cylG, santaRed, .1, .5, .1, sd*.5, 1.2, 0, 0, sd*.35); critPart(g, OG.unit, santaWhite, .1, .1, .1, sd*.6, .96, 0); legs.push(arm); });
+  [-1, 1].forEach(sd => { const pivot = new THREE.Group(); pivot.position.set(sd*.2, .6, 0); g.add(pivot);
+    const b = new THREE.Mesh(cylG, bootMat); b.scale.set(.13, .55, .13); b.position.y = -.3; pivot.add(b); legs.push(pivot); });
+  return { g, legs, hat, sack };
+}
+function critTarget(){ for (let k = 0; k < 20; k++) { const a = Math.random()*Math.PI*2, r = 7.5 + Math.random()*18.5, x = Math.sin(a)*r, z = Math.cos(a)*r;
+  if (cabinSpots.every(c => Math.hypot(c.x - x, c.z - z) > 3.4)) return new THREE.Vector3(x, 0, z); } return new THREE.Vector3(0, 0, 12); }
+function addCritter(kind){ const m = kind === 'santa' ? makeSanta() : makeReindeer(), p = critTarget(); m.g.position.copy(p); scene.add(m.g);
+  const c = { kind, ...m, target:critTarget(), pause:Math.random()*3, speed:kind === 'santa' ? 1.1 : 2.1 + Math.random()*.6, phase:Math.random()*6, busy:false };
+  if (kind === 'santa') { c.label = addLabel(m.g, '🎅 산타 · 선물 게임', 'santa', 2.85); c.label.el.addEventListener('click', e => { e.stopPropagation(); clickCritter(c); }); }
+  critters.push(c); return c; }
+if (!WALL) { for (let i = 0; i < 3; i++) addCritter('deer'); addCritter('santa'); }
+else for (let i = 0; i < 2; i++) addCritter('deer');
+const santa = () => critters.find(c => c.kind === 'santa');
+function clickCritter(c){
+  if (c.kind === 'santa') { openSantaGame(); return; }
+  c.pause = 2.5; c.hop = 1; floatText(c.g.position.clone().add(new THREE.Vector3(0, 2.4, 0)), ['🦌 루돌프!', '❤️', '🔴 반짝', '🎄'][Math.floor(Math.random()*4)]); chime([1568, 2093]);
+}
+function updateCritters(dt, t){
+  const sm = $('santaModal').classList.contains('open');
+  for (const c of critters) { const g = c.g, busy = c.kind === 'santa' && sm;
+    if (c.nose) c.nose.material.emissiveIntensity = 1.2 + .8*Math.sin(t*4 + c.phase);
+    let moving = false;
+    if (busy) { const d0 = Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z) - g.rotation.y; g.rotation.y += Math.atan2(Math.sin(d0), Math.cos(d0))*Math.min(1, dt*4); }
+    else if (c.pause > 0) c.pause -= dt;
+    else { const dx = c.target.x - g.position.x, dz = c.target.z - g.position.z, d = Math.hypot(dx, dz);
+      if (d < .4) { c.pause = (c.kind === 'santa' ? 2 : 1) + Math.random()*4; c.target = critTarget(); }
+      else { moving = true; const st = Math.min(d, c.speed*dt); let nx = g.position.x + dx/d*st, nz = g.position.z + dz/d*st;
+        const r = Math.hypot(nx, nz); if (r < 6.6) { nx *= 6.6/r; nz *= 6.6/r; }
+        g.position.x = nx; g.position.z = nz; let dr = Math.atan2(dx, dz) - g.rotation.y; g.rotation.y += Math.atan2(Math.sin(dr), Math.cos(dr))*Math.min(1, dt*5); } }
+    const gy = groundY(g.position.x, g.position.z); c.hop = Math.max(0, (c.hop || 0) - dt*1.6);
+    g.position.y = gy + (c.kind === 'deer' && moving ? Math.abs(Math.sin(t*9 + c.phase))*.12 : 0) + Math.sin(c.hop*Math.PI)*.6;
+    const sw = moving ? Math.sin(t*(c.kind === 'deer' ? 9 : 6) + c.phase) : 0;
+    c.legs.forEach((l, i) => { l.rotation.x = sw*(i % 2 ? -1 : 1)*(c.kind === 'deer' ? .55 : .4); });
+    if (c.head) c.head.rotation.x = !moving && c.pause > 0 ? Math.min(.5, c.head.rotation.x + dt) : Math.max(0, c.head.rotation.x - dt*2);
+    if (c.hat) c.hat.rotation.z = -.2 + Math.sin(t*3 + c.phase)*.08; }
+}
+
+/* =========================================================
    파티클 / 눈 내림
    ========================================================= */
 const bursts = [];
@@ -1750,7 +1906,7 @@ function updateHud(){
   $('lvName').textContent = `Lv.${L}`;
   $('lvTxt').textContent = next !== undefined ? `${G.done}/${next}` : 'MAX';
   $('lvMeter').style.width = (next !== undefined ? (G.done - LV[L-1]) / (next - LV[L-1]) * 100 : 100) + '%';
-  $('rFlake').textContent = `❄️ ${G.flakes}`; $('rBall').textContent = `⚪ ${G.balls}`; $('rDust').textContent = `✨ ${G.dust}`;
+  $('rFlake').textContent = `❄️ ${G.flakes}`; $('rBall').textContent = `⚪ ${G.balls}`; $('rDust').textContent = `✨ ${G.dust}`; $('rGift').textContent = '🎁 ' + (G.gifts || 0);
   $('covTxt').textContent = Math.round(coverPct) + '%'; $('throwCnt').textContent = G.balls;
   $('throwBtn').classList.toggle('empty', !G.balls);
   $('throwBtn').classList.toggle('nudge', G.balls > 0 && lsGet(STORE + ':throwTipDone') !== '1'); // 눈덩이가 생겼는데 아직 한 번도 안 던졌다면 버튼이 깜빡여요
@@ -1766,7 +1922,16 @@ function addTodo(text, subs = []){
   todos.push({ id:uid(), text, done:false, createdAt:Date.now(), doneAt:null, subs:subs.map((s, j) => ({ id:uid()+j, text:s, done:false })) });
   wasAllDone = false; sync(); chime([1568, 2093]); toast(`📋 '${short(text)}' 바구니에 담았어요`);
 }
-function setDone(id, done){ const t = todos.find(x => x.id === id); if (!t || t.done === done) return; t.done = done; t.doneAt = done ? Date.now() : null; sync(); }
+function setDone(id, done){ const t = todos.find(x => x.id === id); if (!t || t.done === done) return; t.done = done; t.doneAt = done ? Date.now() : null; sync(); if (done) shareDone(t); }
+/* 끝낸 todo를 숲 동료에게 알려요: 동료 화면에 🎉 알림 + 내 눈사람 머리 위에 "✅ 최근에 끝낸 것"이 2시간 동안 떠요 */
+const DONE_SHOW = 2*3600000, doneSentAt = {};
+function shareDone(t){ try { if (!FS.list.length || !sess) return; } catch { return; }
+  for (const f of FS.list) { if (Date.now() - (doneSentAt[f.forestId] || 0) < 8000) continue; doneSentAt[f.forestId] = Date.now();
+    const title = t.hidden || f.share === false ? '' : String(t.text || '').slice(0, 60);
+    sb('POST', '/rest/v1/events', { forest_id:f.forestId, kind:'done', payload:{ t:title } }).catch(() => {}); }
+  if (F) forestPush(true).catch(() => {}); }
+function myLastDone(f){ const d = todos.filter(t => t.done && t.doneAt && Date.now() - t.doneAt < DONE_SHOW).sort((a, b) => b.doneAt - a.doneAt)[0];
+  return d ? { t:d.hidden || (f && f.share === false) ? '' : String(d.text || '').slice(0, 60), at:Math.floor(d.doneAt/1000)*1000 } : null; }
 function setSubDone(t, sid, done){ const s = t.subs.find(x => x.id === sid); if (!s || s.done === done) return; s.done = done; if (done) chime([1760]); sync();
   const { n, d } = subStat(t); if (done && n && d === n && !t.done) toast(`🎀 '${short(t.text)}' 하위 todo를 다 끝냈어요!`, { label:'끝내기 ❄️', fn:() => setDone(t.id, true) }); }
 function removeTodo(id){ const i = todos.findIndex(x => x.id === id); if (i < 0) return;
@@ -2254,6 +2419,9 @@ cv.addEventListener('pointerup', e => {
   if (mode === 'throw') { cv.style.cursor = ''; if (pull) release(); down = null; return; }
   if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; } down = null;
   if (mode === 'place') { const hit = pick(e, tierMeshes)[0]; if (hit && placingId) placeAt(hit); return; }
+  if (window.giftDraft) { const gh = pick(e, [groundMesh])[0]; if (gh) placeGift(gh.point); return; }
+  { const gb = pick(e, giftGroup.children)[0]; if (gb) { let o = gb.object; while (o.parent && o.parent !== giftGroup) o = o.parent; clickGiftBox(o.userData.gid); return; } }
+  { const cr = pick(e, critters.map(c => c.g))[0]; if (cr) { let o = cr.object; while (o.parent && o.parent !== scene) o = o.parent; const c = critters.find(x => x.g === o); if (c) { clickCritter(c); return; } } }
   const hit = pick(e, placedGroup.children)[0];
   if (hit) { const pid = hit.object.userData.pid, pl = G.placed.find(p => p.id === pid), it = pl && ornById(pl.oid);
     if (it) toast(`${it.emoji} ${it.name} · ${fmt(pl.at)}`, { label:'가방에 넣기', fn:() => unplace(pid) }); return; }
@@ -2271,7 +2439,7 @@ cv.addEventListener('pointerup', e => {
 });
 cv.addEventListener('pointercancel', () => { pull = null; player.userData.windup = 0; clearPreview(); });
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeAdd(); closeImport(); $('jiraModal').classList.remove('open'); $('dataModal').classList.remove('open'); closeShop(); closeDetail(); $('msgModal').classList.remove('open'); $('threadModal').classList.remove('open'); $('forestModal').classList.remove('open'); $('friendModal').classList.remove('open'); $('drawer').classList.remove('open');
+  if (e.key === 'Escape') { if (window.giftDraft) { window.giftDraft = null; document.body.classList.remove('giftplacing'); toast('🎁 선물 놓기를 취소했어요 (상자는 그대로 있어요)'); } $('santaModal').classList.remove('open'); closeAdd(); closeImport(); $('jiraModal').classList.remove('open'); $('dataModal').classList.remove('open'); closeShop(); closeDetail(); $('msgModal').classList.remove('open'); $('threadModal').classList.remove('open'); $('forestModal').classList.remove('open'); $('friendModal').classList.remove('open'); $('drawer').classList.remove('open');
     if (mode !== 'view') { placingId = null; setMode('view'); } return; }
   if (/input|textarea/i.test(document.activeElement?.tagName || '')) return;
   if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openAdd(); }
@@ -2301,7 +2469,14 @@ function collectData(){
   data[STORE] = JSON.stringify(todos); data[GKEY] = JSON.stringify(G); // 저장 직전 상태까지
   return data;
 }
+function askText(title, sub, ph, val){ return new Promise(res => {
+  const m = $('askModal'), inp = $('askIn'); $('askTitle').textContent = title; $('askSub').textContent = sub || ''; inp.placeholder = ph || ''; inp.value = val || '';
+  const done = v => { m.classList.remove('open'); $('askOk').onclick = $('askNo').onclick = inp.onkeydown = null; res(v); };
+  $('askOk').onclick = () => { if (!inp.value.trim()) return shakeEl(inp); done(inp.value); }; $('askNo').onclick = () => done(null);
+  inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('askOk').click(); if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
+  m.classList.add('open'); setTimeout(() => { inp.focus(); inp.select(); }, 50); }); }
 function openData(){
+  $('myIdTxt').textContent = (sess && sess.uid) || '숲에 들어가면 생겨요';
   $('dataSummary').textContent = `todo ${todos.length}개 · Lv.${levelOf(G.done)} · ⚪ ${G.balls} · ✨ ${G.dust} · 🎨 ${Math.round(coverPct)}% · 건 오너먼트 ${G.placed.length}개 · 장식 ${G.decor.length}개`;
   $('dataModal').classList.add('open');
 }
@@ -2337,6 +2512,7 @@ function resetData(){
   location.reload(); // 소리·Jira 주소 설정과 Jira 로그인은 그대로 둬요
 }
 $('dataResetBtn').onclick = resetData;
+$('myIdCopy').onclick = async () => { try { if (!sess) await sbToken(); } catch {} const id = sess && sess.uid; if (!id) return toast('인터넷 연결을 확인해 주세요'); $('myIdTxt').textContent = id; navigator.clipboard?.writeText(id).then(() => toast('📋 내 ID를 복사했어요')); };
 $('dataWhere').textContent = window.desktop
   ? '저장 위치: 이 PC의 %APPDATA%\\크리스마스 할 일 숲 폴더 (앱 이름을 바꿔도 예전 이름 그대로예요)'
   : '저장 위치: 지금 쓰는 브라우저 안 (브라우저마다 따로)';
@@ -2546,7 +2722,7 @@ const isOnline = m => m.user_id === myUid() || Date.now() - Date.parse(m.updated
 const h = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; for (const k of kids) e.append(k); return e; };
 const setTag = (el, name, sub) => { el.innerHTML = ''; const b = document.createElement('b'); b.textContent = name; el.append(b, document.createTextNode(sub || '')); };
 const errText = e => { const m = String((e && e.message) || e);
-  return /NO_FOREST/.test(m) ? '그 초대 코드의 숲을 못 찾았어요. 코드를 다시 확인해 주세요' : /Failed to fetch|NetworkError/i.test(m) ? '인터넷 연결을 확인해 주세요' : /NOT_SIGNED_IN/.test(m) ? '로그인에 실패했어요. 다시 시도해 주세요' : m; };
+  return /NO_COUNTRY_CODE/.test(m) ? '그 나라 코드를 못 찾았어요. 다시 확인해 주세요' : /NOT_ADMIN/.test(m) ? '관리자만 할 수 있어요' : /NO_FOREST/.test(m) ? '그 초대 코드의 숲을 못 찾았어요. 코드를 다시 확인해 주세요' : /Failed to fetch|NetworkError/i.test(m) ? '인터넷 연결을 확인해 주세요' : /NOT_SIGNED_IN/.test(m) ? '로그인에 실패했어요. 다시 시도해 주세요' : m; };
 
 async function sbToken(){
   if (sess && sess.exp > Date.now()/1000 + 60) return sess.a;
@@ -2572,19 +2748,19 @@ function doorPos(rank){ const c = cabinSpots[HOUSE_ORDER[rank]], R = Math.hypot(
 function makeFolk(m){
   const hash = [...m.user_id].reduce((a, ch) => (a*31 + ch.charCodeAt(0)) >>> 0, 7);
   const s = makeSnowman({ scarf:parseInt(m.color.slice(1), 16) || 0xd8433f, hat:hash % 3 === 0 ? 'tophat' : 'beanie', hatColor:FHATS[hash % FHATS.length] });
-  s.scale.setScalar(.92); scene.add(s); const label = addLabel(s, '', 'who', .05), bubble = addLabel(s, '', 'bubble', 3.05); bubble.el.onclick = () => openThread(m.user_id);
-  const n = { uid:m.user_id, friend:true, fake:false, s, label, bubble, a:Math.random()*6.28, sp:(Math.random() < .5 ? 1 : -1)*.07, base:.07, R:8 + Math.random()*1.6, pause:Math.random()*4, talk:6 + Math.random()*8, home:null };
+  s.scale.setScalar(.92); scene.add(s); const label = addLabel(s, '', 'who', .05), bubble = addLabel(s, '', 'bubble', 3.05), doneTag = addLabel(s, '', 'donetag', 2.62); bubble.el.onclick = () => openThread(m.user_id); doneTag.el.onclick = () => openFriend(m.user_id);
+  const n = { uid:m.user_id, friend:true, fake:false, s, label, bubble, doneTag, a:Math.random()*6.28, sp:(Math.random() < .5 ? 1 : -1)*.07, base:.07, R:8 + Math.random()*1.6, pause:Math.random()*4, talk:6 + Math.random()*8, home:null };
   s.position.set(Math.sin(n.a)*n.R, 0, Math.cos(n.a)*n.R); npcs.push(n); return n;
 }
 function syncFolks(){
   const others = members.filter(m => m.user_id !== myUid());
   for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i];
-    if (n.friend && !others.some(m => m.user_id === n.uid)) { labels.delete(n.label); n.label.el.remove(); labels.delete(n.bubble); n.bubble.el.remove(); scene.remove(n.s); npcs.splice(i, 1); } }
+    if (n.friend && !others.some(m => m.user_id === n.uid)) { labels.delete(n.label); n.label.el.remove(); labels.delete(n.bubble); n.bubble.el.remove(); if (n.doneTag) { labels.delete(n.doneTag); n.doneTag.el.remove(); } scene.remove(n.s); npcs.splice(i, 1); } }
   for (const m of others) { const n = npcs.find(x => x.uid === m.user_id) || makeFolk(m), rank = members.indexOf(m), on = isOnline(m);
     n.m = m; n.home = on || rank >= cabinSpots.length ? null : doorPos(rank);
-    setTag(n.label.el, m.nickname, (on ? '' : '💤 ') + 'Lv.' + m.level); setBubble(n.bubble.el, m.tree && m.tree.msg); dress(n.s, m.tree && m.tree.look); }
+    setTag(n.label.el, m.nickname, (on ? '' : '💤 ') + 'Lv.' + m.level); setBubble(n.bubble.el, m.tree && m.tree.msg); setDoneTag(n); dress(n.s, m.tree && m.tree.look); }
   houseOwner = []; members.forEach((m, rank) => { if (rank < cabinGroups.length) houseOwner[HOUSE_ORDER[rank]] = m; });
-  applyHouses(); applyHomes(); setTag(meLabel.el, '나', F ? F.nick : '포근한 눈뭉치'); $('pname').textContent = visiting ? '🧭 ' + visiting.name + ' 구경 중' : F ? '🌲 ' + F.name : '🏠 내 트리'; updateSignposts(); try { updateMtnLabels(); updatePubChip(); } catch {} renderChat(); markBubbles();
+  applyHouses(); applyHomes(); setTag(meLabel.el, '나', F ? F.nick : (lsGet(STORE + ':nick') || '포근한 눈뭉치')); $('pname').textContent = visiting ? '🧭 ' + visiting.name + ' 구경 중' : F ? '🌲 ' + F.name : '🏠 내 트리'; updateSignposts(); try { updateMtnLabels(); updatePubChip(); } catch {} renderChat(); markBubbles();
 }
 function applyHouses(){
   cabinGroups.forEach((g, i) => { const m = houseOwner[i], L = cabinLabels[i], warm = g.userData.warm; L.el.innerHTML = '';
@@ -2613,7 +2789,7 @@ function dailyNudge(){
 setInterval(dailyNudge, 60000); setTimeout(dailyNudge, 20000);
 const ago = t => { const d = Math.floor((Date.now() - t) / 86400000); return d >= 1 ? d + '일 전' : Math.floor((Date.now() - t) / 3600000) >= 1 ? Math.floor((Date.now() - t) / 3600000) + '시간 전' : '방금'; };
 const myStats = (f, withCover = true) => ({ nickname:f.nick, color:f.color, level:levelOf(G.done), done_count:G.done, ...(withCover ? { coverage:Math.round(coverPct*10)/10 } : {}),
-  balls:G.balls, tree:{ msg:myMsg, msgAt:myMsgAt, look:G.look, home:G.home, seenAt:Math.floor(seenAt()/600000)*600000 }, todos:shareList(f) });
+  balls:G.balls, tree:{ msg:myMsg, msgAt:myMsgAt, look:G.look, home:G.home, seenAt:Math.floor(seenAt()/600000)*600000, lastDone:myLastDone(f) }, todos:shareList(f) });
 async function forestPush(force){
   if (!F) return; const f = F, st = myStats(f), key = f.forestId + JSON.stringify(st);
   if (!force && key === lastPushKey && Date.now() - lastPushAt < 60000) return;
@@ -2641,6 +2817,10 @@ async function forestPoll(){
       const msg = poke ? '👉 ' + name + ' 님이 콕 찔렀어요! 숲에서 기다려요' : ev.kind === 'wave' ? '👋 ' + name + ' 님이 인사했어요' : '❤️ ' + name + ' 님이 하트를 보냈어요';
       toast(msg); chime([1318.5, 1760]); osNotify(msg, poke ? '오늘 todo 하나 끝내고 트리를 같이 칠해요 ⛄' : '🌲 ' + f.name, { forest:f.forestId, talk:ev.from_user });
       if (n) { playAnim(n.s, ev.kind === 'wave' ? 'wave' : 'hop'); floatText(n.s.position.clone().add(new THREE.Vector3(0, 2.7, 0)), ev.kind === 'wave' ? '👋' : '❤️'); }
+    } else if (ev.kind === 'done') { const t = String((ev.payload && ev.payload.t) || '').slice(0, 60);
+      if (from) { from.tree = { ...(from.tree || {}), lastDone:{ t, at:Date.now() } }; if (n) { setDoneTag(n); n.doneTag.el.classList.remove('pop'); void n.doneTag.el.offsetWidth; n.doneTag.el.classList.add('pop'); } }
+      toast('🎉 ' + name + ' 님이 ' + (t ? '「' + short(t, 18) + '」' : 'todo 하나를') + ' 끝냈어요!', from ? { label:'👏 응원', fn:() => sendFolk(from, 'heart') } : null); chime([1046.5, 1318.5, 1568]);
+      if (n) { playAnim(n.s, 'hop'); for (let i = 0; i < 4; i++) later(i*.18, () => floatText(n.s.position.clone().add(new THREE.Vector3((Math.random()-.5)*1.2, 2.6 + Math.random()*.5, 0)), ['🎉', '✨', '⭐', '❄️'][i])); }
     } else if (ev.kind === 'levelup' && !ev.to_user) toast('🎉 ' + name + ' 님이 Lv.' + ((ev.payload && ev.payload.level) || '?') + ' 이 됐어요'); }
   if (evs.length) saveF();
 }
@@ -2686,7 +2866,11 @@ function nickVal(){ const v = ($('fNick') && $('fNick').value || '').trim().slic
 async function afterJoin(){ lastPushKey = ''; await forestPush(true); await forestPoll(); renderForest(); }
 async function doCreate(nick, name, btn){
   lsSet(STORE + ':nick', nick); btn.disabled = true;
-  try { const r = await sb('POST', '/rest/v1/rpc/create_forest', { p_name:name, p_nickname:nick, p_color:pickColor });
+  try { let r; try { r = await sb('POST', '/rest/v1/rpc/create_forest', { p_name:name, p_nickname:nick, p_color:pickColor }); }
+    catch (e) { if (!/NO_COUNTRY(?!_)/.test(String(e && e.message))) throw e;
+      const cc = await askText('🗺️ 나라 코드', '숲은 나라 안에 만들어져요. 초대해 준 사람에게 받은 나라 코드를 넣어 주세요. (숲 초대 코드로 들어가면 필요 없어요)', '예) FLITTO-AB12C');
+      if (!cc) { btn.disabled = false; return false; }
+      r = await sb('POST', '/rest/v1/rpc/create_forest', { p_name:name, p_nickname:nick, p_color:pickColor, p_country_code:cc.trim().toUpperCase() }); }
     F = { forestId:r[0].forest_id, code:r[0].code, name, nick, color:pickColor, lastEvt:null, lastLevel:null, share:true, chatSeen:0 }; saveF(); resetForestView(); forestView = 'view'; await afterJoin();
     toast('🌲 숲을 만들었어요! 초대 코드를 동료에게 보내 주세요'); chime([1046.5, 1318.5, 1568]); btn.disabled = false; return true;
   } catch (e) { toast('🌲 ' + errText(e)); btn.disabled = false; return false; }
@@ -2743,11 +2927,34 @@ function colorRow(){ const row = h('div', 'fcolors');
   FCOLORS.forEach(c => { const b = h('button', 'fcol' + (c === pickColor ? ' on' : '')); b.style.setProperty('--c', c); b.onclick = () => { pickColor = c; row.querySelectorAll('.fcol').forEach(x => x.classList.toggle('on', x === b)); }; row.append(b); });
   return row; }
 let forestView = 'view';
+/* ---- 나라 (관리자만 보여요): 숲들은 나라 안에 있어요. 회사 사람들에게는 나라가 안 보이고, 관리자만 나라를 만들고 옮겨 다녀요 ---- */
+var ADM = { is:null, country:null, list:[], fc:{} };   // fc: 숲 id → 나라 id
+function myForests(){ return ADM && ADM.is && ADM.country ? FS.list.filter(f => !ADM.fc[f.forestId] || ADM.fc[f.forestId] === ADM.country) : FS.list; }
+async function loadAdmin(){ if (!sess) return; try { ADM.is = await sb('POST', '/rest/v1/rpc/am_admin', {}) === true; } catch { ADM.is = false; } if (!ADM.is) return;
+  try { ADM.list = await sb('POST', '/rest/v1/rpc/admin_countries', {}) || []; const me = ADM.list.find(c => c.mine); ADM.country = me ? me.id : null;
+    (await sb('POST', '/rest/v1/rpc/my_forest_countries', {}) || []).forEach(r => { ADM.fc[r.forest_id] = r.country_id; }); } catch (e) { console.warn('admin', e); } }
+function appendAdmin(box){ if (!ADM.is) return; const sec = h('div', 'fadmin'); sec.append(h('h4', '', '👑 나라 (나만 보여요)'));
+  ADM.list.forEach(c => { const row = h('div', 'crow'), cp = h('button', 'btn', '코드 복사'), mv = h('button', 'btn' + (c.mine ? '' : ' cta'), c.mine ? '📍 여기' : '이동');
+    cp.onclick = () => navigator.clipboard?.writeText(c.code).then(() => toast('🗺️ ' + c.name + ' 나라 코드를 복사했어요 · 친구가 숲을 만들 때 넣어요'));
+    mv.disabled = !!c.mine; mv.onclick = () => moveCountry(c);
+    row.append(h('b', '', c.name), h('small', '', '숲 ' + c.forests + ' · 사람 ' + c.people), h('code', '', c.code), cp, mv); sec.append(row); });
+  const mk = h('div', 'frow'), inp = h('input', 'text'), b = h('button', 'btn', '＋ 나라 만들기'); inp.maxLength = 20; inp.placeholder = '새 나라 이름 (예: 친구들)';
+  b.onclick = async () => { const v = inp.value.trim(); if (!v) return shakeEl(inp); b.disabled = true;
+    try { const r = await sb('POST', '/rest/v1/rpc/admin_create_country', { p_name:v }); toast('🗺️ ' + v + ' 나라를 만들었어요 · 코드 ' + r[0].code); await loadAdmin(); renderForest(); }
+    catch (e) { toast('🗺️ ' + errText(e)); b.disabled = false; } };
+  mk.append(inp, b); sec.append(mk); box.append(sec); }
+async function moveCountry(c){
+  try { await sb('POST', '/rest/v1/rpc/admin_move_me', { p_country:c.id }); } catch (e) { toast('🗺️ ' + errText(e)); return; }
+  await loadAdmin(); neighborCache = []; neighborAt = 0; refreshNeighbors(true);
+  const here = myForests(); if (F && !here.includes(F)) await switchForest(here[0] ? here[0].forestId : null);
+  renderForest(); try { updateMtnLabels(); } catch {} toast('🗺️ ' + c.name + ' 나라로 왔어요');
+}
+setTimeout(() => loadAdmin().then(() => { if (ADM.is) { renderForest(); try { updateMtnLabels(); } catch {} } }), 6000);
 function renderForest(){
   const box = $('forestBody'); box.innerHTML = '';
   const tabs = h('div', 'ftabs'), tab = (label, on, dot, fn) => { const b = h('button', 'ftab' + (on ? ' on' : ''), label); if (dot) b.append(h('i', 'tdot')); b.onclick = fn; tabs.append(b); };
   tab('🏠 내 트리', !F && forestView !== 'add', false, () => { forestView = 'view'; switchForest(null); });
-  FS.list.forEach(f => tab('🌲 ' + f.name, F === f && forestView !== 'add', !!f.unread && F !== f, () => { forestView = 'view'; switchForest(f.forestId); }));
+  myForests().forEach(f => tab('🌲 ' + f.name, F === f && forestView !== 'add', !!f.unread && F !== f, () => { forestView = 'view'; switchForest(f.forestId); }));
   tab('＋ 숲 추가', forestView === 'add', false, () => { forestView = 'add'; renderForest(); });
   box.append(tabs);
   if (!F && forestView !== 'add' && FS.list.length) {
@@ -2768,7 +2975,7 @@ function renderForest(){
     const row2 = h('div', 'frow'); const fc = h('input', 'text'); fc.id = 'fCode'; fc.placeholder = 'SNOW-XXXXX'; fc.autocomplete = 'off';
     fc.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) forestJoin(); });
     const jb = h('button', 'btn cta', '들어가기'); jb.id = 'fJoin'; jb.onclick = forestJoin; row2.append(fc, jb); jn.append(row2); box.append(jn);
-    return; }
+    appendAdmin(box); return; }
   { const title = h('h3', 'fname', '🌲 ' + F.name), ed = h('button', 'fedit', '✏️'); ed.title = '숲 이름 바꾸기 (숲 사람 모두에게 바뀌어요)';
     ed.onclick = () => { const row = h('div', 'frow'), inp = h('input', 'text'), ok = h('button', 'btn cta', '저장'), no = h('button', 'btn', '취소');
       inp.maxLength = 20; inp.value = F.name; row.append(inp, ok, no); title.replaceWith(row); inp.focus(); inp.select();
@@ -2798,6 +3005,7 @@ function renderForest(){
   if (!members.length) ul.append(h('p', 'sub', '불러오는 중…'));
   box.append(ul);
   const lv = h('button', 'btn danger', '숲 나가기'); lv.onclick = forestLeave; box.append(h('div', 'fleave', lv));
+  appendAdmin(box);
 }
 async function renameForest(raw){
   const f = F, v = String(raw || '').trim().slice(0, 20); if (!f || !v) return false; if (v === f.name) { renderForest(); return true; }
@@ -2812,7 +3020,188 @@ async function syncForestNames(){ if (!sess || !FS.list.length) return; let chan
   for (const f of FS.list.slice()) { try { const r = await sb('POST', '/rest/v1/rpc/forest_info', { p_forest:f.forestId });
     if (r && r[0] && (r[0].name !== f.name || r[0].code !== f.code)) { f.name = r[0].name; f.code = r[0].code; changed = true; } } catch {} }
   if (changed) { saveF(); if (F) syncFolks(); if ($('forestModal').classList.contains('open')) renderForest(); try { updateMtnLabels(); } catch {} } }
-setInterval(syncForestNames, 120000); setTimeout(syncForestNames, 30000);
+setInterval(syncForestNames, 120000);
+/* 익명 사용 통계: 기기마다 하루 한 번 "켜져 있어요" (무작위 기기 번호·버전·OS 만. 이름·todo 는 안 보내요) */
+async function usagePing(){ if (WALL || !window.desktop) return; const day = new Date().toDateString(); if (lsGet(STORE + ':pingDay') === day) return;
+  let dev = lsGet(STORE + ':device'); if (!dev) { dev = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); lsSet(STORE + ':device', dev); }
+  try { const ver = await window.desktop.version(), os = /Mac/i.test(navigator.platform) ? 'mac' : /Win/i.test(navigator.platform) ? 'win' : 'other';
+    const hd = { apikey:SUPA_KEY, 'Content-Type':'application/json' }; if (sess && sess.a && sess.exp > Date.now()/1000 + 60) hd.Authorization = 'Bearer ' + sess.a;
+    const r = await fetch(SUPA_URL + '/rest/v1/rpc/ping', { method:'POST', headers:hd, body:JSON.stringify({ p_device:dev, p_version:ver, p_os:os }) });
+    if (r.ok) lsSet(STORE + ':pingDay', day); } catch {} }
+setTimeout(usagePing, 12000); setInterval(usagePing, 3600000);
+
+/* ---- 산타의 선물 잡기: 이기면 선물 상자 1개 (하루 3개까지) ---- */
+const SANTA_MAX = 3, SG_GOAL = 6, SG_TIME = 20;
+let sg = null;
+function santaToday(){ const d = new Date().toDateString(); if (!G.santa || G.santa.day !== d) G.santa = { day:d, wins:0 }; return G.santa; }
+function openSantaGame(){
+  const st = santaToday(), c = santa();
+  if (st.wins >= SANTA_MAX) { toast('🎅 호호호! 오늘 선물은 다 나눠 줬어요 · 내일 또 와요'); if (c) floatText(c.g.position.clone().add(new THREE.Vector3(0, 3, 0)), '내일 또 와요! 🎅'); return; }
+  if (c) floatText(c.g.position.clone().add(new THREE.Vector3(0, 3, 0)), '호호호! 🎁');
+  $('sgSt').textContent = '오늘 남은 선물 ' + (SANTA_MAX - st.wins) + '개 · 시작을 눌러요'; $('sgGo').textContent = '시작!'; $('sgGo').disabled = false;
+  $('santaModal').classList.add('open'); sg = null; drawSanta(0);
+}
+function drawSanta(now){
+  const cv2 = $('sgCv'), x = cv2.getContext('2d'), W = cv2.width, H = cv2.height;
+  const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0b1230'); gr.addColorStop(1, '#25366f'); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 40; i++) { const sx = (i*83.7) % W, sy = ((i*57.3) + now*.02*(1 + i % 3)) % H; x.fillRect(sx, sy, 2, 2); }
+  x.fillStyle = '#e8eefc'; x.fillRect(0, H - 22, W, 22);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  const sleighX = W/2 + Math.sin(now/700)*(W/2 - 40); x.font = '30px serif'; x.fillText('🦌🛷', sleighX, 28);
+  if (sg) { x.font = '30px serif'; for (const it of sg.items) x.fillText(it.kind === 'gift' ? '🎁' : '⚫', it.x, it.y);
+    x.fillStyle = '#8b6a3e'; x.beginPath(); x.ellipse(sg.sackX, H - 44, 34, 22, 0, 0, Math.PI*2); x.fill(); x.fillStyle = '#6b4f2c'; x.fillRect(sg.sackX - 14, H - 72, 28, 12);
+    x.fillStyle = '#fff'; x.font = '15px Jua, sans-serif'; x.textAlign = 'left'; x.fillText('🎁 ' + sg.score + ' / ' + SG_GOAL, 12, 60); x.textAlign = 'right'; x.fillText('⏱ ' + Math.ceil(sg.left), W - 12, 60); }
+  else { x.font = '64px serif'; x.fillText('🎅', W/2, H/2 - 20); x.font = '16px Jua, sans-serif'; x.fillStyle = '#fff'; x.fillText('자루로 🎁 를 받아요!', W/2, H/2 + 40); }
+}
+function sgStart(){
+  if (santaToday().wins >= SANTA_MAX) return; $('sgGo').disabled = true; $('sgSt').textContent = '';
+  sg = { items:[], sackX:180, score:0, left:SG_TIME, spawn:.3, last:performance.now(), run:true };
+  const step = now => { if (!sg || !sg.run) return; if (!$('santaModal').classList.contains('open')) { sg.run = false; return; }
+    const dt = Math.min(.05, (now - sg.last)/1000); sg.last = now; sg.left -= dt; const H = $('sgCv').height, W = $('sgCv').width, el = SG_TIME - sg.left;
+    if (sg.keys) sg.sackX = Math.max(30, Math.min(W - 30, sg.sackX + sg.keys*380*dt));
+    sg.spawn -= dt; if (sg.spawn <= 0) { sg.spawn = Math.max(.32, .62 - el*.012); sg.items.push({ x:24 + Math.random()*(W - 48), y:50, vy:120 + Math.random()*70 + el*7, kind:Math.random() < .78 ? 'gift' : 'coal' }); }
+    for (let i = sg.items.length - 1; i >= 0; i--) { const it = sg.items[i]; it.y += it.vy*dt;
+      if (it.y > H - 66 && it.y < H - 30 && Math.abs(it.x - sg.sackX) < 38) { sg.items.splice(i, 1); if (it.kind === 'gift') { sg.score++; chime([1568 + sg.score*60]); } else { sg.score = Math.max(0, sg.score - 1); chime([220]); } continue; }
+      if (it.y > H) sg.items.splice(i, 1); }
+    drawSanta(now);
+    if (sg.score >= SG_GOAL || sg.left <= 0) { sg.run = false; sgEnd(sg.score >= SG_GOAL); return; }
+    requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function sgEnd(win){
+  const st = santaToday();
+  if (win) { st.wins++; G.gifts = (G.gifts || 0) + 1; saveGame(); updateHud(); chime([1046.5, 1318.5, 1568, 2093]);
+    $('sgSt').textContent = '🎉 선물 상자를 받았어요! (🎁 ' + G.gifts + '개)'; $('sgGo').textContent = '🎁 바로 보내기'; $('sgGo').disabled = false; $('sgGo').dataset.next = 'send';
+    const c = santa(); if (c) burst(c.g.position.clone().add(new THREE.Vector3(0, 2, 0)), { count:60, color:[2, .5, .5] }); }
+  else { $('sgSt').textContent = '아쉬워요! ' + (sg ? sg.score : 0) + ' / ' + SG_GOAL + ' · 다시 해 볼까요?'; $('sgGo').textContent = '다시 하기'; $('sgGo').disabled = false; $('sgGo').dataset.next = ''; }
+}
+$('sgGo').onclick = () => { if ($('sgGo').dataset.next === 'send') { $('sgGo').dataset.next = ''; $('santaModal').classList.remove('open'); openGifts('send'); return; } sgStart(); };
+$('sgCv').addEventListener('pointermove', e => { if (!sg) return; const r = $('sgCv').getBoundingClientRect(); sg.sackX = Math.max(30, Math.min($('sgCv').width - 30, (e.clientX - r.left)*$('sgCv').width/r.width)); });
+addEventListener('keydown', e => { if (!sg || !$('santaModal').classList.contains('open')) return; if (e.key === 'ArrowLeft') { sg.keys = -1; e.preventDefault(); } if (e.key === 'ArrowRight') { sg.keys = 1; e.preventDefault(); } }, true);
+addEventListener('keyup', e => { if (sg && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) sg.keys = 0; });
+
+/* ---- 선물: 같은 나라 사람에게 메시지·사진을 담아 광장 원하는 자리에 둬요. 받은 사람만 뜯어 볼 수 있어요 ---- */
+const giftGroup = new THREE.Group(); scene.add(giftGroup);
+let giftsCache = [], giftBoxes = new Map(), giftBusy = false; window.giftDraft = null;
+const myName = () => (F && F.nick) || lsGet(STORE + ':nick') || '눈사람';
+const GIFT_COLORS = ['#d8433f', '#2f8f5b', '#3f6fd8', '#c79a2c', '#9b4fd1', '#e0607e'];
+function makeGiftBox(color){
+  const g = new THREE.Group(), body = new THREE.MeshStandardMaterial({ color, roughness:.5 }), rib = new THREE.MeshStandardMaterial({ color:0xffd56b, metalness:.6, roughness:.3, emissive:0x553300, emissiveIntensity:.4 });
+  const box = (mat, sx, sy, sz, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); m.position.y = y; m.castShadow = true; g.add(m); return m; };
+  box(body, .8, .62, .8, .31); const lid = box(body, .88, .16, .88, .7); box(rib, .14, .64, .82, .31); box(rib, .82, .64, .14, .31); box(rib, .15, .17, .9, .7); box(rib, .9, .17, .15, .7);
+  [-1, 1].forEach(sd => { const b = new THREE.Mesh(OG.unit, rib); b.scale.set(.16, .1, .08); b.position.set(sd*.13, .86, 0); b.rotation.z = sd*.5; g.add(b); });
+  g.userData.lid = lid; return g;
+}
+function giftLabel(gf){ return gf.to_user === myUid() ? '🎁 ' + (gf.from_name || '누군가') + ' 님의 선물' : '🎁 → ' + gf.to_name + (gf.opened_at ? ' · 열어봤어요' : ''); }
+function renderGiftBoxes(){
+  const show = giftsCache.filter(gf => !gf.opened_at && !visiting); const ids = new Set(show.map(gf => gf.id));
+  for (const [id, b] of giftBoxes) if (!ids.has(id)) { giftGroup.remove(b.g); labels.delete(b.label); b.label.el.remove(); giftBoxes.delete(id); }
+  for (const gf of show) { if (giftBoxes.has(gf.id)) continue; const g = makeGiftBox(gf.color || '#d8433f'), x = +(gf.pos && gf.pos.x) || 0, z = +(gf.pos && gf.pos.z) || 8;
+    g.position.set(x, groundY(x, z), z); g.rotation.y = Math.random()*6; g.userData.gid = gf.id; giftGroup.add(g);
+    const lb = addLabel(g, '', 'giftlbl' + (gf.to_user === myUid() ? '' : ' mine'), 1.25); lb.el.textContent = giftLabel(gf); lb.el.addEventListener('click', e => { e.stopPropagation(); clickGiftBox(gf.id); });
+    giftBoxes.set(gf.id, { g, label:lb, mine:gf.to_user !== myUid(), phase:Math.random()*6 }); }
+}
+function updateGiftBoxes(dt, t){ for (const [, b] of giftBoxes) { const k = b.mine ? .3 : 1; b.g.rotation.y += dt*.25*k; b.g.userData.lid.position.y = .7 + Math.max(0, Math.sin(t*3 + b.phase))*.06*k; b.g.scale.setScalar(1 + Math.sin(t*2 + b.phase)*.03*k); } }
+async function syncGifts(){
+  if (giftBusy || !sess) return; giftBusy = true;
+  try { const rows = await sb('POST', '/rest/v1/rpc/my_gifts', {}); if (!Array.isArray(rows)) return; giftsCache = rows; renderGiftBoxes();
+    const seen = jparseLS(':giftSeen'), opened = jparseLS(':giftOpenSeen'); let ch = false;
+    for (const gf of rows) {
+      if (gf.to_user === myUid() && !gf.opened_at && !seen[gf.id]) { seen[gf.id] = 1; ch = true;
+        const pv = gf.message ? '「' + short(gf.message, 30) + '」 · ' : ''; toast('🎁 ' + gf.from_name + ' 님이 선물을 보냈어요! ' + pv + '광장에 놓여 있어요', { label:'🎀 뜯어 보기', fn:() => openGift(gf.id) });
+        chime([1318.5, 1568, 2093]); osNotify('🎁 ' + gf.from_name + ' 님이 선물을 보냈어요', pv + '눌러서 뜯어 보기', { gift:gf.id }); }
+      if (gf.from_user === myUid() && gf.opened_at && !opened[gf.id]) { opened[gf.id] = 1; ch = true; toast('🎁 ' + gf.to_name + ' 님이 내 선물을 열어봤어요 💌'); } }
+    if (ch) { lsSet(STORE + ':giftSeen', JSON.stringify(seen)); lsSet(STORE + ':giftOpenSeen', JSON.stringify(opened)); }
+    if ($('giftModal').classList.contains('open') && giftView === 'home') renderGifts();
+  } catch (e) { console.warn('gifts', e); } finally { giftBusy = false; }
+}
+function jparseLS(k){ try { return JSON.parse(lsGet(STORE + k) || '{}') || {}; } catch { return {}; } }
+setTimeout(syncGifts, 8000); setInterval(syncGifts, 30000);
+['santaModal', 'giftModal', 'giftOpenModal'].forEach(id => $(id).addEventListener('click', e => { if (e.target === $(id) || e.target.hasAttribute('data-close')) $(id).classList.remove('open'); }));
+window.desktop && window.desktop.onNotifyClick && window.desktop.onNotifyClick(act => { if (act && act.gift) setTimeout(() => openGift(act.gift), 600); });
+$('rGift').addEventListener('click', e => { e.stopPropagation(); openGifts('home'); });
+
+let giftView = 'home', giftPeople = null;
+function openGifts(view){ giftView = view || 'home'; renderGifts(); $('giftModal').classList.add('open'); if (sess) syncGifts(); }
+async function renderGifts(){
+  const box = $('giftBody'); box.innerHTML = ''; const n = G.gifts || 0;
+  if (giftView === 'send') return renderGiftSend(box);
+  box.append(h('h3', '', '🎁 선물'));
+  box.append(h('p', 'sub', '선물 상자 ' + n + '개 · 🎅 돌아다니는 산타를 눌러 게임에서 이기면 받아요 (하루 ' + SANTA_MAX + '개). 같은 나라 사람에게 메시지와 사진을 담아 광장에 놓아 줄 수 있어요.'));
+  const sb1 = h('button', 'btn cta', '✉️ 선물 보내기' + (n ? '' : ' (상자가 없어요)')); sb1.disabled = !n; sb1.onclick = () => { giftView = 'send'; renderGifts(); };
+  const sg1 = h('button', 'btn', '🎅 산타 게임'); sg1.onclick = () => { $('giftModal').classList.remove('open'); openSantaGame(); };
+  box.append(h('div', 'frow2', sb1, sg1));
+  const inc = giftsCache.filter(gf => gf.to_user === myUid()), out = giftsCache.filter(gf => gf.from_user === myUid());
+  box.append(h('div', 'fh', '📥 받은 선물'));
+  const l1 = h('div', 'glist'); if (!inc.length) l1.append(h('div', 'chatempty', '아직 받은 선물이 없어요'));
+  inc.forEach(gf => { const b = h('button', 'btn' + (gf.opened_at ? '' : ' cta'), gf.opened_at ? '다시 보기' : '🎀 뜯기'); b.onclick = () => openGift(gf.id);
+    l1.append(h('div', 'grow', h('span', '', gf.opened_at ? '💌' : '🎁'), h('b', '', gf.from_name), h('small', '', ago(Date.parse(gf.created_at))), b)); });
+  box.append(l1);
+  if (out.length) { box.append(h('div', 'fh', '📤 보낸 선물')); const l2 = h('div', 'glist');
+    out.forEach(gf => l2.append(h('div', 'grow', h('span', '', gf.opened_at ? '💌' : '🎁'), h('b', '', '→ ' + gf.to_name), h('small', '', gf.opened_at ? '열어봤어요 ✓' : '아직 안 열었어요 · ' + ago(Date.parse(gf.created_at)))))); box.append(l2); }
+  box.append(h('div', 'actions', (() => { const c = h('button', 'btn', '닫기'); c.onclick = () => $('giftModal').classList.remove('open'); return c; })()));
+}
+async function renderGiftSend(box){
+  box.append(h('h3', '', '✉️ 선물 보내기'));
+  if (!(G.gifts > 0)) { box.append(h('p', 'sub', '선물 상자가 없어요. 🎅 산타 게임에서 이기면 받아요.')); return; }
+  const f1 = h('div', 'gfield'), sel = document.createElement('select'); f1.append(h('label', '', '받는 사람 (같은 나라 사람)'), sel); box.append(f1);
+  sel.append(new Option('불러오는 중…', ''));
+  const f2 = h('div', 'gfield'), ta = document.createElement('textarea'); ta.maxLength = 300; ta.placeholder = '메리 크리스마스! 하고 싶은 말을 적어요 (300자)'; f2.append(h('label', '', '메시지'), ta); box.append(f2);
+  const f3 = h('div', 'gfield'), fi = document.createElement('input'), pv = document.createElement('img'); fi.type = 'file'; fi.accept = 'image/*'; pv.className = 'gprev'; pv.hidden = true;
+  f3.append(h('label', '', '사진 (선택)'), fi, pv); box.append(f3);
+  let photo = null; fi.onchange = async () => { photo = null; pv.hidden = true; const file = fi.files && fi.files[0]; if (!file) return;
+    try { photo = await shrinkImage(file); pv.src = URL.createObjectURL(photo); pv.hidden = false; } catch { toast('🖼️ 이 파일은 사진으로 못 읽었어요'); fi.value = ''; } };
+  const back = h('button', 'btn', '← 뒤로'), go = h('button', 'btn cta', '📍 놓을 곳 고르기'); back.onclick = () => { giftView = 'home'; renderGifts(); };
+  go.onclick = () => { const to = sel.value; if (!to) return shakeEl(sel); if (!ta.value.trim() && !photo) return shakeEl(ta);
+    window.giftDraft = { to, toName:sel.options[sel.selectedIndex].text, message:ta.value.trim(), photo }; $('giftModal').classList.remove('open');
+    if (mode !== 'view') setMode('view'); document.body.classList.add('giftplacing'); toast('📍 광장에서 선물을 놓을 자리를 눌러요 (Esc 취소)'); };
+  box.append(h('div', 'actions', back, go));
+  try { await sbToken(); giftPeople = await sb('POST', '/rest/v1/rpc/country_people', {}) || []; } catch (e) { giftPeople = []; }
+  sel.innerHTML = ''; if (!giftPeople.length) { sel.append(new Option('보낼 수 있는 사람이 없어요 (숲에 들어가야 해요)', '')); go.disabled = true; return; }
+  sel.append(new Option('누구에게 보낼까요?', '')); giftPeople.sort((a, b) => a.nickname.localeCompare(b.nickname)).forEach(p => sel.append(new Option(p.nickname, p.user_id)));
+}
+async function shrinkImage(file){
+  const bmp = await createImageBitmap(file), k = Math.min(1, 1280/Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.round(bmp.width*k); c.height = Math.round(bmp.height*k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', .85));
+}
+async function placeGift(pt){
+  const d = window.giftDraft; if (!d) return; window.giftDraft = null; document.body.classList.remove('giftplacing');
+  let x = pt.x, z = pt.z; const r = Math.hypot(x, z); if (r > EDGE_R - 2) { x *= (EDGE_R - 2)/r; z *= (EDGE_R - 2)/r; } if (r < 6.8) { const k = 6.8/Math.max(r, .01); x *= k; z *= k; }
+  toast('🎁 선물을 포장하는 중…');
+  try { const tok = await sbToken(); let img = null;
+    if (d.photo) { const path = myUid() + '/' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.floor(Math.random()*1e9)) + '.jpg';
+      const up = await fetch(SUPA_URL + '/storage/v1/object/gifts/' + path, { method:'POST', headers:{ apikey:SUPA_KEY, Authorization:'Bearer ' + tok, 'Content-Type':'image/jpeg' }, body:d.photo });
+      if (!up.ok) throw new Error('사진 올리기 실패 (' + up.status + ')'); img = path; }
+    const color = GIFT_COLORS[Math.floor(Math.random()*GIFT_COLORS.length)];
+    await sb('POST', '/rest/v1/rpc/send_gift', { p_to:d.to, p_message:d.message, p_image:img, p_pos:{ x:Math.round(x*100)/100, z:Math.round(z*100)/100 }, p_from_name:myName(), p_color:color });
+    G.gifts = Math.max(0, (G.gifts || 0) - 1); saveGame(); updateHud(); chime([1046.5, 1318.5, 1568]);
+    burst(new THREE.Vector3(x, groundY(x, z) + .8, z), { count:50, color:[2, 1.6, .6] }); toast('🎁 ' + d.toName + ' 님에게 선물을 놓았어요! 열어보면 알려 드릴게요');
+    await syncGifts();
+  } catch (e) { const m = String((e && e.message) || e);
+    toast('🎁 ' + (/NOT_SAME_COUNTRY/.test(m) ? '같은 나라 사람에게만 보낼 수 있어요' : /TOO_MANY/.test(m) ? '오늘은 선물을 너무 많이 보냈어요' : /function|schema|404|PGRST|Bucket/i.test(m) ? '서버에 supabase/gifts.sql 설정이 먼저 필요해요' : errText(e)) + ' · 상자는 그대로 있어요'); }
+}
+function clickGiftBox(id){ const gf = giftsCache.find(x => x.id === id); if (!gf) return;
+  if (gf.to_user === myUid()) openGift(id); else toast('🎁 ' + gf.to_name + ' 님이 아직 안 열어봤어요 · 열면 알려 드릴게요'); }
+async function openGift(id){
+  let gf = giftsCache.find(x => x.id === id); if (!gf) { await syncGifts(); gf = giftsCache.find(x => x.id === id); } if (!gf) { toast('🎁 선물을 못 찾았어요'); return; }
+  const box = $('goBody'); box.innerHTML = ''; $('giftModal').classList.remove('open');
+  box.append(h('h3', '', '🎁 ' + gf.from_name + ' 님의 선물'));
+  const big = h('div', 'gobox' + (gf.opened_at ? '' : ' shake'), gf.opened_at ? '💌' : '🎁'); box.append(big);
+  const reveal = async () => { const msg = h('div', 'gomsg', gf.message || '(메시지 없이 사진만 보냈어요)'); box.append(msg);
+    if (gf.image_path) { const im = document.createElement('img'); im.className = 'goimg'; im.alt = '선물 사진'; box.append(im);
+      try { const tok = await sbToken(); const r = await fetch(SUPA_URL + '/storage/v1/object/authenticated/gifts/' + gf.image_path, { headers:{ apikey:SUPA_KEY, Authorization:'Bearer ' + tok } });
+        if (!r.ok) throw new Error(r.status); im.src = URL.createObjectURL(await r.blob()); } catch { im.replaceWith(h('div', 'chatempty', '사진을 불러오지 못했어요')); } }
+    box.append(h('small', 'sub', ago(Date.parse(gf.created_at)) + ' 보냄')); };
+  if (gf.opened_at) { reveal(); }
+  else { const b = h('button', 'btn cta', '🎀 뜯어 보기'); box.append(h('p', 'sub', '상자를 누르거나 버튼을 눌러 뜯어요')); box.append(b);
+    const open = async () => { b.disabled = true; big.classList.remove('shake'); big.classList.add('pop'); big.textContent = '🎉'; chime([1046.5, 1318.5, 1568, 2093, 2637]);
+      const bx = giftBoxes.get(gf.id); if (bx) burst(bx.g.position.clone().add(new THREE.Vector3(0, .9, 0)), { count:80, color:[2, 1.4, .6], speed:4 });
+      try { await sb('POST', '/rest/v1/rpc/open_gift', { p_id:gf.id }); gf.opened_at = new Date().toISOString(); renderGiftBoxes(); } catch (e) { console.warn('open gift', e); }
+      setTimeout(() => { big.textContent = '💌'; b.remove(); box.querySelector('p.sub')?.remove(); reveal(); }, 650); };
+    b.onclick = open; big.onclick = () => { if (!b.disabled) open(); }; }
+  $('giftOpenModal').classList.add('open');
+} setTimeout(syncForestNames, 30000);
 function openForest(){ forestView = 'view'; renderForest(); $('forestModal').classList.add('open');
   if (F) { forestTick(); // 숲 이름이나 초대 코드가 서버에서 바뀌었으면 따라가요
     sb('POST', '/rest/v1/rpc/forest_info', { p_forest:F.forestId }).then(r => { if (F && r && r[0] && (r[0].code !== F.code || r[0].name !== F.name)) { F.code = r[0].code; F.name = r[0].name; saveF(); renderForest(); } }).catch(() => {}); } }
@@ -2856,6 +3245,16 @@ $('friendModal').addEventListener('click', e => { if (e.target === $('friendModa
 /* ---- 머리 위 한마디 ---- */
 const MSG_PRESETS = ['집중 중 🔥', '회의 중 📅', '점심 먹는 중 🍚', '잠깐 자리 비움 ☕', '퇴근 준비 🏠', '메리 크리스마스 🎄'];
 const meBubble = addLabel(player, '', 'bubble', 3.05);
+function setDoneTag(n){ if (!n.doneTag) return; const d = n.m && n.m.tree && n.m.tree.lastDone, on = !!(d && d.at && Date.now() - d.at < DONE_SHOW);
+  n.doneTag.el.textContent = on ? '✅ ' + (d.t ? short(d.t, 16) : 'todo 하나 끝!') : ''; n.doneTag.el.title = on ? (d.t || 'todo') + ' · ' + ago(d.at) + ' 끝냈어요' : '';
+  n.bubble.yOff = on ? 3.5 : 3.05; }
+async function renameMe(){
+  const cur = F ? F.nick : (lsGet(STORE + ':nick') || '포근한 눈뭉치');
+  const v = ((await askText('⛄ 내 눈사람 이름', F ? '모든 숲에서 이 이름으로 보여요. (숲마다 다르게 하려면 🌲 창의 "이 숲에서 내 이름표")' : '숲에 들어가면 동료들에게 이 이름으로 보여요', '눈사람 이름', cur)) || '').trim().slice(0, 20);
+  if (!v || v === cur) return; lsSet(STORE + ':nick', v); FS.list.forEach(f => { f.nick = v; }); saveF();
+  if (F) { lastPushKey = ''; forestPush(true).then(forestTick).catch(() => {}); } backgroundTick && setTimeout(backgroundTick, 500);
+  syncFolks(); if ($('forestModal').classList.contains('open')) renderForest(); toast('⛄ 이제 "' + v + '" 예요'); }
+meLabel.el.title = '눌러서 내 눈사람 이름 바꾸기'; meLabel.el.addEventListener('click', e => { e.stopPropagation(); if (mode === 'view') renameMe(); });
 function setBubble(el, t){ el.textContent = t || ''; el.title = t ? '눌러서 댓글 보기' : ''; }
 setBubble(meBubble.el, myMsg);
 function openMsg(){ $('msgInput').value = myMsg; $('msgModal').classList.add('open'); setTimeout(() => $('msgInput').focus(), 60); }
@@ -2908,7 +3307,7 @@ const SIGNS = [['east', Math.PI/2], ['west', -Math.PI/2], ['north', Math.PI]].ma
 function drawSign(sg, text){ if (sg.text === text) return; sg.text = text; const x = sg.c.getContext('2d'); x.clearRect(0, 0, 512, 160);
   x.fillStyle = '#fff8ec'; x.font = "400 46px Jua, sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
   const t = text.length > 14 ? text.slice(0, 13) + '…' : text; x.fillText(t, 256, 82); sg.tex.needsUpdate = true; }
-function edgeRing(){ return [null, ...FS.list.map(f => f.forestId)]; }
+function edgeRing(){ return [null, ...myForests().map(f => f.forestId)]; }
 function edgeName(id){ return id ? ((FS.list.find(f => f.forestId === id) || {}).name || '숲') : '내 트리'; }
 function updateSignposts(){
   const ring = edgeRing(), i = Math.max(0, ring.indexOf(F ? F.forestId : null)), n = ring.length;
@@ -2970,7 +3369,7 @@ async function refreshNeighbors(force){
 function updateMtnLabels(){
   const dests = [], mine = new Set(FS.list.map(f => f.forestId));
   if (visiting) dests.push({ kind:'home', name:'↩ 우리 숲으로' });
-  else { if (F) dests.push({ kind:'mine', id:null, name:'🏠 내 트리' }); FS.list.forEach(f => { if (f !== F) dests.push({ kind:'mine', id:f.forestId, name:'🌲 ' + f.name }); }); }
+  else { if (F) dests.push({ kind:'mine', id:null, name:'🏠 내 트리' }); myForests().forEach(f => { if (f !== F) dests.push({ kind:'mine', id:f.forestId, name:'🌲 ' + f.name }); }); }
   neighborCache.filter(f => !mine.has(f.id) && !(visiting && visiting.id === f.id)).slice(0, 6).forEach(f => dests.push({ kind:'neighbor', id:f.id, name:'🧭 ' + f.name }));
   mtnLabels.forEach((rec, i) => { rec.dest = dests[i] || null; rec.el.textContent = rec.dest ? rec.dest.name : ''; });
   tripDests = dests; $('tripTxt').textContent = visiting ? '우리 숲으로 돌아가기' : '이웃 숲 놀러가기'; if (!$('tripMenu').hidden) renderTrip();
@@ -3171,7 +3570,7 @@ function loop(now = 0){
   if (heldBall.visible) { const hp = handPos();
     if (pull) { hp.x += -pull.dx*.004; hp.y += -Math.max(0, pull.dy)*.004; hp.z += Math.hypot(pull.dx, pull.dy)*.005; }
     heldBall.position.copy(hp); const p = paintById(G.paint); heldBall.material.color.set(p.hex || RB[Math.floor(t*2) % RB.length]); }
-  updateWalk(dt); updateMeet(); animSnowman(player, dt, t); updateNpcs(dt, t); updateFlying(dt); updateBursts(dt);
+  updateWalk(dt); updateMeet(); animSnowman(player, dt, t); updateNpcs(dt, t); updateCritters(dt, t); try { updateGiftBoxes(dt, t); } catch {} updateFlying(dt); updateBursts(dt);
   if (mode === 'view' && !controls.autoRotate && performance.now() - lastInteract > (WALL ? 5000 : 12000) && !detailId && !tweens.length) controls.autoRotate = true;
   controls.autoRotateSpeed = WALL ? .2 : .35;
   controls.update(dt); updateLabels(); composer.render();

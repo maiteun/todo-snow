@@ -98,3 +98,16 @@
 - todo 제목, 한마디, 채팅·댓글, 초대 코드는 이웃에게 보내지 않아요. 구경 중에는 내 칠하기·인사가 그 숲에 올라가지 않아요.
 - 화면: 광장 북쪽(트리 뒤) 끝 표지판으로 걸어가면 구경, 아무 끝으로 다시 걸어가면 돌아와요. 동·서쪽 끝은 내 숲들(🏠 내 트리 포함) 사이를 오가요.
 - 로컬: `:drawerPos`(바구니를 띄운 위치·크기), `:walkHint`(걷기 안내를 봤는지).
+
+## 나라 (countries.sql)
+
+- `countries` (id, name, code): 나라. 숲(`forests.country_id`)은 꼭 한 나라에 속해요. 처음 만든 나라는 `flitto` (기존 숲·사람 전부).
+- `profiles` (user_id, country_id): 사람이 속한 나라. 숲 초대 코드로 처음 들어간 숲의 나라가 돼요. 숲을 새로 만들 때 나라가 없으면 나라 코드가 필요해요.
+- `admins` (user_id): 나라를 만들고(`admin_create_country`) 옮겨 다닐 수 있는(`admin_move_me`) 사람. SQL 로만 등록.
+- 다른 나라 숲은 초대 코드로도 못 들어가고(`NO_FOREST`), 이웃 숲 목록·구경도 내 나라 안에서만.
+- 앱: 관리자에게만 🌲 창 아래 "👑 나라" 칸이 보여요. 숲 탭·표지판·산 이름표는 지금 나라의 숲만.
+
+## 익명 사용 통계 (app_pings)
+
+- 기기마다 하루 한 번 `ping(device, version, os)`. device 는 앱이 만든 무작위 번호(`:device`), 이름·todo 는 안 보내요.
+- 로컬 키: `:device`, `:pingDay`. 보기: countries.sql 아래 예시 쿼리.

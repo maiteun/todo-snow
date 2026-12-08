@@ -6,7 +6,7 @@
 <title>todo snow</title>
 <meta name="description" content="todo를 끝낼수록 맨 트리가 화려해지는 데스크톱 todo 앱. Slack·Jira 링크를 던져 담고, 동료와 같은 숲에서 함께해요.">
 <meta property="og:title" content="todo snow">
-<meta property="og:description" content="todo를 끝내면 눈이 쌓이고, 눈덩이를 던져 트리를 꾸며요.">
+<meta property="og:description" content="todo를 끝내면 눈이 쌓이고, 눈덩이를 던져 트리를 꾸며요. 산타 게임으로 선물을 받아 동료에게 보내요.">
 <meta property="og:image" content="shots/tree.png">
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -80,13 +80,13 @@ footer{padding:40px 0 60px;text-align:center;color:var(--muted);font-size:13px;b
 </style>
 </head>
 <body>
-<header><div class="wrap"><a class="logo" href="#top">🎄 todo snow</a><nav><a href="#how">이렇게 놀아요</a><a href="#forest">친구 숲</a><a href="#install">설치 방법</a><a href="#faq">자주 묻는 질문</a></nav></div></header>
+<header><div class="wrap"><a class="logo" href="#top">🎄 todo snow</a><nav><a href="#how">이렇게 놀아요</a><a href="#gift">산타와 선물</a><a href="#forest">친구 숲</a><a href="#install">설치 방법</a><a href="#faq">자주 묻는 질문</a></nav></div></header>
 
 <main id="top">
 <div class="wrap hero">
   <span class="eyebrow">윈도우 · 맥 데스크톱 앱</span>
   <h1>todo를 끝낼수록<br><em>트리가 화려해져요</em></h1>
-  <p class="lead">처음엔 칙칙한 맨 트리. todo를 하나씩 끝내면 눈이 쌓이고, 눈덩이를 던져 트리를 칠하고, 장식으로 꾸며요. 동료와 같은 숲에서 함께할 수도 있어요.</p>
+  <p class="lead">처음엔 칙칙한 맨 트리. todo를 하나씩 끝내면 눈이 쌓이고, 눈덩이를 던져 트리를 칠하고, 장식으로 꾸며요. 동료와 같은 숲에서 서로 응원하고, 산타에게 받은 선물을 주고받아요.</p>
   <div class="cta" id="cta"></div>
   <p class="note" id="ctaNote">내 컴퓨터에 설치해서 써요. 로그인이나 회원가입은 필요 없어요.</p>
   <div class="frame"><div class="bar"><i></i><i></i><i></i><span>todo snow</span></div><img class="shot" src="shots/tree.png" alt="눈 덮인 마을 광장 한가운데 크리스마스 트리" onerror="imgFallback(this,'tree.png')"></div>
@@ -114,27 +114,36 @@ footer{padding:40px 0 60px;text-align:center;color:var(--muted);font-size:13px;b
   <div class="feat">
     <div class="txt"><span class="num">3</span><h3>별가루로 트리 꾸미기</h3>
       <p>레벨이 오를수록 새 물건이 열려요. 눈 색, 직접 거는 오너먼트, 꼬마전구와 가랜드 같은 큰 장식까지.</p>
-      <div class="chips"><span class="chip">🎨 눈 색</span><span class="chip">🔔 오너먼트</span><span class="chip">💡 꼬마전구</span><span class="chip">⭐ 꼭대기 별</span><span class="chip">🎁 선물 상자</span></div></div>
+      <div class="chips"><span class="chip">🎨 눈 색</span><span class="chip">🔔 오너먼트</span><span class="chip">💡 꼬마전구</span><span class="chip">⭐ 꼭대기 별</span><span class="chip">⛄ 눈사람 옷</span><span class="chip">🏠 집 꾸미기</span></div></div>
     <div class="frame"><img class="shot" src="shots/shop.png" alt="눈의 상점" onerror="imgFallback(this,'shop.png')"></div>
+  </div>
+  <div class="feat" id="gift">
+    <div class="txt"><span class="num">4</span><h3>🎅 산타와 선물</h3>
+      <p>광장에 루돌프와 산타가 돌아다녀요. 산타를 누르고 <b>선물 잡기 게임</b>에서 이기면 선물 상자 🎁 를 받아요.</p>
+      <ul><li>선물에 메시지와 사진을 담아 동료에게 보내요</li><li>광장 원하는 자리에 놓으면, 받은 사람에게 알림이 가요</li><li>받은 사람만 상자를 뜯어서 볼 수 있어요</li></ul></div>
+    <div class="frame"><img class="shot" src="shots/gift.png" alt="루돌프와 선물 상자가 있는 광장" onerror="imgFallback(this,'gift.png')"></div>
   </div>
 </div></section>
 
 <section id="forest"><div class="wrap">
   <div class="forest">
     <h2>동료와 한 숲에서</h2>
-    <p class="sub" style="margin-bottom:0">초대 코드 하나로 같은 숲에 모여요. 광장에 서로의 눈사람이 나타나고, 사람마다 자기 집이 생겨요.</p>
+    <p class="sub" style="margin-bottom:0">초대 코드 하나로 같은 숲에 모여요. 광장에 서로의 눈사람이 나타나고, 사람마다 자기 집이 생겨요. 숲은 여러 개 들어갈 수 있고, 공개된 이웃 숲에 놀러갈 수도 있어요.</p>
     <div class="row">
       <div class="pill"><b>🏠</b>사람마다 한 채씩<br><small style="color:var(--muted)">켜 둔 사람의 창문엔 불이 켜져요</small></div>
-      <div class="pill"><b>👋 ❤️</b>인사와 하트<br><small style="color:var(--muted)">눈사람을 눌러 보내요</small></div>
+      <div class="pill"><b>💬</b>1:1 대화<br><small style="color:var(--muted)">눈사람을 누르면 걸어가서 대화해요</small></div>
+      <div class="pill"><b>🎉</b>todo 끝내면 같이 축하<br><small style="color:var(--muted)">최근에 끝낸 todo가 머리 위에 떠요</small></div>
       <div class="pill"><b>🎄</b>같은 트리를 함께<br><small style="color:var(--muted)">누가 던져도 모두의 트리에 칠해져요</small></div>
-      <div class="pill"><b>📋</b>서로의 todo 보기<br><small style="color:var(--muted)">눈사람을 누르면 보여요 · 🔒로 숨길 수 있어요</small></div>
+      <div class="pill"><b>📋</b>서로의 todo 보기<br><small style="color:var(--muted)">두 번 누르면 보여요 · 🔒 나만 보기도 돼요</small></div>
+      <div class="pill"><b>🔔</b>알림과 콕 찌르기<br><small style="color:var(--muted)">창을 닫아도 메시지·하트가 알림으로 와요</small></div>
+      <div class="pill"><b>🧭</b>이웃 숲 놀러가기<br><small style="color:var(--muted)">산 위 숲 이름을 눌러 바로 가요</small></div>
     </div>
   </div>
 </div></section>
 
 <section id="install"><div class="wrap">
   <h2>설치 방법</h2>
-  <p class="sub">1분이면 끝나요. 인증서가 없는 앱이라 처음 한 번만 경고가 나와요.</p>
+  <p class="sub">1분이면 끝나요. 인증서가 없는 앱이라 처음 한 번만 경고가 나와요. 그 다음부터 새 버전은 앱 안에서 자동으로 업데이트돼요.</p>
   <div class="steps">
     <div class="step"><h3>🪟 윈도우</h3>
       <ol><li>위에서 <b>윈도우용 받기</b>를 눌러 설치 파일(.exe)을 내려받아요</li><li>파일을 더블클릭해요</li><li>"Windows의 PC 보호" 창이 뜨면 <b>추가 정보 → 실행</b></li></ol></div>
@@ -150,7 +159,11 @@ footer{padding:40px 0 60px;text-align:center;color:var(--muted);font-size:13px;b
   <h2>자주 묻는 질문</h2><p class="sub">궁금한 점을 모아 뒀어요.</p>
   <div class="faq">
     <details><summary>내 todo는 어디에 저장돼요?</summary><p>내 컴퓨터에 저장돼요. 친구 숲에 들어가 있으면 todo 제목만 같은 숲 동료에게 보여요 (링크·메모는 올라가지 않아요). 다른 컴퓨터로 옮기려면 앱 오른쪽 위 💾 에서 내보내기와 가져오기를 쓰면 돼요.</p></details>
-    <details><summary>동료에게 내 todo 제목이 보이나요?</summary><p>네, 같은 숲 동료에게는 todo 제목이 보여요 (끝낸 것 포함). 링크, 메모, 하위 todo는 올라가지 않아요. 보여주기 싫으면 앱의 🌲 창에서 "내 todo 제목을 동료에게 보여주기"를 끄거나, todo 카드에서 "🔒 숲 동료에게 숨기기"를 켜세요.</p></details>
+    <details><summary>동료에게 내 todo 제목이 보이나요?</summary><p>네, 같은 숲 동료에게는 todo 제목이 보여요 (끝낸 것 포함). 링크, 메모, 하위 todo는 올라가지 않아요. 보여주기 싫으면 앱의 🌲 창에서 "내 todo 제목을 동료에게 보여주기"를 끄거나, todo를 담을 때 "🔒 나만 보기"를 고르거나, 바구니 목록의 👀/🔒 를 눌러 todo마다 숨길 수 있어요.</p></details>
+    <details><summary>새 버전은 어떻게 받아요?</summary><p>앱을 켜면 새 버전을 알아서 받아서 설치해요. 바뀐 점은 업데이트 후 처음 켤 때 보여 줘요. 이 페이지에서 다시 받을 필요는 없어요.</p></details>
+    <details><summary>선물에 넣은 사진은 누가 볼 수 있어요?</summary><p>보낸 사람과 받은 사람만 볼 수 있어요. 받은 사람이 상자를 뜯으면 메시지와 사진이 보이고, 다른 사람에게는 상자만 보이지 않아요.</p></details>
+    <details><summary>컴퓨터를 켜면 앱이 같이 켜져요?</summary><p>네, 알림을 받을 수 있게 트레이에서 조용히 켜져요 (큰 창은 안 떠요). 끄려면 트레이 아이콘 → "시작할 때 실행" 체크를 풀면 돼요.</p></details>
+    <details><summary>사용 기록을 모으나요?</summary><p>몇 명이 쓰는지 알기 위해 기기마다 하루 한 번 무작위 번호·앱 버전·윈도우/맥 여부만 익명으로 보내요. 이름, 이메일, todo 내용은 보내지 않아요.</p></details>
     <details><summary>Jira 로그인은 안전한가요?</summary><p>앱 안에서 평소처럼 로그인하는 방식이에요. 비밀번호나 API 토큰을 따로 저장하지 않고, 이슈는 읽기만 해요. 앱 안의 로그아웃 버튼으로 언제든 끊을 수 있어요.</p></details>
     <details><summary>창을 닫으면 앱이 꺼지나요?</summary><p>트레이(맥은 메뉴바)에 계속 남아 있어서, 링크를 복사하고 Ctrl+Alt+T (맥: ⌘+Option+T) 를 누르면 언제든 담을 수 있어요. 완전히 끄려면 트레이 아이콘에서 종료를 눌러요.</p></details>
     <details><summary>배경화면으로도 쓸 수 있나요?</summary><p>설치 폴더의 wallpaper.html 을 Lively Wallpaper 같은 프로그램에 추가하면 바탕화면에 트리가 깔려요.</p></details>
@@ -158,7 +171,7 @@ footer{padding:40px 0 60px;text-align:center;color:var(--muted);font-size:13px;b
 </div></section>
 </main>
 
-<footer><div class="wrap">🎄 todo snow · 개인 프로젝트 · 문의는 만든 사람에게 슬랙으로 알려주세요</div></footer>
+<footer><div class="wrap">🎄 todo snow · 개인 프로젝트 · 궁금한 점은 만든 사람에게 알려주세요</div></footer>
 
 <script>
 // 설치 파일 주소는 최신 Release 에서 자동으로 가져와요. 새 버전을 올려도 이 파일은 안 고쳐도 돼요.
