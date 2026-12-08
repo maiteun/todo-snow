@@ -54,6 +54,9 @@ app.whenReady().then(async () => { ipcMain.handle('app:version', () => '0.1.29')
   await js(`document.querySelector('#goBody .btn.cta').click()`); await wait(2000);
   console.log('opened:', await js(`document.querySelector('#goBody .gomsg')?.textContent + ' / img=' + !!document.querySelector('#goBody img.goimg')?.src`));
   await shot('gift-open.png');
+  await js("(() => { const k = '" + STORE + ":game2', g = JSON.parse(localStorage.getItem(k)); console.log('keep', (g.keepGifts || []).length); const cs = ['#d8433f','#2f8f5b','#3f6fd8','#c79a2c','#9b4fd1','#e0607e']; for (let i = 0; i < 9; i++) g.keepGifts.push({ id:'k' + i, from:'동료' + i, color:cs[i % 6], at:Date.now() - i*1000, msg:'메리 크리스마스 ' + i, img:null }); localStorage.setItem(k, JSON.stringify(g)); })()");
+  console.log('keep after open:', await js("JSON.parse(localStorage.getItem('" + STORE + ":game2')).keepGifts.length"));
+  await win.loadFile(idx); await wait(7000); await js("document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'))"); await wait(1500); await shot('gift-keep.png');
   // 선물 보내기: 상자 1개 넣고 다시 켜기
   await js("(() => { const k = '" + STORE + ":game2', g = JSON.parse(localStorage.getItem(k)); g.gifts = 1; localStorage.setItem(k, JSON.stringify(g)); })()"); await win.loadFile(idx); await wait(9000);
   await js("document.getElementById('rGift').click()"); await wait(500); await js("[...document.querySelectorAll('#giftBody .btn')].find(b => b.textContent.includes('보내기')).click()"); await wait(1200);

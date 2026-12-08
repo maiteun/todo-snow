@@ -2420,6 +2420,7 @@ cv.addEventListener('pointerup', e => {
   if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; } down = null;
   if (mode === 'place') { const hit = pick(e, tierMeshes)[0]; if (hit && placingId) placeAt(hit); return; }
   if (window.giftDraft) { const gh = pick(e, [groundMesh])[0]; if (gh) placeGift(gh.point); return; }
+  { const kb = pick(e, keepGroup.children)[0]; if (kb) { let o = kb.object; while (o.parent && o.parent !== keepGroup) o = o.parent; openGift(o.userData.gid); return; } }
   { const gb = pick(e, giftGroup.children)[0]; if (gb) { let o = gb.object; while (o.parent && o.parent !== giftGroup) o = o.parent; clickGiftBox(o.userData.gid); return; } }
   { const cr = pick(e, critters.map(c => c.g))[0]; if (cr) { let o = cr.object; while (o.parent && o.parent !== scene) o = o.parent; const c = critters.find(x => x.g === o); if (c) { clickCritter(c); return; } } }
   const hit = pick(e, placedGroup.children)[0];
@@ -2760,7 +2761,7 @@ function syncFolks(){
     n.m = m; n.home = on || rank >= cabinSpots.length ? null : doorPos(rank);
     setTag(n.label.el, m.nickname, (on ? '' : '💤 ') + 'Lv.' + m.level); setBubble(n.bubble.el, m.tree && m.tree.msg); setDoneTag(n); dress(n.s, m.tree && m.tree.look); }
   houseOwner = []; members.forEach((m, rank) => { if (rank < cabinGroups.length) houseOwner[HOUSE_ORDER[rank]] = m; });
-  applyHouses(); applyHomes(); setTag(meLabel.el, '나', F ? F.nick : (lsGet(STORE + ':nick') || '포근한 눈뭉치')); $('pname').textContent = visiting ? '🧭 ' + visiting.name + ' 구경 중' : F ? '🌲 ' + F.name : '🏠 내 트리'; updateSignposts(); try { updateMtnLabels(); updatePubChip(); } catch {} renderChat(); markBubbles();
+  applyHouses(); applyHomes(); setTag(meLabel.el, '나', F ? F.nick : (lsGet(STORE + ':nick') || '포근한 눈뭉치')); $('pname').textContent = visiting ? '🧭 ' + visiting.name + ' 구경 중' : F ? '🌲 ' + F.name : '🏠 내 트리'; updateSignposts(); try { updateMtnLabels(); updatePubChip(); renderGiftBoxes(); } catch {} renderChat(); markBubbles();
 }
 function applyHouses(){
   cabinGroups.forEach((g, i) => { const m = houseOwner[i], L = cabinLabels[i], warm = g.userData.warm; L.el.innerHTML = '';
@@ -3093,8 +3094,15 @@ function makeGiftBox(color){
   g.userData.lid = lid; return g;
 }
 function giftLabel(gf){ return gf.to_user === myUid() ? '🎁 ' + (gf.from_name || '누군가') + ' 님의 선물' : '🎁 → ' + gf.to_name + (gf.opened_at ? ' · 열어봤어요' : ''); }
+// 선물은 놓은 숲에만 보여요. 받는 사람이 그 숲 멤버가 아니면 받는 사람의 '내 트리'에. (숲 정보가 없는 옛 선물은 어디서나)
+function giftHere(gf){ const p = gf.pos || {};
+  if (!gf.forest_id && !p.solo) return true;
+  if (!gf.forest_id) return !F;
+  if (gf.to_user === myUid() && !gf.to_here) return !F;
+  return !!F && F.forestId === gf.forest_id; }
+function giftWhere(gf){ const p = gf.pos || {}; return !gf.forest_id && !p.solo ? '광장' : gf.forest_id && gf.to_here !== false && gf.forest_name ? gf.forest_name + ' 숲 광장' : '내 트리 광장'; }
 function renderGiftBoxes(){
-  const show = giftsCache.filter(gf => !gf.opened_at && !visiting); const ids = new Set(show.map(gf => gf.id));
+  const show = giftsCache.filter(gf => !gf.opened_at && !visiting && giftHere(gf)); const ids = new Set(show.map(gf => gf.id));
   for (const [id, b] of giftBoxes) if (!ids.has(id)) { giftGroup.remove(b.g); labels.delete(b.label); b.label.el.remove(); giftBoxes.delete(id); }
   for (const gf of show) { if (giftBoxes.has(gf.id)) continue; const g = makeGiftBox(gf.color || '#d8433f'), x = +(gf.pos && gf.pos.x) || 0, z = +(gf.pos && gf.pos.z) || 8;
     g.position.set(x, groundY(x, z), z); g.rotation.y = Math.random()*6; g.userData.gid = gf.id; giftGroup.add(g);
@@ -3108,13 +3116,55 @@ async function syncGifts(){
     const seen = jparseLS(':giftSeen'), opened = jparseLS(':giftOpenSeen'); let ch = false;
     for (const gf of rows) {
       if (gf.to_user === myUid() && !gf.opened_at && !seen[gf.id]) { seen[gf.id] = 1; ch = true;
-        const pv = gf.message ? '「' + short(gf.message, 30) + '」 · ' : ''; toast('🎁 ' + gf.from_name + ' 님이 선물을 보냈어요! ' + pv + '광장에 놓여 있어요', { label:'🎀 뜯어 보기', fn:() => openGift(gf.id) });
-        chime([1318.5, 1568, 2093]); osNotify('🎁 ' + gf.from_name + ' 님이 선물을 보냈어요', pv + '눌러서 뜯어 보기', { gift:gf.id }); }
+        const pv = gf.message ? '「' + short(gf.message, 30) + '」 · ' : ''; toast('🎁 ' + gf.from_name + ' 님이 선물을 보냈어요! ' + pv + giftWhere(gf) + '에 놓여 있어요', { label:'🎀 뜯어 보기', fn:() => openGift(gf.id) });
+        chime([1318.5, 1568, 2093]); osNotify('🎁 ' + gf.from_name + ' 님이 선물을 보냈어요', pv + giftWhere(gf) + '에 놓여 있어요 · 눌러서 뜯어 보기', { gift:gf.id }); }
       if (gf.from_user === myUid() && gf.opened_at && !opened[gf.id]) { opened[gf.id] = 1; ch = true; toast('🎁 ' + gf.to_name + ' 님이 내 선물을 열어봤어요 💌'); } }
+    rows.forEach(gf => { if (gf.to_user === myUid() && gf.opened_at) keepGift(gf, false); });
     if (ch) { lsSet(STORE + ':giftSeen', JSON.stringify(seen)); lsSet(STORE + ':giftOpenSeen', JSON.stringify(opened)); }
     if ($('giftModal').classList.contains('open') && giftView === 'home') renderGifts();
   } catch (e) { console.warn('gifts', e); } finally { giftBusy = false; }
 }
+/* ---- 뜯은 선물은 트리 밑에 쌓여요 (내 기기에 기억, 최대 36개). 트리 앞에는 겨우살이가 걸려요 ---- */
+const keepGroup = new THREE.Group(); scene.add(keepGroup);
+let mistletoe = null;
+function keepGift(gf, fresh){ G.keepGifts = G.keepGifts || []; if (G.keepGifts.some(k => k.id === gf.id)) return;
+  G.keepGifts.push({ id:gf.id, from:String(gf.from_name || '').slice(0, 20), color:gf.color || '#d8433f', at:Date.parse(gf.opened_at || '') || Date.now(), msg:String(gf.message || '').slice(0, 300), img:gf.image_path || null });
+  if (G.keepGifts.length > 36) G.keepGifts.splice(0, G.keepGifts.length - 36); saveGame(); renderKeep(fresh ? gf.id : null); }
+function keepSlot(i){ const row = Math.floor(i/12), k = i % 12, side = k % 2 ? 1 : -1, step = Math.ceil(k/2), a = side*step*.36 + (row % 2 ? .18 : 0), r = 3.75 + row*.62;
+  return { x:Math.sin(a)*r, z:Math.cos(a)*r, a }; }
+function makeOpenBox(color, s){
+  const g = new THREE.Group(), body = new THREE.MeshStandardMaterial({ color, roughness:.5 }), rib = new THREE.MeshStandardMaterial({ color:0xffe7a0, roughness:.35, metalness:.25 });
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  add(new THREE.BoxGeometry(s, s*.8, s), body, 0, s*.4, 0); add(new THREE.BoxGeometry(s*1.02, s*.82, s*.16), rib, 0, s*.4, 0); add(new THREE.BoxGeometry(s*.16, s*.82, s*1.02), rib, 0, s*.4, 0);
+  const lid = new THREE.Group(); lid.position.set(0, s*.82, -s*.5); g.add(lid);                 // 뒤쪽 경첩으로 열린 뚜껑
+  const l = new THREE.Mesh(new THREE.BoxGeometry(s*1.08, s*.16, s*1.08), body); l.position.set(0, s*.08, s*.54); l.castShadow = true; lid.add(l);
+  const lr = new THREE.Mesh(new THREE.BoxGeometry(s*.17, s*.17, s*1.1), rib); lr.position.copy(l.position); lid.add(lr);
+  lid.rotation.x = -1.05;
+  const card = add(new THREE.BoxGeometry(s*.5, s*.34, .02), new THREE.MeshStandardMaterial({ color:0xfff6e6, roughness:.9 }), 0, s*.92, s*.05); card.rotation.x = -.25;   // 상자 안 편지
+  g.userData.lid = lid; return g;
+}
+function makeMistletoe(){
+  const g = new THREE.Group(), leaf = new THREE.MeshStandardMaterial({ color:0x4f7d3a, roughness:.7 }), berry = new THREE.MeshStandardMaterial({ color:0xfffbea, emissive:0xfff1c0, emissiveIntensity:.35, roughness:.3 });
+  const red = new THREE.MeshStandardMaterial({ color:0xc81e2a, roughness:.5 });
+  const str = new THREE.Mesh(new THREE.BoxGeometry(.025, .5, .025), red); str.position.y = .27; g.add(str);
+  for (let i = 0; i < 7; i++) { const a = i/7*Math.PI*2, m = new THREE.Mesh(OG.unit, leaf); m.scale.set(.09, .2, .04); m.position.set(Math.sin(a)*.13, -.05 - (i % 2)*.06, Math.cos(a)*.13); m.rotation.set(Math.cos(a)*.7, a, Math.sin(a)*.7); g.add(m); }
+  for (let i = 0; i < 6; i++) { const a = i/6*Math.PI*2 + .3, b = new THREE.Mesh(OG.unit, berry); b.scale.setScalar(.045); b.position.set(Math.sin(a)*.08, -.02 + (i % 2)*.05, Math.cos(a)*.08); g.add(b); }
+  [-1, 1].forEach(sd => { const bw = new THREE.Mesh(OG.unit, red); bw.scale.set(.1, .06, .04); bw.position.set(sd*.09, .1, 0); bw.rotation.z = sd*.5; g.add(bw); });
+  const k = new THREE.Mesh(OG.unit, red); k.scale.setScalar(.04); k.position.y = .1; g.add(k);
+  g.position.set(0, 2.02, 2.6); return g;
+}
+function renderKeep(freshId){
+  while (keepGroup.children.length) keepGroup.remove(keepGroup.children[0]);
+  const list = (G.keepGifts || []).slice().sort((a, b) => a.at - b.at);
+  list.forEach((k, i) => { const sl = keepSlot(i), sz = .42 + ((i*37) % 5)*.04, g = makeOpenBox(k.color, sz);
+    g.position.set(sl.x, groundY(sl.x, sl.z) + .02, sl.z); g.rotation.y = sl.a + Math.PI + ((i*53) % 7 - 3)*.08; g.userData.gid = k.id; g.userData.phase = i*.7; keepGroup.add(g);
+    if (k.id === freshId) { g.scale.setScalar(.01); tween(.7, t => g.scale.setScalar(Math.max(.01, t*(1.15 - .15*t)))); burst(g.position.clone().add(new THREE.Vector3(0, .5, 0)), { count:40, color:[2, 1.5, .6] }); } });
+  if (list.length && !mistletoe) { mistletoe = makeMistletoe(); scene.add(mistletoe); }
+  if (mistletoe) mistletoe.visible = list.length > 0;
+}
+function updateKeep(dt, t){ if (mistletoe && mistletoe.visible) { mistletoe.rotation.z = Math.sin(t*1.1)*.06; mistletoe.rotation.y = Math.sin(t*.7)*.25; }
+  for (const g of keepGroup.children) { const lid = g.userData.lid; if (lid) lid.rotation.x = -1.05 + Math.sin(t*1.5 + g.userData.phase)*.04; } }
+renderKeep();
 function jparseLS(k){ try { return JSON.parse(lsGet(STORE + k) || '{}') || {}; } catch { return {}; } }
 setTimeout(syncGifts, 8000); setInterval(syncGifts, 30000);
 ['santaModal', 'giftModal', 'giftOpenModal'].forEach(id => $(id).addEventListener('click', e => { if (e.target === $(id) || e.target.hasAttribute('data-close')) $(id).classList.remove('open'); }));
@@ -3127,7 +3177,7 @@ async function renderGifts(){
   const box = $('giftBody'); box.innerHTML = ''; const n = G.gifts || 0;
   if (giftView === 'send') return renderGiftSend(box);
   box.append(h('h3', '', '🎁 선물'));
-  box.append(h('p', 'sub', '선물 상자 ' + n + '개 · 🎅 돌아다니는 산타를 눌러 게임에서 이기면 받아요 (하루 ' + SANTA_MAX + '개). 같은 나라 사람에게 메시지와 사진을 담아 광장에 놓아 줄 수 있어요.'));
+  box.append(h('p', 'sub', '선물 상자 ' + n + '개 · 뜯은 선물은 트리 밑에 쌓여요 💌 · 🎅 돌아다니는 산타를 눌러 게임에서 이기면 받아요 (하루 ' + SANTA_MAX + '개). 같은 나라 사람에게 메시지와 사진을 담아 광장에 놓아 줄 수 있어요.'));
   const sb1 = h('button', 'btn cta', '✉️ 선물 보내기' + (n ? '' : ' (상자가 없어요)')); sb1.disabled = !n; sb1.onclick = () => { giftView = 'send'; renderGifts(); };
   const sg1 = h('button', 'btn', '🎅 산타 게임'); sg1.onclick = () => { $('giftModal').classList.remove('open'); openSantaGame(); };
   box.append(h('div', 'frow2', sb1, sg1));
@@ -3154,6 +3204,7 @@ async function renderGiftSend(box){
   const back = h('button', 'btn', '← 뒤로'), go = h('button', 'btn cta', '📍 놓을 곳 고르기'); back.onclick = () => { giftView = 'home'; renderGifts(); };
   go.onclick = () => { const to = sel.value; if (!to) return shakeEl(sel); if (!ta.value.trim() && !photo) return shakeEl(ta);
     window.giftDraft = { to, toName:sel.options[sel.selectedIndex].text, message:ta.value.trim(), photo }; $('giftModal').classList.remove('open');
+    if (visiting) { window.giftDraft = null; toast('🧭 이웃 숲 구경 중에는 선물을 놓을 수 없어요 · 우리 숲으로 돌아가서 놓아요'); return; }
     if (mode !== 'view') setMode('view'); document.body.classList.add('giftplacing'); toast('📍 광장에서 선물을 놓을 자리를 눌러요 (Esc 취소)'); };
   box.append(h('div', 'actions', back, go));
   try { await sbToken(); giftPeople = await sb('POST', '/rest/v1/rpc/country_people', {}) || []; } catch (e) { giftPeople = []; }
@@ -3174,9 +3225,11 @@ async function placeGift(pt){
       const up = await fetch(SUPA_URL + '/storage/v1/object/gifts/' + path, { method:'POST', headers:{ apikey:SUPA_KEY, Authorization:'Bearer ' + tok, 'Content-Type':'image/jpeg' }, body:d.photo });
       if (!up.ok) throw new Error('사진 올리기 실패 (' + up.status + ')'); img = path; }
     const color = GIFT_COLORS[Math.floor(Math.random()*GIFT_COLORS.length)];
-    await sb('POST', '/rest/v1/rpc/send_gift', { p_to:d.to, p_message:d.message, p_image:img, p_pos:{ x:Math.round(x*100)/100, z:Math.round(z*100)/100 }, p_from_name:myName(), p_color:color });
+    const args = { p_to:d.to, p_message:d.message, p_image:img, p_pos:{ x:Math.round(x*100)/100, z:Math.round(z*100)/100 }, p_from_name:myName(), p_color:color };
+    try { await sb('POST', '/rest/v1/rpc/send_gift', { ...args, p_forest:F ? F.forestId : null }); }
+    catch (e) { if (!/function|schema|PGRST202/i.test(String(e && e.message))) throw e; await sb('POST', '/rest/v1/rpc/send_gift', args); }   // 서버에 gifts-forest.sql 이 아직 없으면 예전 방식
     G.gifts = Math.max(0, (G.gifts || 0) - 1); saveGame(); updateHud(); chime([1046.5, 1318.5, 1568]);
-    burst(new THREE.Vector3(x, groundY(x, z) + .8, z), { count:50, color:[2, 1.6, .6] }); toast('🎁 ' + d.toName + ' 님에게 선물을 놓았어요! 열어보면 알려 드릴게요');
+    burst(new THREE.Vector3(x, groundY(x, z) + .8, z), { count:50, color:[2, 1.6, .6] }); toast('🎁 ' + d.toName + ' 님에게 선물을 놓았어요' + (F ? ' (' + F.name + ' 숲)' : ' (내 트리)') + '! 열어보면 알려 드릴게요');
     await syncGifts();
   } catch (e) { const m = String((e && e.message) || e);
     toast('🎁 ' + (/NOT_SAME_COUNTRY/.test(m) ? '같은 나라 사람에게만 보낼 수 있어요' : /TOO_MANY/.test(m) ? '오늘은 선물을 너무 많이 보냈어요' : /function|schema|404|PGRST|Bucket/i.test(m) ? '서버에 supabase/gifts.sql 설정이 먼저 필요해요' : errText(e)) + ' · 상자는 그대로 있어요'); }
@@ -3184,7 +3237,9 @@ async function placeGift(pt){
 function clickGiftBox(id){ const gf = giftsCache.find(x => x.id === id); if (!gf) return;
   if (gf.to_user === myUid()) openGift(id); else toast('🎁 ' + gf.to_name + ' 님이 아직 안 열어봤어요 · 열면 알려 드릴게요'); }
 async function openGift(id){
-  let gf = giftsCache.find(x => x.id === id); if (!gf) { await syncGifts(); gf = giftsCache.find(x => x.id === id); } if (!gf) { toast('🎁 선물을 못 찾았어요'); return; }
+  let gf = giftsCache.find(x => x.id === id); if (!gf) { await syncGifts(); gf = giftsCache.find(x => x.id === id); }
+  if (!gf) { const k = (G.keepGifts || []).find(x => x.id === id); if (k) gf = { id:k.id, from_name:k.from, message:k.msg, image_path:k.img, created_at:new Date(k.at).toISOString(), opened_at:new Date(k.at).toISOString(), to_user:myUid() }; }
+  if (!gf) { toast('🎁 선물을 못 찾았어요'); return; }
   const box = $('goBody'); box.innerHTML = ''; $('giftModal').classList.remove('open');
   box.append(h('h3', '', '🎁 ' + gf.from_name + ' 님의 선물'));
   const big = h('div', 'gobox' + (gf.opened_at ? '' : ' shake'), gf.opened_at ? '💌' : '🎁'); box.append(big);
@@ -3197,7 +3252,7 @@ async function openGift(id){
   else { const b = h('button', 'btn cta', '🎀 뜯어 보기'); box.append(h('p', 'sub', '상자를 누르거나 버튼을 눌러 뜯어요')); box.append(b);
     const open = async () => { b.disabled = true; big.classList.remove('shake'); big.classList.add('pop'); big.textContent = '🎉'; chime([1046.5, 1318.5, 1568, 2093, 2637]);
       const bx = giftBoxes.get(gf.id); if (bx) burst(bx.g.position.clone().add(new THREE.Vector3(0, .9, 0)), { count:80, color:[2, 1.4, .6], speed:4 });
-      try { await sb('POST', '/rest/v1/rpc/open_gift', { p_id:gf.id }); gf.opened_at = new Date().toISOString(); renderGiftBoxes(); } catch (e) { console.warn('open gift', e); }
+      try { await sb('POST', '/rest/v1/rpc/open_gift', { p_id:gf.id }); gf.opened_at = new Date().toISOString(); renderGiftBoxes(); keepGift(gf, true); } catch (e) { console.warn('open gift', e); }
       setTimeout(() => { big.textContent = '💌'; b.remove(); box.querySelector('p.sub')?.remove(); reveal(); }, 650); };
     b.onclick = open; big.onclick = () => { if (!b.disabled) open(); }; }
   $('giftOpenModal').classList.add('open');
@@ -3570,7 +3625,7 @@ function loop(now = 0){
   if (heldBall.visible) { const hp = handPos();
     if (pull) { hp.x += -pull.dx*.004; hp.y += -Math.max(0, pull.dy)*.004; hp.z += Math.hypot(pull.dx, pull.dy)*.005; }
     heldBall.position.copy(hp); const p = paintById(G.paint); heldBall.material.color.set(p.hex || RB[Math.floor(t*2) % RB.length]); }
-  updateWalk(dt); updateMeet(); animSnowman(player, dt, t); updateNpcs(dt, t); updateCritters(dt, t); try { updateGiftBoxes(dt, t); } catch {} updateFlying(dt); updateBursts(dt);
+  updateWalk(dt); updateMeet(); animSnowman(player, dt, t); updateNpcs(dt, t); updateCritters(dt, t); try { updateGiftBoxes(dt, t); updateKeep(dt, t); } catch {} updateFlying(dt); updateBursts(dt);
   if (mode === 'view' && !controls.autoRotate && performance.now() - lastInteract > (WALL ? 5000 : 12000) && !detailId && !tweens.length) controls.autoRotate = true;
   controls.autoRotateSpeed = WALL ? .2 : .35;
   controls.update(dt); updateLabels(); composer.render();
