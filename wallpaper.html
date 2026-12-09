@@ -541,7 +541,7 @@ body.wall .tag:not(.me){display:none}
   <div class="chip glass res" title="todo 1개를 끝내면 눈덩이 1개 · 트리를 맞히면 별가루 +1">
     <span id="rFlake" hidden>❄️ 0</span><span id="rBall">⚪ 0</span><span id="rDust">✨ 0</span><span id="rGift" title="선물 상자 · 눌러서 보내기 / 받은 선물 보기">🎁 0</span>
   </div>
-  <button class="chip glass" id="focusChip" title="눌러서 집중 시간을 정하고 시작해요">🎯 <b id="focusTxt">집중 25분</b></button>
+  <button class="chip glass" id="focusChip" title="눌러서 집중 시간을 정하고 시작해요">🎯 <b id="focusTxt">집중모드</b></button>
 </div>
 
 <div class="hud top-right">
@@ -1900,8 +1900,9 @@ function showPreview(){
 function release(){
   const p = pull; pull = null; player.userData.windup = 0; clearPreview();
   if (!p || p.dy < 10 || Math.hypot(p.dx, p.dy) < 16) return;
+  syncCounts(); if (!G.balls) { updateHud(); return; } // 눈덩이가 없으면 던지지 않아요
   lsSet(STORE + ':throwTipDone', '1'); hideThrowTip(); // 한 번 던져 봤으면 안내는 더 안 나와요
-  const src = G.ballSrc.pop() || ['눈덩이']; // 가장 최근에 만든 눈덩이부터 syncCounts(); saveGame(); updateHud(); updateHint();
+  const src = G.ballSrc.pop() || ['눈덩이']; syncCounts(); saveGame(); updateHud(); updateHint(); // 가장 최근에 만든 눈덩이부터 하나씩 써요
   playAnim(player, 'release'); whoosh();
   const hex = paintHex();
   const m = new THREE.Mesh(OG.unit, new THREE.MeshStandardMaterial({ color:hex, roughness:.8 })); m.scale.setScalar(.17); m.castShadow = true;
@@ -3934,7 +3935,7 @@ function focusDone(){ const f = AMB.focus; if (!f) return; const c = focusCfg(),
   $('focusModal').classList.remove('open'); $('focusEndModal').classList.add('open'); }
 const mmss = ms => { ms = Math.max(0, ms); return Math.floor(ms/60000) + ':' + String(Math.floor(ms/1000) % 60).padStart(2, '0'); };
 function renderFocus(){ const b = $('focusChip'); if (!b) return; const f = AMB.focus; b.classList.toggle('on', !!f); document.body.classList.toggle('focusing', !!(f && f.mode === 'focus'));
-  if (!f) { $('focusTxt').textContent = '집중 ' + focusCfg().focus + '분'; b.firstChild.textContent = '🎯 '; b.title = '눌러서 집중 시간을 정하고 시작해요'; }
+  if (!f) { $('focusTxt').textContent = '집중모드'; b.firstChild.textContent = '🎯 '; b.title = '눌러서 집중 시간을 정하고 시작해요'; }
   else { b.firstChild.textContent = f.mode === 'focus' ? '🎯 ' : '☕ '; $('focusTxt').textContent = (f.mode === 'focus' ? '집중 ' : '휴식 ') + mmss(f.end - Date.now()); b.title = '눌러서 남은 시간 보기 · 그만하기'; }
   if (f && $('focusModal').classList.contains('open')) $('fmLeft').textContent = mmss(f.end - Date.now()); }
 function renderFocusModal(){ const f = AMB.focus, c = focusCfg(), acts = $('fmActs'); acts.innerHTML = '';
