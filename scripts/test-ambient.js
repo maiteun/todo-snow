@@ -42,7 +42,7 @@ app.whenReady().then(async () => { ipcMain.handle('app:version', () => '0.1.30')
   await js('window.__fakeHour = 22; window.__amb.applySky(true)'); await shot('amb-events.png');
   console.log('sleigh visible:', await js('window.__amb.sleigh.g.visible'), '/ visitors:', await js('window.__amb.visitors.map(v => v.kind).join()'), '/ minis+angels:', await js('window.__amb.minis.length + window.__amb.angels.length'));
   // 집중 모드
-  await js("document.getElementById('focusChip').click()"); await wait(1300); console.log('focus chip:', await js("document.getElementById('focusChip').textContent"), '/ snowMul:', await js('window.__amb.snowMul.toFixed(2)'));
+  await js("window.__amb.focusStart('focus')"); await wait(1300); console.log('focus chip:', await js("document.getElementById('focusChip').textContent"), '/ snowMul:', await js('window.__amb.snowMul.toFixed(2)'));
   await js('window.__amb.AMB.focus.end = Date.now() - 1'); await wait(1500); console.log('after focus:', await js("document.getElementById('focusChip').textContent"));
   await js("window.__amb.AMB.focus = null; window.__amb.focusSave(); window.__amb.renderFocus()");
   // 퇴근 7시

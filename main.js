@@ -324,6 +324,9 @@ ipcMain.on('app:notify', (_e, o) => {
   const n = new Notification({ title: String(o.title || '').slice(0, 80), body: String(o.body || '').slice(0, 200), icon: treeIcon(64), silent: false });
   n.on('click', () => { showWin(); if (win && o.act) win.webContents.send('notify-click', o.act); }); n.show();
 });
+ipcMain.on('app:attention', () => { // 집중 타이머가 끝나면 작업표시줄/독에서 알려요
+  if (!win || win.isDestroyed() || win.isFocused()) return; try { win.flashFrame(true); win.once('focus', () => { try { win.flashFrame(false); } catch {} }); } catch {} try { if (app.dock) app.dock.bounce('informational'); } catch {}
+});
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:notes', () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'release-notes.json'), 'utf8')); } catch { return {}; } });
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), packaged: app.isPackaged, auto: app.isPackaged && (process.platform === 'win32' || process.platform === 'darwin') }));

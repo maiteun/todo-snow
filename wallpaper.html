@@ -454,6 +454,16 @@ body.giftplacing #cv{cursor:crosshair}
 #pubChip{cursor:pointer;font:inherit;color:inherit}
 #focusChip{cursor:pointer;font:inherit;color:inherit}#focusChip.on{background:rgba(255,140,60,.28);border-color:rgba(255,190,120,.6)}
 body.focusing #ddaySky{opacity:.12}
+.mchips button.on{background:rgba(255,190,120,.28);border-color:rgba(255,200,140,.7)}
+.fmrow{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px}.fmrow b{min-width:34px}
+.fmrow .mchips{margin:0;flex:0 1 auto;flex-wrap:nowrap;gap:5px}.fmrow .mchips button{padding:6px 10px}.fmrow input{width:54px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:inherit;font:inherit;text-align:center}
+#focusModal .sheet,#focusEndModal .sheet{width:min(440px,calc(100% - 32px))}
+#focusEndModal .sheet{text-align:center;padding:28px 24px 22px}
+#focusEndModal .big{font-size:56px;line-height:1;margin-bottom:8px;animation:fePop .6s ease-out}
+#focusEndModal .actions{justify-content:center;flex-wrap:wrap}
+#focusEndModal.open{background:rgba(5,8,22,.62)}
+@keyframes fePop{0%{transform:scale(.3) rotate(-20deg);opacity:0}70%{transform:scale(1.15)}100%{transform:none;opacity:1}}
+#fmLeft{font-family:'Jua';font-size:34px;text-align:center;margin:10px 0 2px}
 #pubChip[hidden]{display:none}
 #pubChip.off{opacity:.85;border:1px dashed rgba(255,255,255,.35)}
 .item .del{opacity:.35;width:28px;height:28px;border-radius:50%;font-size:11.5px}
@@ -528,12 +538,10 @@ body.wall .tag:not(.me){display:none}
   <button class="chip glass" id="pubChip" hidden title="이 숲을 다른 이웃이 구경할 수 있는지 · 누르면 바꿔요"><span id="pubTxt">🌐 이웃에게 공개</span></button>
   <button class="chip glass trip" id="tripBtn" title="이웃 숲이나 내 다른 숲으로 바로 놀러가요">🧭 <b id="tripTxt">이웃 숲 놀러가기</b></button>
   <div class="glass" id="tripMenu" hidden><div class="tmh">어느 숲에 놀러갈까요?</div><div id="tripList"></div><div class="tmf">둘레 산 위 이름표를 눌러도 가요</div></div>
-  <div class="chip glass" title="todo를 끝낸 개수로 레벨이 올라요. 레벨이 오르면 상점에 새 색과 장식이 열려요">🌟 <b id="lvName">Lv.1</b> <span class="meter"><i id="lvMeter"></i></span> <span id="lvTxt">0/3</span></div>
   <div class="chip glass res" title="todo 1개를 끝내면 눈덩이 1개 · 트리를 맞히면 별가루 +1">
     <span id="rFlake" hidden>❄️ 0</span><span id="rBall">⚪ 0</span><span id="rDust">✨ 0</span><span id="rGift" title="선물 상자 · 눌러서 보내기 / 받은 선물 보기">🎁 0</span>
   </div>
-  <div class="chip glass" title="눈덩이로 트리를 맞혀 칠한 비율">🎨 눈 덮임 <b id="covTxt">0%</b></div>
-  <button class="chip glass" id="focusChip" title="25분 집중하고 5분 쉬어요 · 끝나면 불꽃놀이">🎯 <b id="focusTxt">집중 25분</b></button>
+  <button class="chip glass" id="focusChip" title="눌러서 집중 시간을 정하고 시작해요">🎯 <b id="focusTxt">집중 25분</b></button>
 </div>
 
 <div class="hud top-right">
@@ -662,6 +670,28 @@ body.wall .tag:not(.me){display:none}
   </div>
 </div>
 
+<div class="modal" id="focusModal">
+  <div class="sheet glass">
+    <h3>🎯 집중 모드</h3>
+    <p class="sub">집중하는 동안 눈이 조용히 내리고, 눈사람과 동물들도 살금살금 움직여요. 시간이 다 되면 화면에 알려 드려요.</p>
+    <div id="fmSetup">
+      <div class="fmrow"><b>집중</b><div class="mchips" id="fmFocus"></div><input type="number" id="fmFocusIn" min="1" max="180">분</div>
+      <div class="fmrow"><b>휴식</b><div class="mchips" id="fmBreak"></div><input type="number" id="fmBreakIn" min="1" max="60">분</div>
+    </div>
+    <div id="fmRun" hidden><div id="fmLeft">25:00</div><p class="sub" id="fmRunSub" style="text-align:center"></p></div>
+    <div class="actions" id="fmActs"></div>
+  </div>
+</div>
+
+<div class="modal" id="focusEndModal">
+  <div class="sheet glass">
+    <div class="big" id="feIcon">☕</div>
+    <h3 id="feTitle">집중 끝!</h3>
+    <p class="sub" id="feSub"></p>
+    <div class="actions" id="feActs"></div>
+  </div>
+</div>
+
 <div class="modal" id="msgModal">
   <div class="sheet glass" style="width:min(400px,calc(100% - 32px))">
     <h3>💬 머리 위 한마디</h3>
@@ -757,7 +787,7 @@ body.wall .tag:not(.me){display:none}
 <div class="modal" id="dataModal">
   <div class="sheet glass" style="width:min(460px,calc(100% - 32px))">
     <h3>💾 내 데이터 옮기기</h3>
-    <p class="sub">todo, 칠한 트리, 레벨, 눈덩이, 별가루, 산 물건을 파일 하나로 저장해요.<br>다른 PC에서 <b>가져오기</b> 하면 그대로 이어서 할 수 있어요.</p>
+    <p class="sub">todo, 칠한 트리, 눈덩이, 별가루, 산 물건을 파일 하나로 저장해요.<br>다른 PC에서 <b>가져오기</b> 하면 그대로 이어서 할 수 있어요.</p>
     <div class="jstatus" id="dataSummary"></div>
     <p class="sub" style="margin:12px 0 0">Jira 로그인 상태는 옮겨지지 않아요. 새 PC에서 한 번 다시 로그인해 주세요.<br><span id="dataWhere"></span></p>
     <div class="actions" style="flex-wrap:wrap">
@@ -774,8 +804,8 @@ body.wall .tag:not(.me){display:none}
 <div class="modal" id="shopModal">
   <div class="sheet glass shop">
     <div class="shophead">
-      <div><h3>눈의 상점 🛍️</h3><p class="sub" style="margin:0">레벨이 오르면 새 물건이 열려요. 별가루 ✨는 트리를 맞히면 모여요.</p></div>
-      <div class="wallet"><span id="wLv">🌟 Lv.1</span><span id="wDust">✨ 0</span><span id="wBall">⚪ 0</span></div>
+      <div><h3>눈의 상점 🛍️</h3><p class="sub" style="margin:0">별가루 ✨로 무엇이든 살 수 있어요. 눈덩이로 트리를 맞히면 모여요.</p></div>
+      <div class="wallet"><span id="wDust">✨ 0</span><span id="wBall">⚪ 0</span></div>
     </div>
     <h4>🎨 눈 색 <small>눈덩이를 던지면 이 색으로 칠해져요</small></h4>
     <div class="sgrid" id="shopPaints"></div>
@@ -833,7 +863,7 @@ body.wall .tag:not(.me){display:none}
 </aside>
 
 <div id="wallMini" class="glass">
-  <span id="wallTxt">🌟 Lv.1 · 🎨 0%</span>
+  <span id="wallTxt">⚪ 0 · ✨ 0</span>
   <button id="wallAdd" title="todo 추가">＋</button>
   <button id="wallUi" title="메뉴 보기/숨기기">☰</button>
 </div>
@@ -1550,7 +1580,7 @@ const playAnim = (s, a) => { s.userData.anim = a; s.userData.animT = 0; };
 function animSnowman(s, dt, t){
   const u = s.userData; let bob = Math.sin(t*2 + u.phase)*.015, spin = 0;
   let aR = -.95 + Math.sin(t*1.5 + u.phase)*.07, aL = .95 - Math.sin(t*1.5 + u.phase + 1)*.07, aRx = 0;
-  if (u.walking) bob = Math.abs(Math.sin(t*7 + u.phase))*.1;
+  if (u.walking) bob = Math.abs(Math.sin((s === player ? t : walkT)*7 + u.phase))*.1;
   if (u.windup > 0 && !u.anim) { aR = -.25; aRx = -1.6*u.windup; }
   if (u.anim) { u.animT += dt; const k = u.animT;
     if (u.anim === 'wave') { aR = -2.4 + Math.sin(k*14)*.35; if (k > 1.5) u.anim = null; }
@@ -1587,7 +1617,10 @@ const meLabel = addLabel(player, '<b>나</b>포근한 눈뭉치', 'me', .05); //
 const cabinLabelsInit = (() => { cabinGroups.forEach(g => cabinLabels.push(addLabel(g, '', 'house', 4.3))); })();
 const npcs = []; // 동료(친구 숲 멤버)의 눈사람이 여기에 들어와요
 const CHATTER = ['💗','❄️','🎄','✨','👋','메리 크리스마스!','코코아 마실 사람? ☕','오늘도 화이팅!','트리 예쁘다 🎨','눈 온다~','todo 끝내고 눈싸움!'];
-function updateNpcs(dt, t){
+/* 눈사람·동물은 느긋하게 걸어요. 집중 중에는 더 살금살금 (걸음 박자도 같이 느려져요) */
+function moveK(){ return .6 * (typeof AMB !== 'undefined' && AMB && AMB.focus && AMB.focus.mode === 'focus' ? .45 : 1); }
+var walkT = 0;
+function updateNpcs(dt, t){ walkT += dt*moveK();
   for (const n of npcs) {
     if (!n.s.visible) continue;
     if (n.home) { n.s.userData.walking = false; n.s.position.copy(n.home);
@@ -1595,7 +1628,7 @@ function updateNpcs(dt, t){
     n.pause -= dt; let walking = n.pause < 0; if (n.pause < -7 - Math.random()*4) n.pause = 2 + Math.random()*3;
     if (mode === 'throw' && Math.cos(n.a - throwAng) > .45) { walking = true; n.sp = n.base * (Math.sin(n.a - throwAng) >= 0 ? 1 : -1) * 2.2; } // 던질 때는 앞을 비켜줘요
     else n.sp = n.base * Math.sign(n.sp);
-    if (walking) n.a += n.sp*dt;
+    if (walking) n.a += n.sp*dt*(mode === 'throw' ? 1 : moveK());
     n.s.userData.walking = walking; n.s.position.set(Math.sin(n.a)*n.R, 0, Math.cos(n.a)*n.R);
     const face = walking ? n.a + Math.sign(n.sp)*Math.PI/2 : Math.atan2(camera.position.x - n.s.position.x, camera.position.z - n.s.position.z);
     let d = face - n.s.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); n.s.rotation.y += d*Math.min(1, dt*4);
@@ -1687,12 +1720,12 @@ function updateCritters(dt, t){
     else if (c.pause > 0) c.pause -= dt;
     else { const dx = c.target.x - g.position.x, dz = c.target.z - g.position.z, d = Math.hypot(dx, dz);
       if (d < .4) { c.pause = (c.kind === 'santa' ? 2 : 1) + Math.random()*4; c.target = critTarget(); }
-      else { moving = true; const st = Math.min(d, c.speed*dt); let nx = g.position.x + dx/d*st, nz = g.position.z + dz/d*st;
+      else { moving = true; const st = Math.min(d, c.speed*dt*moveK()); let nx = g.position.x + dx/d*st, nz = g.position.z + dz/d*st;
         const r = Math.hypot(nx, nz); if (r < 6.6) { nx *= 6.6/r; nz *= 6.6/r; }
         g.position.x = nx; g.position.z = nz; let dr = Math.atan2(dx, dz) - g.rotation.y; g.rotation.y += Math.atan2(Math.sin(dr), Math.cos(dr))*Math.min(1, dt*5); } }
     const gy = groundY(g.position.x, g.position.z); c.hop = Math.max(0, (c.hop || 0) - dt*1.6);
-    g.position.y = gy + (c.kind === 'deer' && moving ? Math.abs(Math.sin(t*9 + c.phase))*.12 : 0) + Math.sin(c.hop*Math.PI)*.6;
-    const sw = moving ? Math.sin(t*(c.kind === 'deer' ? 9 : 6) + c.phase) : 0;
+    g.position.y = gy + (c.kind === 'deer' && moving ? Math.abs(Math.sin(walkT*9 + c.phase))*.12 : 0) + Math.sin(c.hop*Math.PI)*.6;
+    const sw = moving ? Math.sin(walkT*(c.kind === 'deer' ? 9 : 6) + c.phase) : 0;
     c.legs.forEach((l, i) => { l.rotation.x = sw*(i % 2 ? -1 : 1)*(c.kind === 'deer' ? .55 : .4); });
     if (c.head) c.head.rotation.x = !moving && c.pause > 0 ? Math.min(.5, c.head.rotation.x + dt) : Math.max(0, c.head.rotation.x - dt*2);
     if (c.hat) c.hat.rotation.z = -.2 + Math.sin(t*3 + c.phase)*.08; }
@@ -1903,7 +1936,7 @@ function updateFlying(dt){
 }
 let lastMilestone = Math.floor(coverPct/25);
 function checkCoverMilestone(){ const m = Math.floor(coverPct/25); if (m > lastMilestone) { lastMilestone = m;
-  toast(m >= 4 ? '🎨 트리가 눈으로 가득 덮였어요!' : `🎨 트리의 ${m*25}%가 눈으로 덮였어요`); chime([1046.5, 1318.5, 1568]); } }
+  if (m >= 4) { toast('🎨 트리가 눈으로 가득 덮였어요!'); chime([1046.5, 1318.5, 1568]); } } }
 function bump(id){ const el = $(id); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
 
 // ---- 오너먼트 걸기 ----
@@ -1930,7 +1963,6 @@ function unplace(pid){ const i = G.placed.findIndex(p => p.id === pid); if (i < 
    ========================================================= */
 function award(){ // 완료/해제 변화만 반영 (빼거나 정리해도 받은 보상은 유지)
   let gained = 0, lost = 0, made = 0;
-  const lv0 = levelOf(G.done);
   for (const t of todos) {
     const name = short(t.text, 18);
     if (t.done && !t.rw) { t.rw = 1; gained++; G.flakeSrc.push(name);
@@ -1945,17 +1977,7 @@ function award(){ // 완료/해제 변화만 반영 (빼거나 정리해도 받�
   const delta = gained - lost; if (!delta) return { gained, made };
   G.done = Math.max(0, G.done + delta); syncCounts(); if (delta > 0) try { addFireLog(delta); } catch {}
   saveGame();
-  const lv1 = levelOf(G.done); if (lv1 > lv0) levelUp(lv1);
   return { gained, made };
-}
-function levelUp(l){
-  const opened = [...PAINTS, ...ORNS, ...DECOR].filter(x => x.lv === l).map(x => x.name);
-  later(.6, () => {
-    toast(`🌟 Lv.${l}! 상점에 새로 열렸어요: ${opened.join(', ')}`, { label:'상점 가기', fn:openShop });
-    chime([784, 1046.5, 1318.5, 1568, 2093]);
-    floatText(player.position.clone().add(new THREE.Vector3(0, 2.9, 0)), `LEVEL UP! Lv.${l}`, 'big');
-    [player, ...npcs.map(n => n.s)].forEach((s, i) => later(.2 + i*.12, () => playAnim(s, 'cheer')));
-  });
 }
 let wasAllDone = false;
 function sync({ quiet = false } = {}){
@@ -1971,16 +1993,12 @@ function sync({ quiet = false } = {}){
 function updateHud(){
   const total = todos.length, done = todos.filter(t => t.done).length, pending = total - done;
   $('remainTxt').textContent = total === 0 ? 'todo를 담아보세요' : pending ? `남은 todo ${pending}개` : '모두 끝냈어요! 🎉';
-  const L = levelOf(G.done), next = LV[L];
-  $('lvName').textContent = `Lv.${L}`;
-  $('lvTxt').textContent = next !== undefined ? `${G.done}/${next}` : 'MAX';
-  $('lvMeter').style.width = (next !== undefined ? (G.done - LV[L-1]) / (next - LV[L-1]) * 100 : 100) + '%';
   $('rFlake').textContent = `❄️ ${G.flakes}`; $('rBall').textContent = `⚪ ${G.balls}`; $('rDust').textContent = `✨ ${G.dust}`; $('rGift').textContent = '🎁 ' + (G.gifts || 0);
-  $('covTxt').textContent = Math.round(coverPct) + '%'; $('throwCnt').textContent = G.balls;
+  $('throwCnt').textContent = G.balls;
   $('throwBtn').classList.toggle('empty', !G.balls);
   $('throwBtn').classList.toggle('nudge', G.balls > 0 && lsGet(STORE + ':throwTipDone') !== '1'); // 눈덩이가 생겼는데 아직 한 번도 안 던졌다면 버튼이 깜빡여요
   if (!G.balls && mode === 'throw' && !flying.length) later(.8, () => { if (!G.balls && mode === 'throw' && !flying.length) { toast('⚪ 눈덩이를 다 던졌어요 · todo를 끝내면 또 생겨요'); setMode('view'); } });
-  $('wallTxt').textContent = `🌟 Lv.${L} · 🎨 ${Math.round(coverPct)}% · ⚪ ${G.balls}`;
+  $('wallTxt').textContent = `⚪ ${G.balls} · ✨ ${G.dust}`;
   const all = total > 0 && pending === 0; if (all && !wasAllDone) celebrate(); wasAllDone = all;
 }
 function celebrate(){ later(.4, () => { toast('🎉 바구니의 todo를 모두 끝냈어요!'); chime([1046.5, 1318.5, 1568, 2093, 2637]);
@@ -2385,8 +2403,8 @@ function shopItem({ icon, color, rainbow, grad, name, desc, state, btn, ghostBtn
 }
 function buy(price){ if (G.dust < price) { toast(`✨ 별가루가 ${price - G.dust}개 부족해요 · 트리를 맞혀서 모아요`); return false; } G.dust -= price; return true; }
 function renderShop(){
-  const L = levelOf(G.done);
-  $('wLv').textContent = `🌟 Lv.${L}`; $('wDust').textContent = `✨ ${G.dust}`; $('wBall').textContent = `⚪ ${G.balls}`;
+  const L = 99; // 레벨 없이 모두 열려 있어요 · 별가루만 있으면 살 수 있어요
+  $('wDust').textContent = `✨ ${G.dust}`; $('wBall').textContent = `⚪ ${G.balls}`;
   const P = $('shopPaints'); P.innerHTML = '';
   for (const p of PAINTS) { const owned = G.paints.includes(p.id), locked = L < p.lv, using = G.paint === p.id;
     P.appendChild(shopItem({ color:p.hex, rainbow:!p.hex && !p.pal, grad:p.pal, name:p.name,
@@ -2512,7 +2530,7 @@ cv.addEventListener('pointerup', e => {
 });
 cv.addEventListener('pointercancel', () => { pull = null; player.userData.windup = 0; clearPreview(); });
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (window.giftDraft) { window.giftDraft = null; document.body.classList.remove('giftplacing'); toast('🎁 선물 놓기를 취소했어요 (상자는 그대로 있어요)'); } $('santaModal').classList.remove('open'); closeAdd(); closeImport(); $('jiraModal').classList.remove('open'); $('dataModal').classList.remove('open'); closeShop(); closeDetail(); $('msgModal').classList.remove('open'); $('threadModal').classList.remove('open'); $('forestModal').classList.remove('open'); $('friendModal').classList.remove('open'); $('drawer').classList.remove('open');
+  if (e.key === 'Escape') { if (window.giftDraft) { window.giftDraft = null; document.body.classList.remove('giftplacing'); toast('🎁 선물 놓기를 취소했어요 (상자는 그대로 있어요)'); } $('santaModal').classList.remove('open'); $('focusModal').classList.remove('open'); $('focusEndModal').classList.remove('open'); closeAdd(); closeImport(); $('jiraModal').classList.remove('open'); $('dataModal').classList.remove('open'); closeShop(); closeDetail(); $('msgModal').classList.remove('open'); $('threadModal').classList.remove('open'); $('forestModal').classList.remove('open'); $('friendModal').classList.remove('open'); $('drawer').classList.remove('open');
     if (mode !== 'view') { placingId = null; setMode('view'); } return; }
   if (/input|textarea/i.test(document.activeElement?.tagName || '')) return;
   if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openAdd(); }
@@ -2550,7 +2568,7 @@ function askText(title, sub, ph, val){ return new Promise(res => {
   m.classList.add('open'); setTimeout(() => { inp.focus(); inp.select(); }, 50); }); }
 function openData(){
   $('myIdTxt').textContent = (sess && sess.uid) || '숲에 들어가면 생겨요';
-  $('dataSummary').textContent = `todo ${todos.length}개 · Lv.${levelOf(G.done)} · ⚪ ${G.balls} · ✨ ${G.dust} · 🎨 ${Math.round(coverPct)}% · 건 오너먼트 ${G.placed.length}개 · 장식 ${G.decor.length}개`;
+  $('dataSummary').textContent = `todo ${todos.length}개 · ⚪ ${G.balls} · ✨ ${G.dust} · 건 오너먼트 ${G.placed.length}개 · 장식 ${G.decor.length}개`;
   $('dataModal').classList.add('open');
 }
 function exportData(){
@@ -2580,7 +2598,7 @@ function importData(file){
   r.readAsText(file);
 }
 function resetData(){
-  if (!confirm(`정말 처음부터 다시 할까요?\n\n지금 todo ${todos.length}개, 칠한 트리, 레벨, 눈덩이 ${G.balls}개, 별가루 ${G.dust}개, 산 물건이 모두 지워져요.\n먼저 💾 내보내기로 백업해 두면 나중에 되돌릴 수 있어요.`)) return;
+  if (!confirm(`정말 처음부터 다시 할까요?\n\n지금 todo ${todos.length}개, 칠한 트리, 눈덩이 ${G.balls}개, 별가루 ${G.dust}개, 산 물건이 모두 지워져요.\n먼저 💾 내보내기로 백업해 두면 나중에 되돌릴 수 있어요.`)) return;
   try { [STORE, GKEY, STORE + ':jiraSyncedAt'].forEach(k => localStorage.removeItem(k)); } catch {}
   location.reload(); // 소리·Jira 주소 설정과 Jira 로그인은 그대로 둬요
 }
@@ -2831,13 +2849,13 @@ function syncFolks(){
     if (n.friend && !others.some(m => m.user_id === n.uid)) { labels.delete(n.label); n.label.el.remove(); labels.delete(n.bubble); n.bubble.el.remove(); if (n.doneTag) { labels.delete(n.doneTag); n.doneTag.el.remove(); } scene.remove(n.s); npcs.splice(i, 1); } }
   for (const m of others) { const n = npcs.find(x => x.uid === m.user_id) || makeFolk(m), rank = members.indexOf(m), on = isOnline(m);
     n.m = m; n.home = on ? null : (() => { let seat = null; try { const k = others.filter(o => !isOnline(o)).indexOf(m); seat = k >= 0 && k < fireSeats.length ? fireSeats[k].clone() : null; } catch {} n.atFire = !!seat; return seat || (rank >= cabinSpots.length ? null : doorPos(rank)); })();
-    setTag(n.label.el, m.nickname, (on ? '' : '💤 ') + 'Lv.' + m.level); setBubble(n.bubble.el, m.tree && m.tree.msg); setDoneTag(n); dress(n.s, m.tree && m.tree.look); }
+    setTag(n.label.el, m.nickname, on ? '' : '💤'); setBubble(n.bubble.el, m.tree && m.tree.msg); setDoneTag(n); dress(n.s, m.tree && m.tree.look); }
   houseOwner = []; members.forEach((m, rank) => { if (rank < cabinGroups.length) houseOwner[HOUSE_ORDER[rank]] = m; });
   applyHouses(); applyHomes(); setTag(meLabel.el, '나', F ? F.nick : (lsGet(STORE + ':nick') || '포근한 눈뭉치')); $('pname').textContent = visiting ? '🧭 ' + visiting.name + ' 구경 중' : F ? '🌲 ' + F.name : '🏠 내 트리'; updateSignposts(); try { updateMtnLabels(); updatePubChip(); renderGiftBoxes(); } catch {} renderChat(); markBubbles();
 }
 function applyHouses(){
   cabinGroups.forEach((g, i) => { const m = houseOwner[i], L = cabinLabels[i], warm = g.userData.warm; L.el.innerHTML = '';
-    if (m) { setTag(L.el, '🏠 ' + m.nickname + (m.user_id === myUid() ? ' (나)' : ''), 'Lv.' + m.level); g.userData.warmBase = isOnline(m) ? 2.6 : .3; }
+    if (m) { setTag(L.el, '🏠 ' + m.nickname + (m.user_id === myUid() ? ' (나)' : ''), ''); g.userData.warmBase = isOnline(m) ? 2.6 : .3; }
     else if (!F && !visiting && i === HOUSE_ORDER[0]) { setTag(L.el, '🏠 내 집', ''); g.userData.warmBase = 2.6; }
     else g.userData.warmBase = F ? .45 : 2.6; warm.emissiveIntensity = g.userData.warmBase; }); // 숲에 들어가 있으면 빈 집은 불이 꺼져 있어요
   applyWindows();
@@ -2869,7 +2887,6 @@ async function forestPush(force){
   if (!force && key === lastPushKey && Date.now() - lastPushAt < 60000) return;
   await sb('PATCH', '/rest/v1/members?forest_id=eq.' + f.forestId + '&user_id=eq.' + myUid(), { ...st, updated_at:new Date().toISOString() });
   lastPushKey = key; lastPushAt = Date.now();
-  if (f.lastLevel != null && st.level > f.lastLevel) await sb('POST', '/rest/v1/events', { forest_id:f.forestId, kind:'levelup', payload:{ level:st.level } });
   if (f.lastLevel !== st.level) { f.lastLevel = st.level; saveF(); }
 }
 async function forestPoll(){
@@ -2895,7 +2912,7 @@ async function forestPoll(){
       if (from) { from.tree = { ...(from.tree || {}), lastDone:{ t, at:Date.now() } }; if (n) { setDoneTag(n); n.doneTag.el.classList.remove('pop'); void n.doneTag.el.offsetWidth; n.doneTag.el.classList.add('pop'); } }
       toast('🎉 ' + name + ' 님이 ' + (t ? '「' + short(t, 18) + '」' : 'todo 하나를') + ' 끝냈어요!', from ? { label:'👏 응원', fn:() => sendFolk(from, 'heart') } : null); chime([1046.5, 1318.5, 1568]);
       if (n) { playAnim(n.s, 'hop'); for (let i = 0; i < 4; i++) later(i*.18, () => floatText(n.s.position.clone().add(new THREE.Vector3((Math.random()-.5)*1.2, 2.6 + Math.random()*.5, 0)), ['🎉', '✨', '⭐', '❄️'][i])); }
-    } else if (ev.kind === 'levelup' && !ev.to_user) toast('🎉 ' + name + ' 님이 Lv.' + ((ev.payload && ev.payload.level) || '?') + ' 이 됐어요'); }
+    } }
   if (evs.length) saveF();
 }
 // 지금 안 보고 있는 숲: 1분마다 내 상태만 올리고(그 숲에서도 접속 중으로 보이게), 새 글·칠하기가 있으면 빨간 점만 띄워요. 읽은 위치는 그 숲을 열 때 처리해요
@@ -3032,14 +3049,14 @@ function renderForest(){
   tab('＋ 숲 추가', forestView === 'add', false, () => { forestView = 'add'; renderForest(); });
   box.append(tabs);
   if (!F && forestView !== 'add' && FS.list.length) {
-    box.append(h('h3', '', '🏠 내 트리'), h('p', 'sub', '혼자 칠하는 나만의 트리예요. 위에서 숲을 고르면 그 숲의 트리와 동료들이 보여요. 레벨·별가루·눈사람 옷·한마디는 어느 숲에서나 같아요.'));
+    box.append(h('h3', '', '🏠 내 트리'), h('p', 'sub', '혼자 칠하는 나만의 트리예요. 위에서 숲을 고르면 그 숲의 트리와 동료들이 보여요. 별가루·눈사람 옷·한마디는 어느 숲에서나 같아요.'));
     return; }
   if (!F || forestView === 'add') {
     box.append(h('h3', '', FS.list.length ? '＋ 숲 추가' : '🌲 친구 숲'));
     if (FS.list.length) box.append(h('p', 'sub', '숲은 여러 개 둘 수 있어요 (예: 회사 팀, 친구들). 숲마다 트리·동료·채팅이 따로예요.'));
     box.append(h('p', 'sub', '🧭 새로 만든 숲은 이웃에게 공개돼요 (트리·눈사람·집만 보여요). 숲 안의 🌲 창에서 끌 수 있어요.'));
     const sub = h('p', 'sub', '동료와 한 숲에 모이면 서로의 눈사람과 집이 광장에 나타나요. 인사 👋 와 하트 ❤️ 도 보낼 수 있어요.'); box.append(sub);
-    box.append(h('p', 'sub fsafe', '🌲 같은 숲 사람끼리 하나의 트리를 같이 칠해요. 이름표·색·레벨·눈 덮임과 todo 제목이 서로 보여요 (카드에서 🔒로 숨길 수 있어요). 링크·메모·하위 todo는 올라가지 않아요.'));
+    box.append(h('p', 'sub fsafe', '🌲 같은 숲 사람끼리 하나의 트리를 같이 칠해요. 이름표·색과 todo 제목이 서로 보여요 (카드에서 🔒로 숨길 수 있어요). 링크·메모·하위 todo는 올라가지 않아요.'));
     const nf = h('div', 'field'); nf.append(h('label', '', '내 이름표'));
     const ni = h('input', 'text'); ni.id = 'fNick'; ni.maxLength = 20; ni.placeholder = '동료들이 보게 될 이름'; ni.value = lsGet(STORE + ':nick') || String((jiraState && jiraState.user) || '').split('/')[0].trim(); nf.append(ni, colorRow()); box.append(nf);
     const mk = h('div', 'field'); mk.append(h('label', '', '새 숲 만들기'));
@@ -3074,7 +3091,7 @@ function renderForest(){
   const ul = h('div', 'fmembers');
   members.forEach((m, rank) => { const on = isOnline(m), me = m.user_id === myUid(), r = h('button', 'fm');
     const dot = h('i', 'fdot' + (on ? ' on' : '')); dot.style.setProperty('--c', m.color);
-    const nm = h('span', 'fname', m.nickname + (me ? ' (나)' : '')), st = h('small', '', 'Lv.' + m.level + ' · 끝낸 ' + m.done_count + '개' + (on ? '' : ' · 💤'));
+    const nm = h('span', 'fname', m.nickname + (me ? ' (나)' : '')), st = h('small', '', '끝낸 ' + m.done_count + '개' + (on ? '' : ' · 💤'));
     r.append(dot, nm, st); r.onclick = () => { $('forestModal').classList.remove('open'); openFriend(m.user_id); }; ul.append(r); });
   if (!members.length) ul.append(h('p', 'sub', '불러오는 중…'));
   box.append(ul);
@@ -3360,7 +3377,7 @@ function openFriend(uid){
   top.append(dot, h('div', '', h('h3', '', m.nickname + (me ? ' (나)' : '')), h('small', 'fstate', (m.tree && m.tree.seenAt && !me) ? (Date.now() - m.tree.seenAt < 20*60000 ? '🟢 지금 숲에 있어요' : '💤 마지막 방문 ' + ago(m.tree.seenAt)) : on ? '🟢 지금 숲에 있어요' : '💤 자리를 비웠어요'))); box.append(top);
   if (m.tree && m.tree.msg) box.append(h('div', 'fsay', '💬 ' + m.tree.msg));
   const g = h('div', 'fstats');
-  [['⭐', 'Lv.' + m.level, '레벨'], ['✅', m.done_count + '개', '끝낸 todo'], ['🎨', Math.round(m.coverage) + '%', '눈 덮임'], ['⚪', m.balls + '개', '눈덩이']].forEach(([i, v, l]) => g.append(h('div', 'fstat', h('span', '', i), h('b', '', v), h('small', '', l))));
+  [['✅', m.done_count + '개', '끝낸 todo'], ['⚪', m.balls + '개', '눈덩이']].forEach(([i, v, l]) => g.append(h('div', 'fstat', h('span', '', i), h('b', '', v), h('small', '', l))));
   box.append(g);
   { const list = me ? shareList() : (Array.isArray(m.todos) ? m.todos : []);
     box.append(h('div', 'fh', '📋 ' + (me ? '동료에게 이렇게 보여요' : m.nickname + ' 님의 todo') + (list.length ? ' · ' + list.filter(x => !x.d).length + '개 남음' : '')));
@@ -3754,7 +3771,7 @@ function updateWeather(dt){
   if (AMB.stormLeft > 0) { AMB.stormLeft -= dt; if (AMB.stormLeft <= 0) AMB.nextStorm = 900 + Math.random()*1500; }
   else { AMB.nextStorm -= dt; if (AMB.nextStorm <= 0) { AMB.stormLeft = 180 + Math.random()*120; if (!WALL && Math.random() < .5) toast('🌨️ 함박눈이 내려요'); } }
   const want = AMB.stormLeft > 0 ? 1 : 0; AMB.storm += (want - AMB.storm)*Math.min(1, dt*.25);
-  const calm = AMB.focus && AMB.focus.mode === 'focus' ? .55 : 1;
+  const calm = AMB.focus && AMB.focus.mode === 'focus' ? .35 : 1;
   snowMul = (1 + AMB.storm*1.4)*calm; snowMat.size = .13 + AMB.storm*.07; scene.fog.density = .0145 + AMB.storm*.008;
 }
 
@@ -3845,12 +3862,12 @@ function updateVisitors(dt, t){ nextVisitor -= dt; if (nextVisitor <= 0) { spawn
   for (let i = visitors.length - 1; i >= 0; i--) { const v = visitors[i], g = v.g; v.stop = Math.max(0, (v.stop || 0) - dt);
     if (!v.stop) { const dx = v.to.x - g.position.x, dz = v.to.z - g.position.z, d = Math.hypot(dx, dz);
       if (d < .5) { scene.remove(g); visitors.splice(i, 1); continue; }
-      let nx = g.position.x + dx/d*v.speed*dt, nz = g.position.z + dz/d*v.speed*dt; const r = Math.hypot(nx, nz); if (r < 7) { nx *= 7/r; nz *= 7/r; }
+      const vs = v.speed*dt*moveK(); let nx = g.position.x + dx/d*vs, nz = g.position.z + dz/d*vs; const r = Math.hypot(nx, nz); if (r < 7) { nx *= 7/r; nz *= 7/r; }
       const fd = Math.hypot(nx - FIRE.x, nz - FIRE.z); if (fd < 2.4) { nx = FIRE.x + (nx - FIRE.x)/fd*2.4; nz = FIRE.z + (nz - FIRE.z)/fd*2.4; }
       g.position.x = nx; g.position.z = nz; g.rotation.y = Math.atan2(dx, dz); }
     const gy = groundY(g.position.x, g.position.z);
-    if (v.kind === 'rabbit') g.position.y = gy + (v.stop ? 0 : Math.abs(Math.sin(t*7 + v.ph))*.35);
-    else { g.position.y = gy; g.rotation.z = v.stop ? 0 : Math.sin(t*6 + v.ph)*.14; } }
+    if (v.kind === 'rabbit') g.position.y = gy + (v.stop ? 0 : Math.abs(Math.sin(walkT*7 + v.ph))*.35);
+    else { g.position.y = gy; g.rotation.z = v.stop ? 0 : Math.sin(walkT*6 + v.ph)*.14; } }
 }
 function clickVisitor(v){ v.stop = 2.5; chime([1568, 2093]); floatText(v.g.position.clone().add(new THREE.Vector3(0, 1.3, 0)), v.kind === 'rabbit' ? ['🐰 깡총!', '🥕?', '❤️'][Math.floor(Math.random()*3)] : ['🐧 뒤뚱뒤뚱', '🐟?', '❄️'][Math.floor(Math.random()*3)]); }
 
@@ -3891,20 +3908,50 @@ function fireworks(n = 5){ for (let i = 0; i < n; i++) later(i*.45 + Math.random
   burst(p, { count:90, color:c, speed:7, size:.5, life:1.9, gravity:-2.2, up:1 }); burst(p, { count:30, color:[2.6, 2.4, 2], speed:3, size:.3, life:1.2, gravity:-1.5, up:1 }); if (i === 0) chime([523.25, 659.25, 783.99, 1046.5]); }); }
 
 /* ---- 집중 모드(25분) → 쉬는 시간(5분) ---- */
-const FOCUS_MIN = 25, BREAK_MIN = 5;
-function focusLoad(){ try { const f = JSON.parse(lsGet(STORE + ':focus') || 'null'); if (f && f.end > Date.now() - 1000) AMB.focus = f; } catch {} }
+/* 집중 시간은 직접 정해요 (기본 25분 집중 · 5분 휴식). 끝나면 화면 가운데 알림 + OS 알림 + 작업표시줄 깜빡임 */
+function focusCfg(){ let c = {}; try { c = JSON.parse(lsGet(STORE + ':focusCfg') || '{}') || {}; } catch {}
+  const cl = (v, d, mx) => { v = Math.round(+v); return v >= 1 && v <= mx ? v : d; }; return { focus:cl(c.focus, 25, 180), brk:cl(c.brk, 5, 60) }; }
+function focusCfgSave(c){ lsSet(STORE + ':focusCfg', JSON.stringify(c)); }
+function focusLoad(){ try { const f = JSON.parse(lsGet(STORE + ':focus') || 'null'); if (f && f.end) AMB.focus = f; } catch {} }
 function focusSave(){ AMB.focus ? lsSet(STORE + ':focus', JSON.stringify(AMB.focus)) : localStorage.removeItem(STORE + ':focus'); }
-function focusStart(mode = 'focus'){ AMB.focus = { mode, end:Date.now() + (mode === 'focus' ? FOCUS_MIN : BREAK_MIN)*60000 }; focusSave(); renderFocus(); applySky(true);
-  if (mode === 'focus') toast('🎯 ' + FOCUS_MIN + '분 집중 시작! 눈이 조용히 내려요'); }
+function focusStart(mode = 'focus', min){ const c = focusCfg(); min = min || (mode === 'focus' ? c.focus : c.brk);
+  AMB.focus = { mode, min, end:Date.now() + min*60000 }; focusSave(); renderFocus(); applySky(true); $('focusEndModal').classList.remove('open');
+  if (mode === 'focus') toast('🎯 ' + min + '분 집중 시작! 눈이 조용히 내려요'); else toast('☕ ' + min + '분 쉬어 가요'); }
 function focusStop(){ AMB.focus = null; focusSave(); renderFocus(); applySky(true); }
-function focusDone(){ const was = AMB.focus && AMB.focus.mode;
-  if (was === 'focus') { fireworks(6); AMB.boost = 1.6; toast('☕ ' + FOCUS_MIN + '분 집중 끝! ' + BREAK_MIN + '분 쉬어 가요'); osNotify('☕ 쉬는 시간이에요', FOCUS_MIN + '분 집중 끝! 잠깐 쉬어 가요'); focusStart('break'); }
-  else { focusStop(); toast('🎯 다시 집중해 볼까요?', { label:'25분 시작', fn:() => focusStart('focus') }); osNotify('🎯 쉬는 시간 끝', '다시 집중해 볼까요?'); } }
+function focusAttention(title, body){ chime([784, 1046.5, 1318.5, 1568]); later(.7, () => chime([1046.5, 1318.5, 1568, 2093]));
+  try { osNotify(title, body); } catch {}
+  try { if (window.desktop && window.desktop.attention) window.desktop.attention(); } catch {} }
+function focusDone(){ const f = AMB.focus; if (!f) return; const c = focusCfg(), min = f.min || (f.mode === 'focus' ? c.focus : c.brk);
+  AMB.focus = null; focusSave(); renderFocus(); applySky(true);
+  const acts = $('feActs'); acts.innerHTML = ''; const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = txt; b.onclick = () => { $('focusEndModal').classList.remove('open'); fn && fn(); }; acts.append(b); };
+  if (f.mode === 'focus') { fireworks(6); AMB.boost = 1.6;
+    $('feIcon').textContent = '☕'; $('feTitle').textContent = min + '분 집중 끝! 수고했어요'; $('feSub').textContent = '잠깐 일어나서 쉬어 가요. 물 한 잔 어때요?';
+    btn('그만', '', null); btn('🎯 한 번 더 집중', '', () => focusStart('focus')); btn('☕ ' + c.brk + '분 쉬기', 'cta', () => focusStart('break'));
+    focusAttention('🎯 ' + min + '분 집중 끝!', '수고했어요 · 잠깐 쉬어 가요 ☕'); }
+  else { $('feIcon').textContent = '🎯'; $('feTitle').textContent = '쉬는 시간 끝!'; $('feSub').textContent = '다시 집중해 볼까요?';
+    btn('나중에', '', null); btn('🎯 ' + c.focus + '분 집중', 'cta', () => focusStart('focus'));
+    focusAttention('☕ 쉬는 시간 끝', '다시 집중해 볼까요? 🎯'); }
+  $('focusModal').classList.remove('open'); $('focusEndModal').classList.add('open'); }
+const mmss = ms => { ms = Math.max(0, ms); return Math.floor(ms/60000) + ':' + String(Math.floor(ms/1000) % 60).padStart(2, '0'); };
 function renderFocus(){ const b = $('focusChip'); if (!b) return; const f = AMB.focus; b.classList.toggle('on', !!f); document.body.classList.toggle('focusing', !!(f && f.mode === 'focus'));
-  if (!f) { $('focusTxt').textContent = '집중 25분'; b.firstChild.textContent = '🎯 '; return; }
-  const left = Math.max(0, f.end - Date.now()), mm = Math.floor(left/60000), ss = Math.floor(left/1000) % 60;
-  b.firstChild.textContent = f.mode === 'focus' ? '🎯 ' : '☕ '; $('focusTxt').textContent = (f.mode === 'focus' ? '집중 ' : '휴식 ') + mm + ':' + String(ss).padStart(2, '0'); }
-if ($('focusChip')) $('focusChip').onclick = () => { if (!AMB.focus) focusStart('focus'); else if (confirm(AMB.focus.mode === 'focus' ? '집중을 그만할까요?' : '쉬는 시간을 끝낼까요?')) focusStop(); };
+  if (!f) { $('focusTxt').textContent = '집중 ' + focusCfg().focus + '분'; b.firstChild.textContent = '🎯 '; b.title = '눌러서 집중 시간을 정하고 시작해요'; }
+  else { b.firstChild.textContent = f.mode === 'focus' ? '🎯 ' : '☕ '; $('focusTxt').textContent = (f.mode === 'focus' ? '집중 ' : '휴식 ') + mmss(f.end - Date.now()); b.title = '눌러서 남은 시간 보기 · 그만하기'; }
+  if (f && $('focusModal').classList.contains('open')) $('fmLeft').textContent = mmss(f.end - Date.now()); }
+function renderFocusModal(){ const f = AMB.focus, c = focusCfg(), acts = $('fmActs'); acts.innerHTML = '';
+  const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = txt; b.onclick = fn; acts.append(b); };
+  $('fmSetup').hidden = !!f; $('fmRun').hidden = !f;
+  if (f) { $('fmLeft').textContent = mmss(f.end - Date.now()); $('fmRunSub').textContent = f.mode === 'focus' ? '🎯 집중하는 중이에요' : '☕ 쉬는 중이에요';
+    btn(f.mode === 'focus' ? '집중 그만하기' : '휴식 끝내기', '', () => { focusStop(); $('focusModal').classList.remove('open'); });
+    btn('+5분', '', () => { f.end += 5*60000; f.min = (f.min || 0) + 5; focusSave(); renderFocus(); });
+    btn('닫기', 'cta', () => $('focusModal').classList.remove('open')); return; }
+  const chips = (id, list, key, inId) => { const box = $(id); box.innerHTML = ''; for (const v of list) { const b = document.createElement('button'); b.textContent = v + '분'; b.classList.toggle('on', c[key] === v);
+      b.onclick = () => { c[key] = v; focusCfgSave(c); renderFocusModal(); }; box.append(b); }
+    const inp = $(inId); inp.value = c[key]; inp.onchange = () => { const v = Math.round(+inp.value), mx = key === 'focus' ? 180 : 60; if (v >= 1 && v <= mx) { c[key] = v; focusCfgSave(c); } renderFocusModal(); }; };
+  chips('fmFocus', [15, 25, 45, 60, 90], 'focus', 'fmFocusIn'); chips('fmBreak', [5, 10, 15], 'brk', 'fmBreakIn');
+  btn('취소', '', () => $('focusModal').classList.remove('open'));
+  btn('🎯 ' + c.focus + '분 집중 시작', 'cta', () => { $('focusModal').classList.remove('open'); focusStart('focus'); }); renderFocus(); }
+if ($('focusChip')) $('focusChip').onclick = () => { renderFocusModal(); $('focusModal').classList.add('open'); };
+['focusModal', 'focusEndModal'].forEach(id => $(id).addEventListener('click', e => { if (e.target === $(id)) $(id).classList.remove('open'); }));
 setInterval(() => { if (AMB.focus && Date.now() >= AMB.focus.end) focusDone(); renderFocus(); }, 1000);
 focusLoad(); renderFocus();
 
@@ -3923,11 +3970,11 @@ setInterval(() => { applySky(); workRhythm(); }, 30000);
 applySky(true); later(4, workRhythm);
 
 // 점검용 (scripts/test-ambient.js)
-window.__amb = { applySky, addFireLog, flySleigh, spawnVisitor, craftSomething, fireworks, workRhythm, focusSave, renderFocus, AMB, sleigh, visitors, minis, angels, workBubble, camera, controls,
+window.__amb = { focusStart, focusDone, focusCfg, moveK, applySky, addFireLog, flySleigh, spawnVisitor, craftSomething, fireworks, workRhythm, focusSave, renderFocus, AMB, sleigh, visitors, minis, angels, workBubble, camera, controls,
   get fireSize(){ return fireSize; }, get snowMul(){ return snowMul; }, npcs:() => npcs, labels:() => labels, giftBoxes:() => giftBoxes };
 player.userData.dressKey = null; dress(player, G.look);
 function updatePets(t){ for (const sn of [player, ...npcs.map(n => n.s)]) { const u = sn.userData, p = u.pet; if (!p) continue;
-  const mv = u.walking; p.position.y = mv ? Math.abs(Math.sin(t*8 + u.phase))*.18 : Math.max(0, Math.sin(t*2 + u.phase))*.04; p.rotation.y = mv ? 0 : Math.sin(t*.8 + u.phase)*.5; } }
+  const mv = u.walking; p.position.y = mv ? Math.abs(Math.sin((sn === player ? t : walkT)*8 + u.phase))*.18 : Math.max(0, Math.sin(t*2 + u.phase))*.04; p.rotation.y = mv ? 0 : Math.sin(t*.8 + u.phase)*.5; } }
 function updateAmbient(dt, t){ try { updatePets(t); updateWeather(dt); updateFire(dt, t); updateSleigh(dt, t); updateVisitors(dt, t); updatePrints(dt); updateCrafts(dt); updateFestive(dt, t); } catch (e) { if (!updateAmbient.warned) { updateAmbient.warned = 1; console.warn('ambient', e); } } }
 
 if (!F) for (const s of G.splats) paint(s.k, s.u, s.v, s.c, false); // 숲에 들어가 있으면 같이 쓰는 트리를 서버에서 받아와요
