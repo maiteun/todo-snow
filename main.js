@@ -1,7 +1,7 @@
 // todo snow - 데스크톱 앱 (Electron)
 // - 창을 닫아도 트레이에 남아 있어요
 // - Ctrl+Alt+T: 지금 복사해 둔 링크/글을 바로 todo 바구니에 담아요
-const { app, BrowserWindow, Tray, Menu, globalShortcut, clipboard, Notification, nativeImage, ipcMain, shell, session, screen } = require('electron');
+const { app, BrowserWindow, Tray, Menu, globalShortcut, clipboard, Notification, nativeImage, ipcMain, shell, session, screen, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const zlib = require('zlib');
@@ -210,6 +210,9 @@ const UPD_API = 'https://api.github.com/repos/maiteun/todo-snow-download/release
 const updSend = (s) => { updState = s; if (win && !win.isDestroyed()) win.webContents.send('updater', s); };
 const newerV = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 ipcMain.handle('updater:state', () => updState);
+// 맥: 응용 프로그램 폴더로 옮기고 다시 켜요 (Electron 이 격리 경로도 알아서 처리해요)
+ipcMain.handle('updater:moveApp', () => { if (process.platform !== 'darwin' || !app.isPackaged) return false;
+  try { return app.moveToApplicationsFolder({ conflictHandler: () => true }); } catch (e) { logLine('move to Applications fail ' + e); return false; } });
 // 업데이트 화면이 열리면 바로 새 버전을 확인하고 받기 시작해요 (한 시간을 기다리지 않게)
 ipcMain.handle('updater:check', () => { if (process.platform === 'win32' && autoUpdater) autoUpdater.checkForUpdates().catch(() => updSend({ state: 'error' })); else if (process.platform === 'darwin' && app.isPackaged) macCheck(); return true; });
 ipcMain.handle('updater:install', () => {
@@ -217,7 +220,7 @@ ipcMain.handle('updater:install', () => {
   if (process.platform === 'darwin' && macZip) {
     const appPath = path.resolve(process.execPath, '..', '..', '..');
     if (!appPath.endsWith('.app')) return false;
-    try { fs.accessSync(path.dirname(appPath), fs.constants.W_OK); } catch { updSend({ state: 'error', version: updState.version }); return false; }
+    if (macWhere() !== 'ok') { macFail('move', null, macWhere()); return false; }
     const sh = path.join(os.tmpdir(), 'todo-snow-update.sh');
     fs.writeFileSync(sh, [
       '#!/bin/sh', 'PID="$1"; ZIP="$2"; APP="$3"',
@@ -231,13 +234,19 @@ ipcMain.handle('updater:install', () => {
   }
   return false;
 });
+// 맥에서 앱이 어디서 켜졌는지: DMG 창(/Volumes) 이나 macOS 격리 경로(AppTranslocation) 면 업데이트를 덮어쓸 수 없어요
+function macWhere() { const p = path.resolve(process.execPath, '..', '..', '..');
+  if (/\/AppTranslocation\//.test(p)) return 'translocated'; if (p.startsWith('/Volumes/')) return 'dmg';
+  try { fs.accessSync(path.dirname(p), fs.constants.W_OK); } catch { return 'readonly'; } return 'ok'; }
+const macFail = (reason, v, e) => { logLine('mac update fail ' + reason + (e ? ' ' + ((e && e.message) || e) : '')); updSend({ state: 'error', reason, version: v || updState.version }); };
 async function macCheck() {
   if (macBusy || macZip) return; macBusy = true;
   try {
     const r = await fetch(UPD_API, { headers: { 'User-Agent': 'todo-snow-updater', Accept: 'application/vnd.github+json' } }); if (!r.ok) return;
     const j = await r.json(), v = String(j.tag_name || '').replace(/^v/, '');
     if (!v || !newerV(v, app.getVersion())) { updSend({ state: 'none' }); return; }
-    const asset = (j.assets || []).find((a) => a.name.endsWith('-' + process.arch + '.zip')); if (!asset) { updSend({ state: 'error', version: v }); return; }
+    const asset = (j.assets || []).find((a) => a.name.endsWith('-' + process.arch + '.zip')); if (!asset) { macFail('noasset', v); return; }
+    { const w = macWhere(); if (w !== 'ok') { macFail('move', v, w); return; } }
     updSend({ state: 'available', version: v });
     const dest = path.join(os.tmpdir(), asset.name), res = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'todo-snow-updater' } });
     if (!res.ok || !res.body) throw new Error('download ' + res.status);
@@ -247,9 +256,16 @@ async function macCheck() {
     await new Promise((ok, no) => { out.end(); out.on('finish', ok); out.on('error', no); });
     if (total && got !== total) throw new Error('size mismatch');
     macZip = dest; updSend({ state: 'ready', version: v });
-  } catch (e) { updSend({ state: 'error', version: updState.version }); }
+  } catch (e) { macFail('net', null, e); }
   finally { macBusy = false; }
 }
+function askMoveToApps() { try {
+  if (app.isInApplicationsFolder() && macWhere() === 'ok') return;
+  logLine('mac app outside Applications: ' + macWhere() + ' ' + process.execPath);
+  const r = dialog.showMessageBoxSync(win && !win.isDestroyed() ? win : null, { type: 'question', buttons: ['응용 프로그램 폴더로 옮기기', '나중에'], defaultId: 0, cancelId: 1,
+    message: 'todo snow 를 응용 프로그램 폴더로 옮길까요?', detail: '지금은 다운로드 폴더나 설치 창에서 켜져 있어서 자동 업데이트가 안 돼요. 옮기면 앱이 다시 켜지고, 그 뒤로는 새 버전이 알아서 설치돼요.' });
+  if (r === 0) app.moveToApplicationsFolder({ conflictHandler: () => true });
+} catch (e) { logLine('askMoveToApps ' + e); } }
 function setupUpdater() {
   if (!app.isPackaged) return;
   if (process.platform === 'win32') {
@@ -435,6 +451,7 @@ if (!app.requestSingleInstanceLock()) {
     const fixWidget = () => { if (widget && !widget.isDestroyed() && !onScreen(widget.getBounds())) { logLine('widget off-screen -> move home'); resetWidgetPos(); } };
     screen.on('display-removed', fixWidget); screen.on('display-metrics-changed', fixWidget); screen.on('display-added', fixWidget);
     setupUpdater();
+    if (process.platform === 'darwin' && app.isPackaged) setTimeout(askMoveToApps, 1500);
     // 처음 한 번: "시작할 때 실행"을 기본으로 켜요 (트레이에 있어야 알림을 받을 수 있어요). 트레이 메뉴에서 끄면 다시 켜지 않아요
     if (app.isPackaged && !loadD().loginDefault) { try { app.setLoginItemSettings(loginItemOpts(true)); buildTrayMenu(); logLine('login item on (default)'); } catch (e) { logLine('login item fail ' + e); } saveD({ loginDefault: true }); }
     setInterval(jiraDailyCheck, 60 * 1000); setTimeout(jiraDailyCheck, 25 * 1000);

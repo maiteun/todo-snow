@@ -57,6 +57,26 @@ h2{font:400 clamp(26px,4vw,36px)/1.25 'Jua';margin:0 0 10px;text-align:center}
 .feat ul{margin:12px 0 0;padding-left:18px;color:var(--muted)}
 .feat .frame{margin:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+/* 맥 설치 안내 모달 */
+.mm{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(5,8,22,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .2s}
+.mm.open{opacity:1;pointer-events:auto}
+.mm .box{position:relative;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;background:linear-gradient(180deg,#17224e,#0f1838);border:1px solid var(--line);border-radius:24px;padding:26px 24px 20px;box-shadow:0 30px 80px rgba(0,0,0,.55);transform:translateY(12px) scale(.98);transition:transform .25s}
+.mm.open .box{transform:none}
+.mm h3{font:400 23px 'Jua';margin:0 0 4px}
+.mm .lead2{color:var(--muted);font-size:14px;margin:0 0 16px}
+.mm .x{position:absolute;top:12px;right:14px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px;cursor:pointer}
+.mm ol{margin:0;padding:0;list-style:none;counter-reset:s}
+.mm li{counter-increment:s;position:relative;padding:0 0 14px 42px;font-size:14.5px}
+.mm li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#3a2a06;font:400 14px/28px 'Jua';text-align:center}
+.mm li b{color:var(--gold)}
+.mm li small{display:block;color:var(--muted);font-size:12.5px}
+.mm .trouble{margin-top:6px;padding:14px 16px;border-radius:16px;background:rgba(216,67,63,.1);border:1px solid rgba(216,67,63,.35);font-size:13.5px}
+.mm .trouble h4{margin:0 0 6px;font:400 15px 'Jua'}
+.mm .trouble p{margin:0 0 8px;color:var(--muted)}
+.mm .cmd{display:flex;gap:8px;align-items:center;margin:6px 0 2px}
+.mm code{flex:1;padding:9px 12px;border-radius:10px;background:#060b1f;border:1px solid var(--line);font:12.5px/1.4 ui-monospace,Menlo,monospace;color:#cfe3ff;word-break:break-all}
+.mm .copy{padding:8px 14px;border-radius:99px;border:0;background:var(--gold);color:#3a2a06;font:400 13px 'Jua';cursor:pointer;white-space:nowrap}
+.mm .dl{margin-top:16px;text-align:center;font-size:12.5px;color:var(--muted)}
 .chip{padding:5px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13px}
 .forest{padding:34px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(135deg,rgba(63,127,232,.18),rgba(63,191,127,.14))}
 .forest .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:20px}
@@ -148,7 +168,7 @@ footer{padding:40px 0 60px;text-align:center;color:var(--muted);font-size:13px;b
     <div class="step"><h3>🪟 윈도우</h3>
       <ol><li>위에서 <b>윈도우용 받기</b>를 눌러 설치 파일(.exe)을 내려받아요</li><li>파일을 더블클릭해요</li><li>"Windows의 PC 보호" 창이 뜨면 <b>추가 정보 → 실행</b></li></ol></div>
     <div class="step"><h3>🍎 맥</h3>
-      <ol><li>내 맥에 맞는 파일(.dmg)을 내려받아요. 2020년 말 이후 모델은 <b>애플 칩</b>, 그 전은 <b>인텔</b>이에요 (왼쪽 위  → 이 Mac에 관하여)</li><li>파일을 열고 앱을 Applications 폴더로 끌어다 놓아요</li><li>처음엔 앱을 <b>우클릭 → 열기 → 열기</b></li></ol></div>
+      <ol><li>내 맥에 맞는 파일(.dmg)을 내려받아요. 2020년 말 이후 모델은 <b>애플 칩</b>, 그 전은 <b>인텔</b>이에요 (왼쪽 위  → 이 Mac에 관하여)</li><li>파일을 열고 앱을 Applications 폴더로 끌어다 놓아요</li><li>처음 경고가 뜨면 <b>시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기</b> (예전 macOS 는 우클릭 → 열기)</li><li>"손상되었다"고 뜨면 터미널에서 <code>xattr -cr "/Applications/todo snow.app"</code></li></ol></div>
     <div class="step"><h3>🎫 Jira 연결 (선택)</h3>
       <ol><li>앱에서 오른쪽 위 <b>🧺</b> → <b>Jira 로그인</b></li><li>회사 Jira 주소를 넣고 <b>로그인</b></li><li>평소처럼 회사 계정으로 로그인하면, 나에게 배정된 이슈가 자동으로 담겨요</li></ol>
       <div class="warn">비밀번호와 토큰은 저장하지 않고, 이슈는 읽기만 해요.</div></div>
@@ -171,6 +191,26 @@ footer{padding:40px 0 60px;text-align:center;color:var(--muted);font-size:13px;b
 </div></section>
 </main>
 
+<div class="mm" id="macModal" role="dialog" aria-modal="true" aria-labelledby="mmTitle">
+  <div class="box">
+    <button class="x" id="mmClose" aria-label="닫기">✕</button>
+    <h3 id="mmTitle">🍎 맥에 설치하는 방법</h3>
+    <p class="lead2" id="mmLead">내려받기가 시작됐어요. 받는 동안 아래 순서대로 해 주세요.</p>
+    <ol>
+      <li>다 받은 <b>.dmg</b> 파일을 열어요<small>Dock 의 다운로드 폴더나 Finder → 다운로드 에 있어요</small></li>
+      <li>뜬 창에서 <b>todo snow</b> 아이콘을 <b>응용 프로그램(Applications)</b> 폴더로 끌어다 놓아요<small>꼭 옮겨 주세요. 설치 창이나 다운로드 폴더에서 바로 켜면 자동 업데이트가 안 돼요</small></li>
+      <li>Launchpad 나 응용 프로그램 폴더에서 <b>todo snow</b> 를 켜요<small>처음 한 번 "확인되지 않은 개발자" 경고가 뜨면 <b>시스템 설정 → 개인정보 보호 및 보안</b> 맨 아래의 <b>그래도 열기</b>를 눌러요 (예전 macOS 는 앱 <b>우클릭 → 열기</b>)</small></li>
+      <li>끝! 다음부터 새 버전은 앱이 알아서 받아서 설치해요</li>
+    </ol>
+    <div class="trouble">
+      <h4>⚠️ "손상되었기 때문에 열 수 없습니다" 가 뜨면</h4>
+      <p>인증서가 없는 앱이라 맥이 막는 거예요. 앱을 응용 프로그램 폴더로 옮긴 뒤, <b>터미널</b>(Spotlight 에서 "터미널")을 열고 아래 한 줄을 붙여 넣고 Enter 를 눌러요. 그다음 앱을 다시 켜면 돼요.</p>
+      <div class="cmd"><code id="mmCmd">xattr -cr "/Applications/todo snow.app"</code><button class="copy" id="mmCopy">복사</button></div>
+    </div>
+    <div class="dl">받기가 시작되지 않았다면 <a href="#" id="mmRetry">여기를 눌러 다시 받기</a> · 다른 칩이면 <a href="#" id="mmOther">인텔용</a></div>
+  </div>
+</div>
+
 <footer><div class="wrap">🎄 todo snow · 개인 프로젝트 · 궁금한 점은 만든 사람에게 알려주세요</div></footer>
 
 <script>
@@ -178,13 +218,26 @@ footer{padding:40px 0 60px;text-align:center;color:var(--muted);font-size:13px;b
 const REPO = 'maiteun/todo-snow-download', PAGE = 'https://github.com/' + REPO + '/releases/latest';
 const links = { win:PAGE, arm:PAGE, intel:PAGE };
 const os = /Mac/i.test(navigator.userAgent) ? 'mac' : /Win/i.test(navigator.userAgent) ? 'win' : 'other';
-const mk = (cls, icon, big, small, href) => '<a class="btn ' + cls + '" href="' + href + '">' + icon + ' ' + big + (small ? ' <small>' + small + '</small>' : '') + '</a>';
+const mk = (cls, icon, big, small, href, mac) => '<a class="btn ' + cls + '" href="' + href + '"' + (mac ? ' data-mac="' + mac + '"' : '') + '>' + icon + ' ' + big + (small ? ' <small>' + small + '</small>' : '') + '</a>';
 function render(){
   const win = mk(os === 'win' ? 'main' : '', '🪟', '윈도우용 받기', '.exe', links.win);
-  const arm = mk(os === 'mac' ? 'main' : '', '🍎', '맥 (애플 칩) 받기', 'M1·M2·M3·M4', links.arm);
-  const intel = mk('', '🍎', '맥 (인텔) 받기', '', links.intel);
+  const arm = mk(os === 'mac' ? 'main' : '', '🍎', '맥 (애플 칩) 받기', 'M1·M2·M3·M4', links.arm, 'arm');
+  const intel = mk('', '🍎', '맥 (인텔) 받기', '', links.intel, 'intel');
   document.getElementById('cta').innerHTML = os === 'mac' ? arm + intel + win : win + arm + intel; }
 render();
+// 맥 받기 버튼을 누르면 내려받기는 그대로 시작하고, 설치 순서를 모달로 보여줘요
+const mm = document.getElementById('macModal');
+function openMac(kind){ const other = kind === 'arm' ? 'intel' : 'arm';
+  document.getElementById('mmRetry').href = links[kind]; const o = document.getElementById('mmOther'); o.href = links[other]; o.textContent = other === 'arm' ? '애플 칩용' : '인텔용'; o.dataset.kind = other;
+  mm.classList.add('open'); document.getElementById('mmClose').focus(); }
+document.getElementById('cta').addEventListener('click', e => { const a = e.target.closest('a[data-mac]'); if (a) openMac(a.dataset.mac); });
+document.getElementById('mmOther').addEventListener('click', e => { openMac(e.currentTarget.dataset.kind); });
+mm.addEventListener('click', e => { if (e.target === mm) mm.classList.remove('open'); });
+document.getElementById('mmClose').onclick = () => mm.classList.remove('open');
+addEventListener('keydown', e => { if (e.key === 'Escape') mm.classList.remove('open'); });
+document.getElementById('mmCopy').onclick = async () => { const b = document.getElementById('mmCopy');
+  try { await navigator.clipboard.writeText(document.getElementById('mmCmd').textContent); b.textContent = '복사됨 ✓'; } catch { b.textContent = '직접 복사해 주세요'; }
+  setTimeout(() => b.textContent = '복사', 1800); };
 if (os === 'mac') document.getElementById('ctaNote').textContent = '2020년 말 이후 맥이면 애플 칩, 그 전이면 인텔이에요. 잘 모르겠으면 왼쪽 위  → 이 Mac에 관하여에서 확인해요.';
 fetch('https://api.github.com/repos/' + REPO + '/releases/latest').then(r => r.ok ? r.json() : null).then(j => { if (!j) return;
   for (const a of j.assets || []) { if (/\.exe$/.test(a.name)) links.win = a.browser_download_url; else if (/arm64\.dmg$/.test(a.name)) links.arm = a.browser_download_url; else if (/x64\.dmg$/.test(a.name)) links.intel = a.browser_download_url; }

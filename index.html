@@ -2734,6 +2734,9 @@ if (window.desktop?.onQuickAdd) {
     else if (autoOK && (upd.state === 'available' || upd.state === 'downloading')) { go.textContent = '새 버전을 받는 중… ' + (upd.percent || 0) + '%'; go.disabled = true; }
     else if (autoOK && upd.state !== 'error') { go.textContent = '새 버전을 준비하는 중… 잠시만요'; go.disabled = true;   // 받기가 끝나면 "지금 업데이트"로 바뀌어요
       if (!askedCheck) { askedCheck = true; if (window.desktop.updater.check) window.desktop.updater.check(); } }
+    else if (autoOK && upd.reason === 'move' && window.desktop.updater.moveApp) { // 맥: 응용 프로그램 폴더 밖에서 켜져 있으면 덮어쓸 수 없어요
+      $('ugTxt').textContent = '새 버전' + (v ? ' ' + v : '') + ' 이 나왔어요. 앱이 다운로드 폴더나 설치 창에서 켜져 있어서 자동 업데이트를 못 해요. 응용 프로그램 폴더로 옮기면 바로 업데이트돼요.';
+      go.textContent = '응용 프로그램 폴더로 옮기기'; go.disabled = false; go.onclick = async () => { go.disabled = true; if (!(await window.desktop.updater.moveApp())) { go.disabled = false; toast('옮기지 못했어요 · Finder 에서 앱을 응용 프로그램 폴더로 끌어다 놓아 주세요'); } }; }
     else if (autoOK) { go.textContent = '다시 받아 보기'; go.disabled = false; go.onclick = () => { askedCheck = false; upd = { state:'none' }; renderGate(); }; }
     else { go.textContent = '다운로드 페이지 열기'; go.disabled = false; go.onclick = () => window.open('https://maiteun.github.io/todo-snow-download/'); }
     $('ugManual').hidden = !autoOK;
