@@ -909,7 +909,7 @@ const $ = id => document.getElementById(id);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
 const short = (s, n = 14) => (s.length > n ? s.slice(0, n) + '…' : s);
 function lsGet(k){ try { return localStorage.getItem(k); } catch { return null; } }
-function lsSet(k, v){ try { localStorage.setItem(k, v); } catch {} }
+function lsSet(k, v){ if (window.__syncFrozen) return; try { localStorage.setItem(k, v); } catch {} }   // __syncFrozen: 서버 데이터를 받고 새로고침하기 직전 (예전 상태로 덮어쓰지 않게)
 
 const WALL = window.WALLPAPER_MODE === true || /wallpaper/.test(location.search + location.hash);
 if (WALL) document.body.classList.add('wall');
@@ -2880,6 +2880,7 @@ async function loginWithPin(login, pin){
     body:JSON.stringify({ email:Acct.fakeEmail(r.user_id), password:r.secret }) });
   setSess(await t.json()); setAcct(Acct.normLogin(login));
 }
+window.__test_saveGame = () => saveGame();
 window.__acct = { loginExists, registerLogin, loginWithPin, fetchMyLogin, sbToken, get acct(){ return acct; }, get sess(){ return sess; } };
 /* 로그인·등록 화면: mode 'login'(새 기기) | 'register'(기존 사용자 최초 1회, 또는 새 기기에서 없는 아이디)
    stage 'id' = 아이디만, 'pin' = 비번까지 */
@@ -2944,11 +2945,66 @@ $('acSwitch').onclick = () => {
   if (AC.mode === 'register' && AC.taken) { AC.mode = 'login'; AC.stage = 'pin'; AC.taken = false; $('acPin').value = $('acPin2').value = ''; $('acErr').textContent = ''; renderAcct(); $('acPin').focus(); }
   else { AC.stage = 'id'; $('acLogin').value = ''; $('acPin').value = ''; $('acErr').textContent = ''; renderAcct(); $('acLogin').focus(); }
 };
+/* ---- 내 데이터 서버 저장 (user_data): 바뀌면 3초 모아서 올리고, 다른 기기가 먼저 썼으면 서버 것을 받아요 ---- */
+const SYNC_REV = STORE + ':syncRev', SYNC_AT = STORE + ':syncAt';
+let syncTimer = 0, syncApplying = false, syncBusy = false;
+{ // localStorage 에 쓰는 모든 길(lsSet, removeItem 직접 호출)을 잡아요
+  const st = Object.getPrototypeOf(localStorage), set0 = st.setItem, del0 = st.removeItem;
+  st.setItem = function (k, v){ set0.call(this, k, v); if (this === localStorage) onLsChange(k); };
+  st.removeItem = function (k){ del0.call(this, k); if (this === localStorage) onLsChange(k); };
+}
+function onLsChange(k){ if (!syncApplying && Acct.isSynced(String(k), STORE)) markDirty(); }
+function markDirty(){ if (!acct || WALL) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => pushNow().catch(() => {}), 3000); }
+const syncSnapshot = () => { const e = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); e.push([k, localStorage.getItem(k)]); } return Acct.pickSync(e, STORE); };
+async function pushNow(retried = false){
+  if (!acct || WALL) return; clearTimeout(syncTimer);
+  if (syncBusy) { markDirty(); return; } syncBusy = true;
+  try {
+    const rev = await sb('POST', '/rest/v1/rpc/save_user_data', { p_data:syncSnapshot(), p_base_rev:Number(lsGet(SYNC_REV)) || 0 });
+    localStorage.setItem(SYNC_REV, String(rev)); localStorage.setItem(SYNC_AT, String(Date.now()));
+  } catch (e) {
+    if (!/REV_CONFLICT/.test(String(e && e.message)) || retried) throw e;
+    await pullAndApply({ mergeLocal:false }); syncNote(); location.reload();
+  } finally { syncBusy = false; }
+}
+async function fetchUserData(sel){ const rows = await sb('GET', '/rest/v1/user_data?select=' + sel); return (rows && rows[0]) || null; }
+// 서버 것으로 이 기기 저장소를 바꿔요. mergeLocal 이면 이 기기에만 있던 todo 를 더해요. 서버에 아직 없으면 로컬을 올려요.
+async function pullAndApply({ mergeLocal }){
+  const row = await fetchUserData('data,rev');
+  if (!row) { await pushNow(true); return false; }
+  const local = (() => { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch { return []; } })();
+  syncApplying = true; clearTimeout(syncTimer);
+  try {   // 이 뒤로는 부른 쪽이 곧 새로고침해요 → 그 전까지 앱의 예전 상태 저장(lsSet)을 막아요
+    Object.keys(syncSnapshot()).forEach(k => localStorage.removeItem(k));
+    for (const [k, v] of Object.entries(row.data || {})) if (Acct.isSynced(k, STORE) && typeof v === 'string') localStorage.setItem(k, v);
+    ['seeded', 'cleared-1', 'reset-game-2'].forEach(f => localStorage.setItem(STORE + ':' + f, '1'));   // 받은 데이터를 다시 초기화하지 않게
+    let server = []; try { server = JSON.parse(localStorage.getItem(STORE) || '[]'); } catch {}
+    const merged = mergeLocal ? Acct.mergeTodos(server, local) : server;
+    localStorage.setItem(STORE, JSON.stringify(merged));
+    localStorage.setItem(SYNC_REV, String(row.rev)); localStorage.setItem(SYNC_AT, String(Date.now()));
+    window.__syncFrozen = true;
+    if (merged.length !== server.length) { syncApplying = false; await pushNow(true); }
+  } finally { syncApplying = false; }
+  return true;
+}
+function syncNote(){ try { sessionStorage.setItem('ts-syncNote', '1'); } catch {} }
+async function checkRemote(){   // 다른 기기가 새로 저장했으면 받아요
+  if (!acct || WALL || syncBusy || syncApplying) return;
+  try { const row = await fetchUserData('rev'); if (!row || row.rev <= (Number(lsGet(SYNC_REV)) || 0)) return;
+    if (syncTimer) { clearTimeout(syncTimer); return pushNow(); }   // 이 기기에도 안 올린 게 있으면 → 충돌 처리로
+    await pullAndApply({ mergeLocal:false }); syncNote(); location.reload();
+  } catch {}
+}
+if (!WALL) { setInterval(checkRemote, 60000); window.addEventListener('focus', checkRemote); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkRemote(); }); }
+try { if (sessionStorage.getItem('ts-syncNote')) { sessionStorage.removeItem('ts-syncNote'); later(1, () => toast('☁️ 다른 기기에서 바뀐 내용을 불러왔어요')); } } catch {}
+Object.assign(window.__acct, { pushNow, pullAndApply, checkRemote });
+
 async function startAccountGate(){
   if (WALL) return;
   let login = acct && acct.login, online = true;
   try {
-    if (!login && sess) { login = await fetchMyLogin(); if (login) setAcct(login); }
+    if (!login && sess) { login = await fetchMyLogin(); if (login) { setAcct(login); if (await pullAndApply({ mergeLocal:true })) return location.reload(); } }
+    else if (login) checkRemote();
     else if (!login) await loginExists('-');   // 서버에 닿는지만 확인
   } catch (e) { if (/NEED_LOGIN/.test(String(e && e.message))) return; online = false; }
   const scr = Acct.firstScreen({ wall:WALL, hasSess:!!sess, hasLocal:todos.length > 0 || G.done > 0, login, online });
