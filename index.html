@@ -2819,15 +2819,47 @@ const setTag = (el, name, sub) => { el.innerHTML = ''; const b = document.create
 const errText = e => { const m = String((e && e.message) || e);
   return /NO_COUNTRY_CODE/.test(m) ? '그 나라 코드를 못 찾았어요. 다시 확인해 주세요' : /NOT_ADMIN/.test(m) ? '관리자만 할 수 있어요' : /NO_FOREST/.test(m) ? '그 초대 코드의 숲을 못 찾았어요. 코드를 다시 확인해 주세요' : /Failed to fetch|NetworkError/i.test(m) ? '인터넷 연결을 확인해 주세요' : /NOT_SIGNED_IN/.test(m) ? '로그인에 실패했어요. 다시 시도해 주세요' : m; };
 
+const ACKEY = STORE + ':acct';
+let acct = jparse(lsGet(ACKEY), null);   // { login } · 비번과 secret 은 기기에 저장하지 않아요
 async function sbToken(){
   if (sess && sess.exp > Date.now()/1000 + 60) return sess.a;
   const hd = { apikey:SUPA_KEY, 'Content-Type':'application/json' }; let r = null;
   if (sess && sess.r) r = await fetch(SUPA_URL + '/auth/v1/token?grant_type=refresh_token', { method:'POST', headers:hd, body:JSON.stringify({ refresh_token:sess.r }) });
+  // 아이디가 있는 계정은 몰래 새 익명 계정으로 바꾸지 않아요 → 다시 로그인
+  if (acct && (!r || r.status === 400 || r.status === 401)) { if (!WALL && typeof openAcct === 'function') later(0, () => openAcct('login', acct.login)); throw new Error('NEED_LOGIN'); }
+  if (acct && !r.ok) throw new Error('HTTP ' + r.status);
   if (!r || !r.ok) r = await fetch(SUPA_URL + '/auth/v1/signup', { method:'POST', headers:hd, body:'{}' });
-  const j = await r.json(); if (!j.access_token) throw new Error(j.msg || j.message || '로그인에 실패했어요');
+  return setSess(await r.json());
+}
+function setSess(j){
+  if (!j.access_token) throw new Error(j.msg || j.message || j.error_description || '로그인에 실패했어요');
   sess = { a:j.access_token, r:j.refresh_token, exp:j.expires_at || (Date.now()/1000 + (j.expires_in || 3600)), uid:(j.user && j.user.id) || (sess && sess.uid) };
   lsSet(SKEY, JSON.stringify(sess)); return sess.a;
 }
+
+/* ---- 아이디 + 비번 4자리 (supabase/accounts.sql · 설계 docs/superpowers/specs/2026-12-12-login-design.md) ---- */
+function setAcct(login){ acct = login ? { login } : null; acct ? lsSet(ACKEY, JSON.stringify(acct)) : localStorage.removeItem(ACKEY); }
+async function rpcAnon(fn, body){   // 로그인 전에도 부를 수 있는 함수 (공개 키만)
+  const r = await fetch(SUPA_URL + '/rest/v1/rpc/' + fn, { method:'POST', headers:{ apikey:SUPA_KEY, 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+  const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch {}
+  if (!r.ok) throw new Error((j && (j.message || j.msg)) || 'HTTP ' + r.status);
+  return j;
+}
+const loginExists = login => rpcAnon('login_exists', { p_login:Acct.normLogin(login) });
+async function fetchMyLogin(){ const v = await sb('POST', '/rest/v1/rpc/my_login', {}); return v || null; }
+async function registerLogin(login, pin){
+  const secret = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('');
+  await sb('POST', '/rest/v1/rpc/register_login', { p_login:Acct.normLogin(login), p_pin:pin, p_secret:secret });
+  setAcct(Acct.normLogin(login));
+}
+async function loginWithPin(login, pin){
+  const r = await rpcAnon('login_secret', { p_login:Acct.normLogin(login), p_pin:pin });
+  if (!r || r.error) throw new Error((r && r.error) || 'NO_LOGIN');
+  const t = await fetch(SUPA_URL + '/auth/v1/token?grant_type=password', { method:'POST', headers:{ apikey:SUPA_KEY, 'Content-Type':'application/json' },
+    body:JSON.stringify({ email:Acct.fakeEmail(r.user_id), password:r.secret }) });
+  setSess(await t.json()); setAcct(Acct.normLogin(login));
+}
+window.__acct = { loginExists, registerLogin, loginWithPin, fetchMyLogin, sbToken, get acct(){ return acct; }, get sess(){ return sess; } };
 async function sb(method, path, body, retry = true){
   const tok = await sbToken(), rpc = path.includes('/rpc/');
   const r = await fetch(SUPA_URL + path, { method, headers:{ apikey:SUPA_KEY, Authorization:'Bearer ' + tok, 'Content-Type':'application/json', ...(method !== 'GET' && !rpc ? { Prefer:'return=minimal' } : {}) },

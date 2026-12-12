@@ -6,7 +6,7 @@ const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toStr
 let failed = 0; const made = [];
 const ok = (n, cond, why) => { console.log((cond ? 'ok   ' : 'FAIL ') + n + (cond ? '' : ' · ' + why)); if (!cond) failed++; return cond; };
 async function call(path, body, tok, method = 'POST'){
-  const r = await fetch(URL_ + path, { method, headers:{ apikey:KEY, Authorization:'Bearer ' + (tok || KEY), 'Content-Type':'application/json' }, body:body === undefined ? undefined : JSON.stringify(body) });
+  const r = await fetch(URL_ + path, { method, headers:{ apikey:KEY, ...(tok ? { Authorization:'Bearer ' + tok } : {}), 'Content-Type':'application/json' }, body:body === undefined ? undefined : JSON.stringify(body) });
   const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {}
   return { ok:r.ok, status:r.status, j, err:(j && (j.message || j.msg || j.error_description)) || t };
 }
