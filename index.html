@@ -264,6 +264,14 @@ body.throwing .tag.mtn,body.placing .tag.mtn{display:none!important}
 .field{margin-top:16px}
 .field label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:8px}
 .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+/* 아이디 로그인 (#acctModal): 다른 창보다 위, 바깥을 눌러도 안 닫혀요 */
+#acctModal{z-index:60;background:rgba(5,8,22,.72)}
+#acctModal .pin{letter-spacing:14px;font-size:22px;text-align:center;font-family:ui-monospace,Menlo,monospace}
+#acctModal .acerr{color:#ff9aa8;font-size:12px;min-height:16px;margin:10px 0 0}
+#acctModal .actions{justify-content:space-between;align-items:center}
+#acOk{margin-left:auto}
+.linkbtn{background:none;border:0;padding:4px 2px;color:var(--muted);font:inherit;font-size:12px;opacity:.75;cursor:pointer}
+.linkbtn:hover{opacity:1;text-decoration:underline}
 .btn{padding:11px 18px;border-radius:999px;font-family:'Jua';font-size:13px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
 .btn:hover{background:rgba(255,255,255,.14)}
 .btn.cta{background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2a06;border:0;box-shadow:0 6px 20px rgba(242,179,61,.35)}
@@ -780,6 +788,18 @@ body.wall .tag:not(.me){display:none}
     <p class="sub" id="askSub"></p>
     <input class="text" id="askIn" maxlength="30" autocomplete="off">
     <div class="actions"><button class="btn" id="askNo">취소</button><button class="btn cta" id="askOk">확인</button></div>
+  </div>
+</div>
+
+<div class="modal" id="acctModal">
+  <div class="sheet glass" style="width:min(380px,calc(100% - 32px))">
+    <h3 id="acTitle">🔑 로그인</h3>
+    <p class="sub" id="acSub"></p>
+    <input class="text" id="acLogin" maxlength="16" placeholder="아이디 (2–16자 한글·영문·숫자)" autocomplete="off" spellcheck="false">
+    <div class="field" id="acPinRow"><label id="acPinLbl">비번 4자리</label><input class="text pin" id="acPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+    <div class="field" id="acPin2Row"><label>비번 한 번 더</label><input class="text pin" id="acPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+    <p class="acerr" id="acErr"></p>
+    <div class="actions"><button class="linkbtn" id="acSwitch" type="button"></button><button class="btn cta" id="acOk">다음</button></div>
   </div>
 </div>
 
@@ -2777,7 +2797,8 @@ function renderTour(){
   $('tourNext').textContent = last ? '시작하기' : '다음';
   $('tourSkip').style.visibility = last ? 'hidden' : '';
 }
-function startTour(){ tourI = 0; renderTour(); $('tourModal').classList.add('open'); }
+function startTour(){ if ($('acctModal').classList.contains('open')) { AC.afterClose = startTour; return; }   // 로그인·등록을 먼저 마치고
+  tourI = 0; renderTour(); $('tourModal').classList.add('open'); }
 function endTour(){ $('tourModal').classList.remove('open'); lsSet(STORE + ':onboarded', '1');
   const jiraHint = () => { if (hasDesk && !jiraState.connected && !lsGet(STORE + ':jiraHinted')) { lsSet(STORE + ':jiraHinted', '1');
     later(1.2, () => toast('🎫 회사 Jira를 연결하면 내 이슈가 자동으로 담겨요', { label:'연결하기', fn:() => { openJira(); if (!$('jSite').value) $('jSite').value = JIRA_DEFAULT_SITE; } })); } };
@@ -2860,6 +2881,79 @@ async function loginWithPin(login, pin){
   setSess(await t.json()); setAcct(Acct.normLogin(login));
 }
 window.__acct = { loginExists, registerLogin, loginWithPin, fetchMyLogin, sbToken, get acct(){ return acct; }, get sess(){ return sess; } };
+/* 로그인·등록 화면: mode 'login'(새 기기) | 'register'(기존 사용자 최초 1회, 또는 새 기기에서 없는 아이디)
+   stage 'id' = 아이디만, 'pin' = 비번까지 */
+const AC = { mode:'login', stage:'id', busy:false, isNew:false };
+function openAcct(mode, prefill = ''){
+  AC.mode = mode; AC.isNew = false; AC.stage = mode === 'register' ? 'pin' : (prefill ? 'pin' : 'id');
+  $('acLogin').value = prefill || ''; $('acPin').value = $('acPin2').value = ''; $('acErr').textContent = '';
+  renderAcct(); $('acctModal').classList.add('open');
+  setTimeout(() => (AC.stage === 'pin' && $('acLogin').value ? $('acPin') : $('acLogin')).focus(), 60);
+}
+function renderAcct(){
+  const reg = AC.mode === 'register', pin = AC.stage === 'pin';
+  $('acTitle').textContent = reg ? '🔑 아이디 만들기' : '🔑 로그인';
+  $('acSub').textContent = reg ? (AC.isNew ? '처음 오셨네요 · 비번 4자리를 정해 주세요' : '이제 아이디로 어디서든 이어 써요 · 지금 쓰던 todo와 숲은 그대로예요')
+    : '아이디와 비번 4자리로 어느 기기에서든 이어 써요';
+  $('acPinRow').style.display = pin ? '' : 'none'; $('acPin2Row').style.display = reg && pin ? '' : 'none';
+  $('acPinLbl').textContent = reg ? '비번 4자리 정하기 (숫자)' : '비번 4자리';
+  $('acOk').textContent = !pin ? '다음' : reg ? '만들기' : '로그인';
+  const sw = AC.mode === 'login' && pin ? '다른 아이디' : AC.mode === 'register' && AC.taken ? '내 아이디라면 로그인' : '';
+  $('acSwitch').textContent = sw; $('acSwitch').style.display = sw ? '' : 'none';
+}
+function acFail(code, el){ $('acErr').textContent = Acct.errMsg(code); if (el) { shakeEl(el); el.focus(); } }
+async function acSubmit(){
+  if (AC.busy) return; const login = Acct.normLogin($('acLogin').value), pin = $('acPin').value;
+  if (!Acct.validLogin(login)) return acFail('BAD_LOGIN', $('acLogin'));
+  AC.busy = true; $('acOk').disabled = true; $('acErr').textContent = '';
+  try {
+    if (AC.stage === 'id') {   // 새 기기: 아이디가 있으면 로그인, 없으면 가입
+      const has = await loginExists(login);
+      if (!has) { AC.mode = 'register'; AC.isNew = true; }
+      AC.stage = 'pin'; AC.taken = false; renderAcct(); setTimeout(() => $('acPin').focus(), 30); return;
+    }
+    if (!Acct.validPin(pin)) return acFail('BAD_PIN_FORMAT', $('acPin'));
+    if (AC.mode === 'register') {
+      if ($('acPin2').value !== pin) return acFail('비번이 서로 달라요 · 한 번 더 확인해 주세요', $('acPin2'));
+      try { await registerLogin(login, pin); }
+      catch (e) { const m = String(e && e.message); if (/LOGIN_TAKEN/.test(m)) { AC.taken = true; renderAcct(); return acFail('이미 있는 아이디예요 · 다른 아이디를 골라 주세요', $('acLogin')); } throw e; }
+      $('acctModal').classList.remove('open'); toast('🔑 ' + login + ' 아이디를 만들었어요 · 이제 어디서든 이어 써요');
+      if (AC.afterClose) { const f = AC.afterClose; AC.afterClose = null; later(.6, f); }
+      if (typeof pushNow === 'function') pushNow().catch(() => {});
+      return;
+    }
+    const before = sess && sess.uid;
+    await loginWithPin(login, pin);
+    await afterLogin(before);
+  } catch (e) { acFail(String((e && e.message) || e).replace(/^Error: /, ''), AC.stage === 'pin' ? $('acPin') : $('acLogin')); }
+  finally { AC.busy = false; $('acOk').disabled = false; }
+}
+async function afterLogin(beforeUid){   // 다른 계정으로 들어왔어요 → 서버 데이터로 바꾸고 다시 열기
+  if (typeof pullAndApply === 'function') {
+    const n = todos.length, changed = beforeUid && beforeUid !== (sess && sess.uid);
+    const merge = changed && n > 0 ? confirm(`이 기기에 있던 todo ${n}개를 ${acct.login} 에 합칠까요?\n\n취소하면 이 기기의 todo는 지우고 ${acct.login} 의 것만 보여요.`) : n > 0;
+    await pullAndApply({ mergeLocal:merge });
+  }
+  location.reload();
+}
+$('acOk').onclick = acSubmit;
+['acLogin', 'acPin', 'acPin2'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); acSubmit(); } e.stopPropagation(); }));
+['acPin', 'acPin2'].forEach(id => $(id).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); }));
+$('acLogin').addEventListener('input', () => { if (AC.mode === 'login' && AC.stage === 'pin') { AC.stage = 'id'; renderAcct(); } });
+$('acSwitch').onclick = () => {
+  if (AC.mode === 'register' && AC.taken) { AC.mode = 'login'; AC.stage = 'pin'; AC.taken = false; $('acPin').value = $('acPin2').value = ''; $('acErr').textContent = ''; renderAcct(); $('acPin').focus(); }
+  else { AC.stage = 'id'; $('acLogin').value = ''; $('acPin').value = ''; $('acErr').textContent = ''; renderAcct(); $('acLogin').focus(); }
+};
+async function startAccountGate(){
+  if (WALL) return;
+  let login = acct && acct.login, online = true;
+  try {
+    if (!login && sess) { login = await fetchMyLogin(); if (login) setAcct(login); }
+    else if (!login) await loginExists('-');   // 서버에 닿는지만 확인
+  } catch (e) { if (/NEED_LOGIN/.test(String(e && e.message))) return; online = false; }
+  const scr = Acct.firstScreen({ wall:WALL, hasSess:!!sess, hasLocal:todos.length > 0 || G.done > 0, login, online });
+  if (scr !== 'none') openAcct(scr, scr === 'register' ? Acct.suggestLogin(lsGet(STORE + ':nick')) : '');
+}
 async function sb(method, path, body, retry = true){
   const tok = await sbToken(), rpc = path.includes('/rpc/');
   const r = await fetch(SUPA_URL + path, { method, headers:{ apikey:SUPA_KEY, Authorization:'Bearer ' + tok, 'Content-Type':'application/json', ...(method !== 'GET' && !rpc ? { Prefer:'return=minimal' } : {}) },
@@ -4023,6 +4117,7 @@ wasAllDone = todos.length > 0 && todos.every(t => t.done);
   else if (!todos.length) later(1.2, () => toast('📋 Slack 스레드나 Jira 링크를 Ctrl+V 해서 첫 todo를 담아보세요'));
   else if (G.done > before) later(1.2, () => toast(`⚪ 지금까지 끝낸 todo로 눈덩이를 받았어요`)); }
 saveGame();
+startAccountGate();
 
 const clock = new THREE.Clock();
 let first = true, lastFrame = 0;

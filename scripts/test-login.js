@@ -40,4 +40,61 @@ run({
     check(':acct = snowfan, uid 그대로', await js(`__acct.acct.login + '/' + __acct.sess.uid`) === 'snowfan/me');
     check('fetchMyLogin → snowfan', await js(`__acct.fetchMyLogin()`) === 'snowfan');
   },
+  '화면: 새 기기는 로그인 화면': async ({ js, fresh, check, shot }) => {
+    await fresh({ flags:false });
+    check('acctModal 열림', await js(`document.getElementById('acctModal').classList.contains('open')`));
+    check('로그인 모드', /로그인/.test(await js(`document.getElementById('acTitle').textContent`)));
+    check('길라잡이는 아직 안 뜸', !(await js(`tourModal.classList.contains('open')`)));
+    await shot('login.png');
+  },
+  '화면: 새 기기에서 아이디+PIN 로 로그인': async ({ js, fresh, check, wait }) => {
+    await fresh({ flags:false, db:SNOWFAN });
+    await js(`(() => { acLogin.value = 'Snowfan'; acOk.click(); })()`); await wait(600);
+    check('PIN 칸 보임', await js(`getComputedStyle(document.getElementById('acPinRow')).display !== 'none'`));
+    check('확인 칸 숨김', await js(`getComputedStyle(document.getElementById('acPin2Row')).display === 'none'`));
+    await js(`(() => { acPin.value = '1234'; acOk.click(); })()`); await wait(3500);
+    check('다시 열린 뒤 로그인 상태', await js(`__acct.acct && __acct.acct.login`) === 'snowfan');
+    check('화면 닫힘', !(await js(`document.getElementById('acctModal').classList.contains('open')`)));
+  },
+  '화면: 새 기기에서 없는 아이디 → 가입': async ({ js, fresh, check, wait }) => {
+    await fresh({ flags:false });
+    await js(`(() => { acLogin.value = 'newbie'; acOk.click(); })()`); await wait(600);
+    check('확인 칸 보임(가입)', await js(`getComputedStyle(document.getElementById('acPin2Row')).display !== 'none'`));
+    await js(`(() => { acPin.value = '1111'; acPin2.value = '2222'; acOk.click(); })()`); await wait(400);
+    check('비번 불일치 문구', /달라요/.test(await js(`acErr.textContent`)));
+    await js(`(() => { acPin.value = '1111'; acPin2.value = '1111'; acOk.click(); })()`); await wait(1500);
+    check('가입됨', (await js(`__fake.get()`)).accounts.newbie !== undefined);
+    await wait(1200); check('가입 뒤 길라잡이', await js(`tourModal.classList.contains('open')`));
+    check('화면 닫힘', !(await js(`document.getElementById('acctModal').classList.contains('open')`)));
+  },
+  '화면: 기존 사용자는 등록 화면 + 닉네임 미리 채움': async ({ js, fresh, check, shot }) => {
+    await fresh({ db:{ users:{ me:{} } }, ls:{ ':sb':{ a:'tok-me', r:'r-me', exp:9e9, uid:'me' }, ':nick':'Snowfan' } });
+    check('등록 모드', /만들기/.test(await js(`acTitle.textContent`)));
+    check('아이디 칸 = snowfan', await js(`acLogin.value`) === 'snowfan');
+    await shot('register.png');
+  },
+  '화면: 규칙에 안 맞는 닉네임은 빈 칸': async ({ js, fresh, check }) => {
+    await fresh({ db:{ users:{ me:{} } }, ls:{ ':sb':{ a:'tok-me', r:'r-me', exp:9e9, uid:'me' }, ':nick':'지은🎄' } });
+    check('등록 모드', /만들기/.test(await js(`acTitle.textContent`)));
+    check('아이디 칸 비어 있음', await js(`acLogin.value`) === '');
+  },
+  '화면: 이미 아이디 있는 uid 는 조용히 로그인 상태': async ({ js, fresh, check }) => {
+    await fresh({ db:{ users:{ me:{ secret:SECRET } }, accounts:{ snowfan:{ uid:'me', pin:'1234', fails:0 } } }, ls:{ ':sb':{ a:'tok-me', r:'r-me', exp:9e9, uid:'me' } } });
+    check('화면 안 열림', !(await js(`acctModal.classList.contains('open')`)));
+    check(':acct 채워짐', await js(`__acct.acct && __acct.acct.login`) === 'snowfan');
+  },
+  '화면: 오프라인이면 막지 않음': async ({ js, fresh, check }) => {
+    await fresh({ db:{ offline:true }, ls:{ ':sb':{ a:'tok-me', r:'r-me', exp:9e9, uid:'me' } } });
+    check('화면 안 열림', !(await js(`acctModal.classList.contains('open')`)));
+  },
+  '화면: 이미 있는 아이디로 등록 → 막고 로그인 길': async ({ js, fresh, check, wait }) => {
+    await fresh({ db:{ ...SNOWFAN, users:{ ...SNOWFAN.users, me:{} } }, ls:{ ':sb':{ a:'tok-me', r:'r-me', exp:9e9, uid:'me' }, ':nick':'snowfan' } });
+    await js(`(() => { acPin.value = '9999'; acPin2.value = '9999'; acOk.click(); })()`); await wait(1200);
+    check('이미 있는 아이디 문구', /이미 있는 아이디예요/.test(await js(`acErr.textContent`)), await js(`acErr.textContent`));
+    check('로그인 전환 버튼 보임', await js(`getComputedStyle(acSwitch).display !== 'none' && /로그인/.test(acSwitch.textContent)`));
+  },
+  '화면: 배경화면 모드는 안 열림': async ({ js, fresh, check }) => {
+    await fresh({ flags:false, query:{ wallpaper:'1' } });
+    check('화면 안 열림', !(await js(`acctModal.classList.contains('open')`)));
+  },
 });
