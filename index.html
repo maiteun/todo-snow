@@ -556,7 +556,7 @@ body.wall .tag:not(.me){display:none}
   <button class="iconbtn glass" id="forestBtn" data-tip="친구 숲 · 동료와 함께">🌲</button>
   <button class="iconbtn glass" id="helpBtn" data-tip="사용법 다시 보기">❓</button>
   <button class="iconbtn glass" id="soundBtn" data-tip="소리 켜기/끄기">🔔</button>
-  <button class="iconbtn glass" id="dataBtn" data-tip="내 데이터 백업 · 다른 PC로 옮기기">💾</button>
+  <button class="iconbtn glass" id="dataBtn" data-tip="내 계정">👤</button>
   <button class="iconbtn glass" id="listBtn" data-tip="todo 바구니 (L)">🧺</button>
   <button class="iconbtn glass" id="fsBtn" data-tip="전체화면">⛶</button>
 </div>
@@ -591,7 +591,7 @@ body.wall .tag:not(.me){display:none}
     <div class="field"><label>하위 todo (선택 · 한 줄에 하나씩)</label>
       <textarea class="text subta" id="subInput" placeholder="디자인팀께 시안 요청&#10;개발팀 일정 확인&#10;초안 공유하기"></textarea></div>
     <div class="actions">
-      <button class="btn" id="toImport">📋 Jira 붙여넣기</button>
+      <button class="linkbtn" id="toImport">📋 Jira 붙여넣기</button>
       <button class="btn privbtn" id="addPriv" type="button" style="margin-right:auto" title="숲 동료에게 이 todo 제목을 보여줄지 정해요">👀 다같이 보기</button>
       <button class="btn" data-close>취소</button>
       <button class="btn cta" id="addConfirm">담기</button>
@@ -608,7 +608,7 @@ body.wall .tag:not(.me){display:none}
       placeholder="FLT-123  신년 이벤트 기획하기&#10;  - 디자인팀께 시안 요청&#10;  - 개발팀 일정 확인&#10;https://회사.atlassian.net/browse/FLT-130  회고 정리"></textarea>
     <div class="ipreview" id="importPreview"></div>
     <div class="actions">
-      <button class="btn" id="toJira" style="margin-right:auto;display:none">🎫 로그인해서 바로 가져오기</button>
+      <button class="linkbtn" id="toJira" style="margin-right:auto;display:none">🎫 로그인해서 바로 가져오기</button>
       <button class="btn" data-close>취소</button>
       <button class="btn cta" id="importConfirm">모두 담기</button>
     </div>
@@ -804,18 +804,16 @@ body.wall .tag:not(.me){display:none}
 </div>
 
 <div class="modal" id="dataModal">
-  <div class="sheet glass" style="width:min(460px,calc(100% - 32px))">
-    <h3>💾 내 데이터 옮기기</h3>
-    <p class="sub">todo, 칠한 트리, 눈덩이, 별가루, 산 물건을 파일 하나로 저장해요.<br>다른 PC에서 <b>가져오기</b> 하면 그대로 이어서 할 수 있어요.</p>
+  <div class="sheet glass" style="width:min(420px,calc(100% - 32px))">
+    <h3>👤 내 계정</h3>
+    <p class="sub" id="acInfo">아이디로 로그인하면 어느 기기에서든 그대로 이어 써요.</p>
     <div class="jstatus" id="dataSummary"></div>
-    <p class="sub" style="margin:12px 0 0">Jira 로그인 상태는 옮겨지지 않아요. 새 PC에서 한 번 다시 로그인해 주세요.<br><span id="dataWhere"></span></p>
+    <p class="sub" style="margin:12px 0 0" id="acSaved"></p>
     <div class="actions" style="flex-wrap:wrap">
       <button class="btn danger" id="dataResetBtn" style="margin-right:auto">🧹 처음부터 다시</button>
       <button class="btn" data-close>닫기</button>
-      <button class="btn" id="dataImportBtn">📂 가져오기</button>
-      <button class="btn cta" id="dataExportBtn">💾 내보내기</button>
+      <button class="btn" id="acLogout">로그아웃</button>
     </div>
-    <input type="file" id="dataFile" accept=".json,application/json" hidden>
     <p class="sub myid">내 ID <code id="myIdTxt">-</code> <button class="btn" id="myIdCopy" style="padding:3px 10px;font-size:11px">복사</button></p>
   </div>
 </div>
@@ -876,7 +874,7 @@ body.wall .tag:not(.me){display:none}
   <div class="listbody" id="listBody"></div>
   <footer>
     <button class="btn" id="clearDone">완료 정리</button>
-    <button class="btn" id="dImport">📋 Jira</button>
+    <button class="linkbtn" id="dImport">📋 Jira</button>
     <button class="btn cta" id="dAdd">＋ todo</button>
   </footer>
 </aside>
@@ -2572,15 +2570,8 @@ addEventListener('storage', e => {
 });
 
 /* =========================================================
-   내 데이터 백업 / 다른 PC로 옮기기
+   👤 내 계정 (아이디·마지막 저장·로그아웃) · 데이터는 서버(user_data)에 자동 저장돼요
    ========================================================= */
-const DATA_APP = 'christmas-todo-forest';
-function collectData(){
-  const data = {};
-  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(STORE)) data[k] = localStorage.getItem(k); } } catch {}
-  data[STORE] = JSON.stringify(todos); data[GKEY] = JSON.stringify(G); // 저장 직전 상태까지
-  return data;
-}
 function askText(title, sub, ph, val){ return new Promise(res => {
   const m = $('askModal'), inp = $('askIn'); $('askTitle').textContent = title; $('askSub').textContent = sub || ''; inp.placeholder = ph || ''; inp.value = val || '';
   const done = v => { m.classList.remove('open'); $('askOk').onclick = $('askNo').onclick = inp.onkeydown = null; res(v); };
@@ -2588,52 +2579,32 @@ function askText(title, sub, ph, val){ return new Promise(res => {
   inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('askOk').click(); if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
   m.classList.add('open'); setTimeout(() => { inp.focus(); inp.select(); }, 50); }); }
 function openData(){
-  $('myIdTxt').textContent = (sess && sess.uid) || '숲에 들어가면 생겨요';
+  $('myIdTxt').textContent = (sess && sess.uid) || '-';
+  $('acInfo').innerHTML = ''; $('acInfo').append(acct ? h('span', '', '아이디 ', h('b', '', acct.login), ' 로 로그인했어요') : '아직 아이디가 없어요');
   $('dataSummary').textContent = `todo ${todos.length}개 · ⚪ ${G.balls} · ✨ ${G.dust} · 건 오너먼트 ${G.placed.length}개 · 장식 ${G.decor.length}개`;
+  const at = Number(lsGet(STORE + ':syncAt')) || 0; $('acSaved').textContent = acct ? (at ? '☁️ 마지막 저장 ' + ago(at) : '☁️ 곧 저장돼요') : '';
+  $('acLogout').style.display = acct ? '' : 'none';
   $('dataModal').classList.add('open');
 }
-function exportData(){
-  const d = new Date(), pad = n => String(n).padStart(2, '0');
-  const payload = { app:DATA_APP, version:1, exportedAt:d.toISOString(), data:collectData() };
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type:'application/json' }));
-  a.download = `todo-snow-backup-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-  toast('💾 백업 파일을 만들었어요 · 다른 PC에서 가져오기 하세요');
-}
-function importData(file){
-  const r = new FileReader();
-  r.onload = () => {
-    let p; try { p = JSON.parse(r.result); } catch { return toast('⚠️ 백업 파일을 읽지 못했어요'); }
-    if (!p || p.app !== DATA_APP || !p.data || typeof p.data !== 'object') return toast('⚠️ 이 앱의 백업 파일이 아니에요');
-    let n = 0, g = {}; try { n = JSON.parse(p.data[STORE] || '[]').length; g = JSON.parse(p.data[GKEY] || '{}'); } catch {}
-    const when = p.exportedAt ? fmt(Date.parse(p.exportedAt)) : '';
-    if (!confirm(`백업으로 바꿀까요? (${when} 백업 · todo ${n}개 · 눈덩이 ${g.balls ?? 0}개)\n\n지금 이 PC의 todo와 트리는 백업 내용으로 덮어써져요.`)) return;
-    try {
-      Object.keys(localStorage).filter(k => k.startsWith(STORE)).forEach(k => localStorage.removeItem(k));
-      for (const [k, v] of Object.entries(p.data)) if (k.startsWith(STORE) && typeof v === 'string') localStorage.setItem(k, v);
-      ['seeded', 'cleared-1', 'reset-game-2'].forEach(f => localStorage.setItem(STORE + ':' + f, '1')); // 가져온 데이터를 다시 초기화하지 않게
-    } catch { return toast('⚠️ 이 화면에서는 데이터를 저장할 수 없어요'); }
-    location.reload();
-  };
-  r.readAsText(file);
+async function logout(){
+  if (!acct || !confirm(`로그아웃할까요?\n\n이 기기의 데이터는 지워지고, ${acct.login} 로 다시 로그인하면 그대로 돌아와요.`)) return;
+  $('acLogout').disabled = true;
+  try { await pushNow(); } catch (e) { $('acLogout').disabled = false; return toast('☁️ 저장이 안 돼서 로그아웃을 멈췄어요 · 인터넷 연결을 확인해 주세요'); }
+  window.__syncFrozen = true; clearTimeout(syncTimer);
+  try { Object.keys(localStorage).filter(k => k.startsWith(STORE)).forEach(k => localStorage.removeItem(k)); } catch {}
+  location.reload();
 }
 function resetData(){
-  if (!confirm(`정말 처음부터 다시 할까요?\n\n지금 todo ${todos.length}개, 칠한 트리, 눈덩이 ${G.balls}개, 별가루 ${G.dust}개, 산 물건이 모두 지워져요.\n먼저 💾 내보내기로 백업해 두면 나중에 되돌릴 수 있어요.`)) return;
+  if (!confirm(`정말 처음부터 다시 할까요?\n\n지금 todo ${todos.length}개, 칠한 트리, 눈덩이 ${G.balls}개, 별가루 ${G.dust}개, 산 물건이 모두 지워져요.${acct ? '\n아이디(' + acct.login + ')에 저장된 것도 같이 지워져서 다른 기기에서도 처음부터 시작해요.' : ''}`)) return;
   try { [STORE, GKEY, STORE + ':jiraSyncedAt'].forEach(k => localStorage.removeItem(k)); } catch {}
   location.reload(); // 소리·Jira 주소 설정과 Jira 로그인은 그대로 둬요
 }
 $('dataResetBtn').onclick = resetData;
 $('myIdCopy').onclick = async () => { try { if (!sess) await sbToken(); } catch {} const id = sess && sess.uid; if (!id) return toast('인터넷 연결을 확인해 주세요'); $('myIdTxt').textContent = id; navigator.clipboard?.writeText(id).then(() => toast('📋 내 ID를 복사했어요')); };
-$('dataWhere').textContent = window.desktop
-  ? '저장 위치: 이 PC의 %APPDATA%\\크리스마스 할 일 숲 폴더 (앱 이름을 바꿔도 예전 이름 그대로예요)'
-  : '저장 위치: 지금 쓰는 브라우저 안 (브라우저마다 따로)';
 $('dataBtn').onclick = openData;
+$('acLogout').onclick = logout;
 $('wnOk').onclick = () => $('whatsNew').classList.remove('open');
 $('whatsNew').addEventListener('click', e => { if (e.target === $('whatsNew')) $('whatsNew').classList.remove('open'); });
-$('dataExportBtn').onclick = exportData;
-$('dataImportBtn').onclick = () => { $('dataFile').value = ''; $('dataFile').click(); };
-$('dataFile').onchange = () => { const f = $('dataFile').files[0]; if (f) importData(f); };
 $('dataModal').addEventListener('click', e => { if (e.target === $('dataModal') || e.target.hasAttribute('data-close')) $('dataModal').classList.remove('open'); });
 
 /* =========================================================
@@ -2782,7 +2753,6 @@ if (window.desktop?.onQuickAdd) {
 /* =========================================================
    처음 켰을 때 길라잡이 (❓ 로 다시 볼 수 있어요)
    ========================================================= */
-const JIRA_DEFAULT_SITE = 'https://jira-flitto.atlassian.net';
 const hasDesk = !!window.desktop?.jira;
 const TOUR = [
   { icon:'🧺', title:'링크를 던지듯 todo 담기', html:`<ol class="how"><li>Slack·Jira·문서 <b>링크를 복사</b>해요</li><li>이 앱 <b>화면 아무 데나 붙여넣기</b> (Ctrl+V, 맥은 ⌘+V)</li><li>위쪽 <b>🧺 바구니</b>에 담겨요</li></ol>` },
@@ -2800,9 +2770,7 @@ function renderTour(){
 function startTour(){ if ($('acctModal').classList.contains('open')) { AC.afterClose = startTour; return; }   // 로그인·등록을 먼저 마치고
   tourI = 0; renderTour(); $('tourModal').classList.add('open'); }
 function endTour(){ $('tourModal').classList.remove('open'); lsSet(STORE + ':onboarded', '1');
-  const jiraHint = () => { if (hasDesk && !jiraState.connected && !lsGet(STORE + ':jiraHinted')) { lsSet(STORE + ':jiraHinted', '1');
-    later(1.2, () => toast('🎫 회사 Jira를 연결하면 내 이슈가 자동으로 담겨요', { label:'연결하기', fn:() => { openJira(); if (!$('jSite').value) $('jSite').value = JIRA_DEFAULT_SITE; } })); } };
-  if (!F && !WALL && !lsGet(STORE + ':joinHinted')) { lsSet(STORE + ':joinHinted', '1'); later(.5, () => showCoach(jiraHint)); } else jiraHint(); }
+  if (!F && !WALL && !lsGet(STORE + ':joinHinted')) { lsSet(STORE + ':joinHinted', '1'); later(.5, () => showCoach(() => {})); } }
 $('tourNext').onclick = () => { if (tourI < TOUR.length - 1) { tourI++; renderTour(); } else endTour(); };
 $('tourSkip').onclick = endTour;
 $('helpBtn').onclick = startTour;

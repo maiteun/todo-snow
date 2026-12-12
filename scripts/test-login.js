@@ -97,4 +97,32 @@ run({
     await fresh({ flags:false, query:{ wallpaper:'1' } });
     check('화면 안 열림', !(await js(`acctModal.classList.contains('open')`)));
   },
+  '메뉴: 👤 계정 메뉴': async ({ js, fresh, check, wait, shot }) => {
+    await fresh({ db:SNOWFAN, ls:{ ':acct':{ login:'snowfan' }, ':sb':{ a:'tok-u1', r:'r-u1', exp:9e9, uid:'u1' } } });
+    await js(`dataBtn.click()`); await wait(400);
+    check('메뉴 열림', await js(`dataModal.classList.contains('open')`));
+    check('아이디 보임', /snowfan/.test(await js(`dataModal.textContent`)));
+    check('백업 버튼 없음', await js(`!document.getElementById('dataExportBtn') && !document.getElementById('dataImportBtn')`));
+    check('💾 아이콘 없음', await js(`dataBtn.textContent.trim()`) === '👤');
+    await shot('account.png');
+  },
+  '메뉴: 저장이 안 되면 로그아웃 멈춤': async ({ js, fresh, check, wait }) => {
+    await fresh({ db:{ ...SNOWFAN, saveFail:true }, ls:{ ':acct':{ login:'snowfan' }, ':sb':{ a:'tok-u1', r:'r-u1', exp:9e9, uid:'u1' } } });
+    await js(`window.confirm = () => true; dataBtn.click(); acLogout.click()`); await wait(1500);
+    check('여전히 로그인', await js(`__acct.acct && __acct.acct.login`) === 'snowfan');
+  },
+  '메뉴: 로그아웃': async ({ js, fresh, check, wait, STORE }) => {
+    await fresh({ db:SNOWFAN, ls:{ ':acct':{ login:'snowfan' }, ':sb':{ a:'tok-u1', r:'r-u1', exp:9e9, uid:'u1' }, '':[{ id:'t1', text:'x', subs:[] }] } });
+    await js(`window.confirm = () => true; dataBtn.click(); acLogout.click()`); await wait(4000);
+    check('로그인 화면', await js(`acctModal.classList.contains('open') && /로그인/.test(acTitle.textContent)`));
+    check(':acct 없음', await js(`localStorage.getItem('${STORE}:acct')`) === null);
+    check('todo 지워짐', await js(`JSON.parse(localStorage.getItem('${STORE}') || '[]').length`) === 0);
+    check('서버에는 남음', /t1/.test((await js(`__fake.get()`)).data.u1.data[STORE]));
+  },
+  'Jira: 바구니 버튼은 작은 글씨': async ({ js, fresh, check, wait, shot }) => {
+    await fresh({ db:SNOWFAN, ls:{ ':acct':{ login:'snowfan' }, ':sb':{ a:'tok-u1', r:'r-u1', exp:9e9, uid:'u1' } } });
+    check('#dImport .linkbtn', await js(`dImport.classList.contains('linkbtn') && !dImport.classList.contains('btn')`));
+    check('#toImport .linkbtn', await js(`toImport.classList.contains('linkbtn') && !toImport.classList.contains('btn')`));
+    await js(`drawer.classList.add('open')`); await wait(500); await shot('drawer-jira.png');
+  },
 });
