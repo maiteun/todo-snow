@@ -6,7 +6,7 @@
 
 | 범위 | 무엇 | 어디에 |
 |---|---|---|
-| **나 혼자** | todo, 레벨, 눈송이·눈덩이·별가루, 상점에서 산 것, 눈사람 옷, 한마디, **내 트리**(혼자 칠한 자국) | 내 컴퓨터 (localStorage) |
+| **나 혼자** | todo, 레벨, 눈송이·눈덩이·별가루, 상점에서 산 것, 눈사람 옷, 한마디, **내 트리**(혼자 칠한 자국) | 내 컴퓨터 (localStorage) + 아이디가 있으면 서버(`user_data`)에도 |
 | **숲마다 따로** | 그 숲에서의 이름표·색, todo 공개 여부, 읽은 위치 | 내 컴퓨터 (`:forests`) |
 | **숲 사람 모두가 같이** | 멤버 목록, **숲의 트리**(같이 칠한 자국), 채팅, 한마디 댓글, 인사·하트 | 서버 (Supabase) |
 
@@ -58,9 +58,15 @@
 - 예전 버전(숲 하나만 쓰던 때)의 `:forest`, `:shareTodos`, `:chatSeen` 는 처음 켤 때 이 구조로 옮기고 지워요.
 - 서버에서 내가 그 숲 멤버가 아니게 되면(나갔거나 지워짐) 목록에서 자동으로 빠져요.
 
-### 💾 백업 파일
-위 키를 **전부** 담아요 (`:sb` 포함). 그래서 다른 PC에서 가져오기 하면 같은 계정으로 같은 숲들에 그대로 들어가 있어요.
-백업 파일에는 서버 로그인 정보가 들어 있으니 남에게 보내지 마세요.
+| `:acct` | 로그인한 아이디 `{ login }` | 비번·secret 은 저장하지 않아요 |
+| `:syncRev`, `:syncAt` | 서버에 마지막으로 맞춘 rev, 그 시각 | 기기마다 따로 |
+
+### ☁️ 서버 저장 (`user_data`, 아이디가 있을 때)
+- 💾 백업 파일은 없어졌어요. 대신 위 키 중 **기기에 묶인 것을 뺀 전부**를 서버에 저장해요 (빼는 목록: `account.js` 의 `SKIP` — `:sb`, `:acct`, `:device`, `:drawerPos`, `:syncRev` 등).
+- 바뀌면 3초 모아서 `save_user_data(data, 아는 rev)` 로 올려요. 서버 rev 가 다르면(다른 기기가 먼저 씀) 서버 것을 받아 다시 열어요.
+- 창으로 돌아올 때·1분마다 서버 rev 를 보고 새것이면 받아요.
+- 다른 기기에서 로그인하면 서버 것으로 바꾸고, 그 기기에만 있던 todo 는 합칠지 물어봐요.
+- 배경화면 모드는 동기화하지 않아요.
 
 ---
 
@@ -70,6 +76,8 @@
 |---|---|---|
 | `forests` | 숲 하나 | `id`, `code`(초대 코드), `name`, `is_public`(이웃 공개, neighbors.sql) |
 | `members` | 어떤 숲의 어떤 사람 (`forest_id + user_id`) | `nickname`, `color`, `level`, `done_count`, `coverage`, `balls`, `tree`, `todos`, `updated_at` |
+| `accounts` | 아이디 하나 (`supabase/accounts.sql`) | `login`(소문자), `user_id`, `pin_hash`, `secret`, `fails`, `locked_until` — 아무도 직접 못 읽고 RPC 로만 |
+| `user_data` | 한 사람의 내 데이터 | `user_id`, `data`(키→값), `rev` — 내 줄만 읽기, 쓰기는 `save_user_data` |
 | `events` | 숲에서 일어난 일 하나 | `forest_id`, `from_user`, `to_user`, `kind`, `payload`, `created_at` |
 
 - 같은 사람이 숲마다 `members` 줄을 하나씩 가져요. 숲마다 이름표·공개 todo 가 다를 수 있는 이유예요.

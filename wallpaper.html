@@ -264,6 +264,14 @@ body.throwing .tag.mtn,body.placing .tag.mtn{display:none!important}
 .field{margin-top:16px}
 .field label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:8px}
 .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+/* 아이디 로그인 (#acctModal): 다른 창보다 위, 바깥을 눌러도 안 닫혀요 */
+#acctModal{z-index:60;background:rgba(5,8,22,.72)}
+#acctModal .pin{letter-spacing:14px;font-size:22px;text-align:center;font-family:ui-monospace,Menlo,monospace}
+#acctModal .acerr{color:#ff9aa8;font-size:12px;min-height:16px;margin:10px 0 0}
+#acctModal .actions{justify-content:space-between;align-items:center}
+#acOk{margin-left:auto}
+.linkbtn{background:none;border:0;padding:4px 2px;color:var(--muted);font:inherit;font-size:12px;opacity:.75;cursor:pointer}
+.linkbtn:hover{opacity:1;text-decoration:underline}
 .btn{padding:11px 18px;border-radius:999px;font-family:'Jua';font-size:13px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
 .btn:hover{background:rgba(255,255,255,.14)}
 .btn.cta{background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2a06;border:0;box-shadow:0 6px 20px rgba(242,179,61,.35)}
@@ -512,7 +520,7 @@ body.wall .tag:not(.me){display:none}
   #hint{white-space:normal;width:calc(100% - 32px);border-radius:18px;top:70px;flex-wrap:wrap;justify-content:center;padding:8px 12px}
 }
 </style>
-<script>window.WALLPAPER_MODE = true;</script>
+<script>window.WALLPAPER_MODE=true;</script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -549,7 +557,7 @@ body.wall .tag:not(.me){display:none}
   <button class="iconbtn glass" id="forestBtn" data-tip="친구 숲 · 동료와 함께">🌲</button>
   <button class="iconbtn glass" id="helpBtn" data-tip="사용법 다시 보기">❓</button>
   <button class="iconbtn glass" id="soundBtn" data-tip="소리 켜기/끄기">🔔</button>
-  <button class="iconbtn glass" id="dataBtn" data-tip="내 데이터 백업 · 다른 PC로 옮기기">💾</button>
+  <button class="iconbtn glass" id="dataBtn" data-tip="내 계정">👤</button>
   <button class="iconbtn glass" id="listBtn" data-tip="todo 바구니 (L)">🧺</button>
   <button class="iconbtn glass" id="fsBtn" data-tip="전체화면">⛶</button>
 </div>
@@ -584,7 +592,7 @@ body.wall .tag:not(.me){display:none}
     <div class="field"><label>하위 todo (선택 · 한 줄에 하나씩)</label>
       <textarea class="text subta" id="subInput" placeholder="디자인팀께 시안 요청&#10;개발팀 일정 확인&#10;초안 공유하기"></textarea></div>
     <div class="actions">
-      <button class="btn" id="toImport">📋 Jira 붙여넣기</button>
+      <button class="linkbtn" id="toImport">📋 Jira 붙여넣기</button>
       <button class="btn privbtn" id="addPriv" type="button" style="margin-right:auto" title="숲 동료에게 이 todo 제목을 보여줄지 정해요">👀 다같이 보기</button>
       <button class="btn" data-close>취소</button>
       <button class="btn cta" id="addConfirm">담기</button>
@@ -601,7 +609,7 @@ body.wall .tag:not(.me){display:none}
       placeholder="FLT-123  신년 이벤트 기획하기&#10;  - 디자인팀께 시안 요청&#10;  - 개발팀 일정 확인&#10;https://회사.atlassian.net/browse/FLT-130  회고 정리"></textarea>
     <div class="ipreview" id="importPreview"></div>
     <div class="actions">
-      <button class="btn" id="toJira" style="margin-right:auto;display:none">🎫 로그인해서 바로 가져오기</button>
+      <button class="linkbtn" id="toJira" style="margin-right:auto;display:none">🎫 로그인해서 바로 가져오기</button>
       <button class="btn" data-close>취소</button>
       <button class="btn cta" id="importConfirm">모두 담기</button>
     </div>
@@ -784,19 +792,29 @@ body.wall .tag:not(.me){display:none}
   </div>
 </div>
 
+<div class="modal" id="acctModal">
+  <div class="sheet glass" style="width:min(380px,calc(100% - 32px))">
+    <h3 id="acTitle">🔑 로그인</h3>
+    <p class="sub" id="acSub"></p>
+    <input class="text" id="acLogin" maxlength="16" placeholder="아이디 (2–16자 한글·영문·숫자)" autocomplete="off" spellcheck="false">
+    <div class="field" id="acPinRow"><label id="acPinLbl">비번 4자리</label><input class="text pin" id="acPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+    <div class="field" id="acPin2Row"><label>비번 한 번 더</label><input class="text pin" id="acPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+    <p class="acerr" id="acErr"></p>
+    <div class="actions"><button class="linkbtn" id="acSwitch" type="button"></button><button class="btn cta" id="acOk">다음</button></div>
+  </div>
+</div>
+
 <div class="modal" id="dataModal">
-  <div class="sheet glass" style="width:min(460px,calc(100% - 32px))">
-    <h3>💾 내 데이터 옮기기</h3>
-    <p class="sub">todo, 칠한 트리, 눈덩이, 별가루, 산 물건을 파일 하나로 저장해요.<br>다른 PC에서 <b>가져오기</b> 하면 그대로 이어서 할 수 있어요.</p>
+  <div class="sheet glass" style="width:min(420px,calc(100% - 32px))">
+    <h3>👤 내 계정</h3>
+    <p class="sub" id="acInfo">아이디로 로그인하면 어느 기기에서든 그대로 이어 써요.</p>
     <div class="jstatus" id="dataSummary"></div>
-    <p class="sub" style="margin:12px 0 0">Jira 로그인 상태는 옮겨지지 않아요. 새 PC에서 한 번 다시 로그인해 주세요.<br><span id="dataWhere"></span></p>
+    <p class="sub" style="margin:12px 0 0" id="acSaved"></p>
     <div class="actions" style="flex-wrap:wrap">
       <button class="btn danger" id="dataResetBtn" style="margin-right:auto">🧹 처음부터 다시</button>
       <button class="btn" data-close>닫기</button>
-      <button class="btn" id="dataImportBtn">📂 가져오기</button>
-      <button class="btn cta" id="dataExportBtn">💾 내보내기</button>
+      <button class="btn" id="acLogout">로그아웃</button>
     </div>
-    <input type="file" id="dataFile" accept=".json,application/json" hidden>
     <p class="sub myid">내 ID <code id="myIdTxt">-</code> <button class="btn" id="myIdCopy" style="padding:3px 10px;font-size:11px">복사</button></p>
   </div>
 </div>
@@ -857,7 +875,7 @@ body.wall .tag:not(.me){display:none}
   <div class="listbody" id="listBody"></div>
   <footer>
     <button class="btn" id="clearDone">완료 정리</button>
-    <button class="btn" id="dImport">📋 Jira</button>
+    <button class="linkbtn" id="dImport">📋 Jira</button>
     <button class="btn cta" id="dAdd">＋ todo</button>
   </footer>
 </aside>
@@ -872,6 +890,7 @@ body.wall .tag:not(.me){display:none}
 
 <div id="loading"><div><span>⛄</span>숲에 눈을 뿌리는 중…</div></div>
 
+<script src="account.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -889,7 +908,7 @@ const $ = id => document.getElementById(id);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
 const short = (s, n = 14) => (s.length > n ? s.slice(0, n) + '…' : s);
 function lsGet(k){ try { return localStorage.getItem(k); } catch { return null; } }
-function lsSet(k, v){ try { localStorage.setItem(k, v); } catch {} }
+function lsSet(k, v){ if (window.__syncFrozen) return; try { localStorage.setItem(k, v); } catch {} }   // __syncFrozen: 서버 데이터를 받고 새로고침하기 직전 (예전 상태로 덮어쓰지 않게)
 
 const WALL = window.WALLPAPER_MODE === true || /wallpaper/.test(location.search + location.hash);
 if (WALL) document.body.classList.add('wall');
@@ -2552,15 +2571,8 @@ addEventListener('storage', e => {
 });
 
 /* =========================================================
-   내 데이터 백업 / 다른 PC로 옮기기
+   👤 내 계정 (아이디·마지막 저장·로그아웃) · 데이터는 서버(user_data)에 자동 저장돼요
    ========================================================= */
-const DATA_APP = 'christmas-todo-forest';
-function collectData(){
-  const data = {};
-  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(STORE)) data[k] = localStorage.getItem(k); } } catch {}
-  data[STORE] = JSON.stringify(todos); data[GKEY] = JSON.stringify(G); // 저장 직전 상태까지
-  return data;
-}
 function askText(title, sub, ph, val){ return new Promise(res => {
   const m = $('askModal'), inp = $('askIn'); $('askTitle').textContent = title; $('askSub').textContent = sub || ''; inp.placeholder = ph || ''; inp.value = val || '';
   const done = v => { m.classList.remove('open'); $('askOk').onclick = $('askNo').onclick = inp.onkeydown = null; res(v); };
@@ -2568,52 +2580,32 @@ function askText(title, sub, ph, val){ return new Promise(res => {
   inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('askOk').click(); if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
   m.classList.add('open'); setTimeout(() => { inp.focus(); inp.select(); }, 50); }); }
 function openData(){
-  $('myIdTxt').textContent = (sess && sess.uid) || '숲에 들어가면 생겨요';
+  $('myIdTxt').textContent = (sess && sess.uid) || '-';
+  $('acInfo').innerHTML = ''; $('acInfo').append(acct ? h('span', '', '아이디 ', h('b', '', acct.login), ' 로 로그인했어요') : '아직 아이디가 없어요');
   $('dataSummary').textContent = `todo ${todos.length}개 · ⚪ ${G.balls} · ✨ ${G.dust} · 건 오너먼트 ${G.placed.length}개 · 장식 ${G.decor.length}개`;
+  const at = Number(lsGet(STORE + ':syncAt')) || 0; $('acSaved').textContent = acct ? (at ? '☁️ 마지막 저장 ' + ago(at) : '☁️ 곧 저장돼요') : '';
+  $('acLogout').style.display = acct ? '' : 'none';
   $('dataModal').classList.add('open');
 }
-function exportData(){
-  const d = new Date(), pad = n => String(n).padStart(2, '0');
-  const payload = { app:DATA_APP, version:1, exportedAt:d.toISOString(), data:collectData() };
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type:'application/json' }));
-  a.download = `todo-snow-backup-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-  toast('💾 백업 파일을 만들었어요 · 다른 PC에서 가져오기 하세요');
-}
-function importData(file){
-  const r = new FileReader();
-  r.onload = () => {
-    let p; try { p = JSON.parse(r.result); } catch { return toast('⚠️ 백업 파일을 읽지 못했어요'); }
-    if (!p || p.app !== DATA_APP || !p.data || typeof p.data !== 'object') return toast('⚠️ 이 앱의 백업 파일이 아니에요');
-    let n = 0, g = {}; try { n = JSON.parse(p.data[STORE] || '[]').length; g = JSON.parse(p.data[GKEY] || '{}'); } catch {}
-    const when = p.exportedAt ? fmt(Date.parse(p.exportedAt)) : '';
-    if (!confirm(`백업으로 바꿀까요? (${when} 백업 · todo ${n}개 · 눈덩이 ${g.balls ?? 0}개)\n\n지금 이 PC의 todo와 트리는 백업 내용으로 덮어써져요.`)) return;
-    try {
-      Object.keys(localStorage).filter(k => k.startsWith(STORE)).forEach(k => localStorage.removeItem(k));
-      for (const [k, v] of Object.entries(p.data)) if (k.startsWith(STORE) && typeof v === 'string') localStorage.setItem(k, v);
-      ['seeded', 'cleared-1', 'reset-game-2'].forEach(f => localStorage.setItem(STORE + ':' + f, '1')); // 가져온 데이터를 다시 초기화하지 않게
-    } catch { return toast('⚠️ 이 화면에서는 데이터를 저장할 수 없어요'); }
-    location.reload();
-  };
-  r.readAsText(file);
+async function logout(){
+  if (!acct || !confirm(`로그아웃할까요?\n\n이 기기의 데이터는 지워지고, ${acct.login} 로 다시 로그인하면 그대로 돌아와요.`)) return;
+  $('acLogout').disabled = true;
+  try { await pushNow(); } catch (e) { $('acLogout').disabled = false; return toast('☁️ 저장이 안 돼서 로그아웃을 멈췄어요 · 인터넷 연결을 확인해 주세요'); }
+  window.__syncFrozen = true; clearTimeout(syncTimer);
+  try { Object.keys(localStorage).filter(k => k.startsWith(STORE)).forEach(k => localStorage.removeItem(k)); } catch {}
+  location.reload();
 }
 function resetData(){
-  if (!confirm(`정말 처음부터 다시 할까요?\n\n지금 todo ${todos.length}개, 칠한 트리, 눈덩이 ${G.balls}개, 별가루 ${G.dust}개, 산 물건이 모두 지워져요.\n먼저 💾 내보내기로 백업해 두면 나중에 되돌릴 수 있어요.`)) return;
+  if (!confirm(`정말 처음부터 다시 할까요?\n\n지금 todo ${todos.length}개, 칠한 트리, 눈덩이 ${G.balls}개, 별가루 ${G.dust}개, 산 물건이 모두 지워져요.${acct ? '\n아이디(' + acct.login + ')에 저장된 것도 같이 지워져서 다른 기기에서도 처음부터 시작해요.' : ''}`)) return;
   try { [STORE, GKEY, STORE + ':jiraSyncedAt'].forEach(k => localStorage.removeItem(k)); } catch {}
   location.reload(); // 소리·Jira 주소 설정과 Jira 로그인은 그대로 둬요
 }
 $('dataResetBtn').onclick = resetData;
 $('myIdCopy').onclick = async () => { try { if (!sess) await sbToken(); } catch {} const id = sess && sess.uid; if (!id) return toast('인터넷 연결을 확인해 주세요'); $('myIdTxt').textContent = id; navigator.clipboard?.writeText(id).then(() => toast('📋 내 ID를 복사했어요')); };
-$('dataWhere').textContent = window.desktop
-  ? '저장 위치: 이 PC의 %APPDATA%\\크리스마스 할 일 숲 폴더 (앱 이름을 바꿔도 예전 이름 그대로예요)'
-  : '저장 위치: 지금 쓰는 브라우저 안 (브라우저마다 따로)';
 $('dataBtn').onclick = openData;
+$('acLogout').onclick = logout;
 $('wnOk').onclick = () => $('whatsNew').classList.remove('open');
 $('whatsNew').addEventListener('click', e => { if (e.target === $('whatsNew')) $('whatsNew').classList.remove('open'); });
-$('dataExportBtn').onclick = exportData;
-$('dataImportBtn').onclick = () => { $('dataFile').value = ''; $('dataFile').click(); };
-$('dataFile').onchange = () => { const f = $('dataFile').files[0]; if (f) importData(f); };
 $('dataModal').addEventListener('click', e => { if (e.target === $('dataModal') || e.target.hasAttribute('data-close')) $('dataModal').classList.remove('open'); });
 
 /* =========================================================
@@ -2762,7 +2754,6 @@ if (window.desktop?.onQuickAdd) {
 /* =========================================================
    처음 켰을 때 길라잡이 (❓ 로 다시 볼 수 있어요)
    ========================================================= */
-const JIRA_DEFAULT_SITE = 'https://jira-flitto.atlassian.net';
 const hasDesk = !!window.desktop?.jira;
 const TOUR = [
   { icon:'🧺', title:'링크를 던지듯 todo 담기', html:`<ol class="how"><li>Slack·Jira·문서 <b>링크를 복사</b>해요</li><li>이 앱 <b>화면 아무 데나 붙여넣기</b> (Ctrl+V, 맥은 ⌘+V)</li><li>위쪽 <b>🧺 바구니</b>에 담겨요</li></ol>` },
@@ -2777,11 +2768,10 @@ function renderTour(){
   $('tourNext').textContent = last ? '시작하기' : '다음';
   $('tourSkip').style.visibility = last ? 'hidden' : '';
 }
-function startTour(){ tourI = 0; renderTour(); $('tourModal').classList.add('open'); }
+function startTour(){ if ($('acctModal').classList.contains('open')) { AC.afterClose = startTour; return; }   // 로그인·등록을 먼저 마치고
+  tourI = 0; renderTour(); $('tourModal').classList.add('open'); }
 function endTour(){ $('tourModal').classList.remove('open'); lsSet(STORE + ':onboarded', '1');
-  const jiraHint = () => { if (hasDesk && !jiraState.connected && !lsGet(STORE + ':jiraHinted')) { lsSet(STORE + ':jiraHinted', '1');
-    later(1.2, () => toast('🎫 회사 Jira를 연결하면 내 이슈가 자동으로 담겨요', { label:'연결하기', fn:() => { openJira(); if (!$('jSite').value) $('jSite').value = JIRA_DEFAULT_SITE; } })); } };
-  if (!F && !WALL && !lsGet(STORE + ':joinHinted')) { lsSet(STORE + ':joinHinted', '1'); later(.5, () => showCoach(jiraHint)); } else jiraHint(); }
+  if (!F && !WALL && !lsGet(STORE + ':joinHinted')) { lsSet(STORE + ':joinHinted', '1'); later(.5, () => showCoach(() => {})); } }
 $('tourNext').onclick = () => { if (tourI < TOUR.length - 1) { tourI++; renderTour(); } else endTour(); };
 $('tourSkip').onclick = endTour;
 $('helpBtn').onclick = startTour;
@@ -2819,14 +2809,175 @@ const setTag = (el, name, sub) => { el.innerHTML = ''; const b = document.create
 const errText = e => { const m = String((e && e.message) || e);
   return /NO_COUNTRY_CODE/.test(m) ? '그 나라 코드를 못 찾았어요. 다시 확인해 주세요' : /NOT_ADMIN/.test(m) ? '관리자만 할 수 있어요' : /NO_FOREST/.test(m) ? '그 초대 코드의 숲을 못 찾았어요. 코드를 다시 확인해 주세요' : /Failed to fetch|NetworkError/i.test(m) ? '인터넷 연결을 확인해 주세요' : /NOT_SIGNED_IN/.test(m) ? '로그인에 실패했어요. 다시 시도해 주세요' : m; };
 
+const ACKEY = STORE + ':acct';
+let acct = jparse(lsGet(ACKEY), null);   // { login } · 비번과 secret 은 기기에 저장하지 않아요
 async function sbToken(){
   if (sess && sess.exp > Date.now()/1000 + 60) return sess.a;
   const hd = { apikey:SUPA_KEY, 'Content-Type':'application/json' }; let r = null;
   if (sess && sess.r) r = await fetch(SUPA_URL + '/auth/v1/token?grant_type=refresh_token', { method:'POST', headers:hd, body:JSON.stringify({ refresh_token:sess.r }) });
+  // 아이디가 있는 계정은 몰래 새 익명 계정으로 바꾸지 않아요 → 다시 로그인
+  if (acct && (!r || r.status === 400 || r.status === 401)) { if (!WALL && typeof openAcct === 'function') later(0, () => openAcct('login', acct.login)); throw new Error('NEED_LOGIN'); }
+  if (acct && !r.ok) throw new Error('HTTP ' + r.status);
   if (!r || !r.ok) r = await fetch(SUPA_URL + '/auth/v1/signup', { method:'POST', headers:hd, body:'{}' });
-  const j = await r.json(); if (!j.access_token) throw new Error(j.msg || j.message || '로그인에 실패했어요');
+  return setSess(await r.json());
+}
+function setSess(j){
+  if (!j.access_token) throw new Error(j.msg || j.message || j.error_description || '로그인에 실패했어요');
   sess = { a:j.access_token, r:j.refresh_token, exp:j.expires_at || (Date.now()/1000 + (j.expires_in || 3600)), uid:(j.user && j.user.id) || (sess && sess.uid) };
   lsSet(SKEY, JSON.stringify(sess)); return sess.a;
+}
+
+/* ---- 아이디 + 비번 4자리 (supabase/accounts.sql · 설계 docs/superpowers/specs/2026-12-12-login-design.md) ---- */
+function setAcct(login){ acct = login ? { login } : null; acct ? lsSet(ACKEY, JSON.stringify(acct)) : localStorage.removeItem(ACKEY); }
+async function rpcAnon(fn, body){   // 로그인 전에도 부를 수 있는 함수 (공개 키만)
+  const r = await fetch(SUPA_URL + '/rest/v1/rpc/' + fn, { method:'POST', headers:{ apikey:SUPA_KEY, 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+  const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch {}
+  if (!r.ok) throw new Error((j && (j.message || j.msg)) || 'HTTP ' + r.status);
+  return j;
+}
+const loginExists = login => rpcAnon('login_exists', { p_login:Acct.normLogin(login) });
+async function fetchMyLogin(){ const v = await sb('POST', '/rest/v1/rpc/my_login', {}); return v || null; }
+async function registerLogin(login, pin){
+  const secret = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('');
+  await sb('POST', '/rest/v1/rpc/register_login', { p_login:Acct.normLogin(login), p_pin:pin, p_secret:secret });
+  setAcct(Acct.normLogin(login));
+}
+async function loginWithPin(login, pin){
+  const r = await rpcAnon('login_secret', { p_login:Acct.normLogin(login), p_pin:pin });
+  if (!r || r.error) throw new Error((r && r.error) || 'NO_LOGIN');
+  const t = await fetch(SUPA_URL + '/auth/v1/token?grant_type=password', { method:'POST', headers:{ apikey:SUPA_KEY, 'Content-Type':'application/json' },
+    body:JSON.stringify({ email:Acct.fakeEmail(r.user_id), password:r.secret }) });
+  setSess(await t.json()); setAcct(Acct.normLogin(login));
+}
+window.__test_saveGame = () => saveGame();
+window.__acct = { loginExists, registerLogin, loginWithPin, fetchMyLogin, sbToken, get acct(){ return acct; }, get sess(){ return sess; } };
+/* 로그인·등록 화면: mode 'login'(새 기기) | 'register'(기존 사용자 최초 1회, 또는 새 기기에서 없는 아이디)
+   stage 'id' = 아이디만, 'pin' = 비번까지 */
+const AC = { mode:'login', stage:'id', busy:false, isNew:false };
+function openAcct(mode, prefill = ''){
+  AC.mode = mode; AC.isNew = false; AC.stage = mode === 'register' ? 'pin' : (prefill ? 'pin' : 'id');
+  $('acLogin').value = prefill || ''; $('acPin').value = $('acPin2').value = ''; $('acErr').textContent = '';
+  renderAcct(); $('acctModal').classList.add('open');
+  setTimeout(() => (AC.stage === 'pin' && $('acLogin').value ? $('acPin') : $('acLogin')).focus(), 60);
+}
+function renderAcct(){
+  const reg = AC.mode === 'register', pin = AC.stage === 'pin';
+  $('acTitle').textContent = reg ? '🔑 아이디 만들기' : '🔑 로그인';
+  $('acSub').textContent = reg ? (AC.isNew ? '처음 오셨네요 · 비번 4자리를 정해 주세요' : '이제 아이디로 어디서든 이어 써요 · 지금 쓰던 todo와 숲은 그대로예요')
+    : '아이디와 비번 4자리로 어느 기기에서든 이어 써요';
+  $('acPinRow').style.display = pin ? '' : 'none'; $('acPin2Row').style.display = reg && pin ? '' : 'none';
+  $('acPinLbl').textContent = reg ? '비번 4자리 정하기 (숫자)' : '비번 4자리';
+  $('acOk').textContent = !pin ? '다음' : reg ? '만들기' : '로그인';
+  const sw = AC.mode === 'login' && pin ? '다른 아이디' : AC.mode === 'register' && AC.taken ? '내 아이디라면 로그인' : '';
+  $('acSwitch').textContent = sw; $('acSwitch').style.display = sw ? '' : 'none';
+}
+function acFail(code, el){ $('acErr').textContent = Acct.errMsg(code); if (el) { shakeEl(el); el.focus(); } }
+async function acSubmit(){
+  if (AC.busy) return; const login = Acct.normLogin($('acLogin').value), pin = $('acPin').value;
+  if (!Acct.validLogin(login)) return acFail('BAD_LOGIN', $('acLogin'));
+  AC.busy = true; $('acOk').disabled = true; $('acErr').textContent = '';
+  try {
+    if (AC.stage === 'id') {   // 새 기기: 아이디가 있으면 로그인, 없으면 가입
+      const has = await loginExists(login);
+      if (!has) { AC.mode = 'register'; AC.isNew = true; }
+      AC.stage = 'pin'; AC.taken = false; renderAcct(); setTimeout(() => $('acPin').focus(), 30); return;
+    }
+    if (!Acct.validPin(pin)) return acFail('BAD_PIN_FORMAT', $('acPin'));
+    if (AC.mode === 'register') {
+      if ($('acPin2').value !== pin) return acFail('비번이 서로 달라요 · 한 번 더 확인해 주세요', $('acPin2'));
+      try { await registerLogin(login, pin); }
+      catch (e) { const m = String(e && e.message); if (/LOGIN_TAKEN/.test(m)) { AC.taken = true; renderAcct(); return acFail('이미 있는 아이디예요 · 다른 아이디를 골라 주세요', $('acLogin')); } throw e; }
+      $('acctModal').classList.remove('open'); toast('🔑 ' + login + ' 아이디를 만들었어요 · 이제 어디서든 이어 써요');
+      if (AC.afterClose) { const f = AC.afterClose; AC.afterClose = null; later(.6, f); }
+      if (typeof pushNow === 'function') pushNow().catch(() => {});
+      return;
+    }
+    const before = sess && sess.uid;
+    await loginWithPin(login, pin);
+    await afterLogin(before);
+  } catch (e) { acFail(String((e && e.message) || e).replace(/^Error: /, ''), AC.stage === 'pin' ? $('acPin') : $('acLogin')); }
+  finally { AC.busy = false; $('acOk').disabled = false; }
+}
+async function afterLogin(beforeUid){   // 다른 계정으로 들어왔어요 → 서버 데이터로 바꾸고 다시 열기
+  if (typeof pullAndApply === 'function') {
+    const n = todos.length, changed = beforeUid && beforeUid !== (sess && sess.uid);
+    const merge = changed && n > 0 ? confirm(`이 기기에 있던 todo ${n}개를 ${acct.login} 에 합칠까요?\n\n취소하면 이 기기의 todo는 지우고 ${acct.login} 의 것만 보여요.`) : n > 0;
+    await pullAndApply({ mergeLocal:merge });
+  }
+  location.reload();
+}
+$('acOk').onclick = acSubmit;
+['acLogin', 'acPin', 'acPin2'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); acSubmit(); } e.stopPropagation(); }));
+['acPin', 'acPin2'].forEach(id => $(id).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); }));
+$('acLogin').addEventListener('input', () => { if (AC.mode === 'login' && AC.stage === 'pin') { AC.stage = 'id'; renderAcct(); } });
+$('acSwitch').onclick = () => {
+  if (AC.mode === 'register' && AC.taken) { AC.mode = 'login'; AC.stage = 'pin'; AC.taken = false; $('acPin').value = $('acPin2').value = ''; $('acErr').textContent = ''; renderAcct(); $('acPin').focus(); }
+  else { AC.stage = 'id'; $('acLogin').value = ''; $('acPin').value = ''; $('acErr').textContent = ''; renderAcct(); $('acLogin').focus(); }
+};
+/* ---- 내 데이터 서버 저장 (user_data): 바뀌면 3초 모아서 올리고, 다른 기기가 먼저 썼으면 서버 것을 받아요 ---- */
+const SYNC_REV = STORE + ':syncRev', SYNC_AT = STORE + ':syncAt';
+let syncTimer = 0, syncApplying = false, syncBusy = false;
+{ // localStorage 에 쓰는 모든 길(lsSet, removeItem 직접 호출)을 잡아요
+  const st = Object.getPrototypeOf(localStorage), set0 = st.setItem, del0 = st.removeItem;
+  st.setItem = function (k, v){ set0.call(this, k, v); if (this === localStorage) onLsChange(k); };
+  st.removeItem = function (k){ del0.call(this, k); if (this === localStorage) onLsChange(k); };
+}
+function onLsChange(k){ if (!syncApplying && Acct.isSynced(String(k), STORE)) markDirty(); }
+function markDirty(){ if (!acct || WALL) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => pushNow().catch(() => {}), 3000); }
+const syncSnapshot = () => { const e = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); e.push([k, localStorage.getItem(k)]); } return Acct.pickSync(e, STORE); };
+async function pushNow(retried = false){
+  if (!acct || WALL) return; clearTimeout(syncTimer);
+  if (syncBusy) { markDirty(); return; } syncBusy = true;
+  try {
+    const rev = await sb('POST', '/rest/v1/rpc/save_user_data', { p_data:syncSnapshot(), p_base_rev:Number(lsGet(SYNC_REV)) || 0 });
+    localStorage.setItem(SYNC_REV, String(rev)); localStorage.setItem(SYNC_AT, String(Date.now()));
+  } catch (e) {
+    if (!/REV_CONFLICT/.test(String(e && e.message)) || retried) throw e;
+    await pullAndApply({ mergeLocal:false }); syncNote(); location.reload();
+  } finally { syncBusy = false; }
+}
+async function fetchUserData(sel){ const rows = await sb('GET', '/rest/v1/user_data?select=' + sel); return (rows && rows[0]) || null; }
+// 서버 것으로 이 기기 저장소를 바꿔요. mergeLocal 이면 이 기기에만 있던 todo 를 더해요. 서버에 아직 없으면 로컬을 올려요.
+async function pullAndApply({ mergeLocal }){
+  const row = await fetchUserData('data,rev');
+  if (!row) { await pushNow(true); return false; }
+  const local = (() => { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch { return []; } })();
+  syncApplying = true; clearTimeout(syncTimer);
+  try {   // 이 뒤로는 부른 쪽이 곧 새로고침해요 → 그 전까지 앱의 예전 상태 저장(lsSet)을 막아요
+    Object.keys(syncSnapshot()).forEach(k => localStorage.removeItem(k));
+    for (const [k, v] of Object.entries(row.data || {})) if (Acct.isSynced(k, STORE) && typeof v === 'string') localStorage.setItem(k, v);
+    ['seeded', 'cleared-1', 'reset-game-2'].forEach(f => localStorage.setItem(STORE + ':' + f, '1'));   // 받은 데이터를 다시 초기화하지 않게
+    let server = []; try { server = JSON.parse(localStorage.getItem(STORE) || '[]'); } catch {}
+    const merged = mergeLocal ? Acct.mergeTodos(server, local) : server;
+    localStorage.setItem(STORE, JSON.stringify(merged));
+    localStorage.setItem(SYNC_REV, String(row.rev)); localStorage.setItem(SYNC_AT, String(Date.now()));
+    window.__syncFrozen = true;
+    if (merged.length !== server.length) { syncApplying = false; await pushNow(true); }
+  } finally { syncApplying = false; }
+  return true;
+}
+function syncNote(){ try { sessionStorage.setItem('ts-syncNote', '1'); } catch {} }
+async function checkRemote(){   // 다른 기기가 새로 저장했으면 받아요
+  if (!acct || WALL || syncBusy || syncApplying) return;
+  try { const row = await fetchUserData('rev'); if (!row || row.rev <= (Number(lsGet(SYNC_REV)) || 0)) return;
+    if (syncTimer) { clearTimeout(syncTimer); return pushNow(); }   // 이 기기에도 안 올린 게 있으면 → 충돌 처리로
+    await pullAndApply({ mergeLocal:false }); syncNote(); location.reload();
+  } catch {}
+}
+if (!WALL) { setInterval(checkRemote, 60000); window.addEventListener('focus', checkRemote); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkRemote(); }); }
+try { if (sessionStorage.getItem('ts-syncNote')) { sessionStorage.removeItem('ts-syncNote'); later(1, () => toast('☁️ 다른 기기에서 바뀐 내용을 불러왔어요')); } } catch {}
+Object.assign(window.__acct, { pushNow, pullAndApply, checkRemote });
+
+async function startAccountGate(){
+  if (WALL) return;
+  let login = acct && acct.login, online = true;
+  try {
+    if (!login && sess) { login = await fetchMyLogin(); if (login) { setAcct(login); if (await pullAndApply({ mergeLocal:true })) return location.reload(); } }
+    else if (login) checkRemote();
+    else if (!login) await loginExists('-');   // 서버에 닿는지만 확인
+  } catch (e) { if (/NEED_LOGIN/.test(String(e && e.message))) return; online = false; }
+  const scr = Acct.firstScreen({ wall:WALL, hasSess:!!sess, hasLocal:todos.length > 0 || G.done > 0, login, online });
+  if (scr !== 'none') openAcct(scr, scr === 'register' ? Acct.suggestLogin(lsGet(STORE + ':nick')) : '');
 }
 async function sb(method, path, body, retry = true){
   const tok = await sbToken(), rpc = path.includes('/rpc/');
@@ -3991,6 +4142,7 @@ wasAllDone = todos.length > 0 && todos.every(t => t.done);
   else if (!todos.length) later(1.2, () => toast('📋 Slack 스레드나 Jira 링크를 Ctrl+V 해서 첫 todo를 담아보세요'));
   else if (G.done > before) later(1.2, () => toast(`⚪ 지금까지 끝낸 todo로 눈덩이를 받았어요`)); }
 saveGame();
+startAccountGate();
 
 const clock = new THREE.Clock();
 let first = true, lastFrame = 0;
