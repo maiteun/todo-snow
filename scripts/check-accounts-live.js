@@ -14,7 +14,7 @@ const rpc = (fn, body, tok) => call('/rest/v1/rpc/' + fn, body, tok);
 async function anon(){ const r = await call('/auth/v1/signup', {}); const uid = r.j && r.j.user && r.j.user.id; if (uid) made.push(uid); return { tok:r.j && r.j.access_token, uid }; }
 
 (async () => {
-  const login = 'zz-check-' + rnd(6), secret = rnd(40);
+  const login = 'zz_check_' + rnd(6), secret = rnd(40);
   const A = await anon(); ok('1 익명 A', !!A.tok, 'signup 실패');
   let r = await rpc('login_exists', { p_login:login });
   if (!ok('2 login_exists → false', r.ok && r.j === false, r.status + ' ' + r.err)) return done();
