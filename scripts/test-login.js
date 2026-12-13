@@ -125,4 +125,24 @@ run({
     check('#toImport .linkbtn', await js(`toImport.classList.contains('linkbtn') && !toImport.classList.contains('btn')`));
     await js(`drawer.classList.add('open')`); await wait(500); await shot('drawer-jira.png');
   },
+  'I2: 다시 로그인 창은 입력 중에 초기화되지 않아요': async ({ js, fresh, check, wait }) => {
+    await fresh({ db:{ ...SNOWFAN, refreshFail:true }, ls:{ ':acct':{ login:'snowfan' }, ':sb':{ a:'x', r:'r-u1', exp:0, uid:'u1' } } });
+    await js(`__acct.sbToken().catch(() => {})`); await wait(500);
+    check('로그인 창 열림', await js(`acctModal.classList.contains('open')`));
+    await js(`acPin.value = '12'`);
+    await js(`__acct.sbToken().catch(() => {})`); await wait(500);
+    check('입력한 비번 그대로', await js(`acPin.value`) === '12', await js(`acPin.value`));
+  },
+  'I3: 같은 계정으로 다시 로그인하면 이 기기 최신 데이터를 올려요': async ({ js, fresh, check, wait, STORE }) => {
+    const G9 = { balls:0, flakes:0, dust:9, done:0, paints:['white'], paint:'white', decor:[], inv:{}, placed:[], splats:[], ballSrc:[], flakeSrc:[] };
+    await fresh({ db:{ ...SNOWFAN, refreshFail:true, data:{ u1:{ data:{ [STORE]:'[{"id":"old","text":"x","subs":[]}]', [STORE + ':game2']:JSON.stringify({ ...G9, dust:3 }) }, rev:1 } } },
+      ls:{ ':acct':{ login:'snowfan' }, ':sb':{ a:'x', r:'r-u1', exp:0, uid:'u1' }, ':syncRev':'1', '':[{ id:'old', text:'x', subs:[] }, { id:'new', text:'x', subs:[] }], ':game2':G9 } });
+    await js(`__acct.sbToken().catch(() => {})`); await wait(500);
+    check('다시 로그인 창', await js(`acctModal.classList.contains('open') && acLogin.value === 'snowfan'`));
+    await js(`(() => { acPin.value = '1234'; acOk.click(); })()`);
+    await wait(4000);
+    const d = (await js(`__fake.get()`)).data.u1;
+    check('서버 별가루 = 이 기기 9', JSON.parse(d.data[STORE + ':game2']).dust === 9, d.data[STORE + ':game2']);
+    check('서버 todo 에 new', /"new"/.test(d.data[STORE]));
+  },
 });

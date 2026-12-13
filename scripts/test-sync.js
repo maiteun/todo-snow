@@ -33,8 +33,8 @@ run({
     await fresh({ db:base({ data:{ u1:{ data:{ [STORE]:'[{"id":"srv","text":"x","subs":[]}]' }, rev:5 } } }), ls:{ ...ME, ':syncRev':'5' } });
     await js(`__fake.patch({ data:{ u1:{ data:{ ['${STORE}']:'[{"id":"srv2","text":"x","subs":[]}]' }, rev:6 } } })`);   // 다른 기기가 몰래 씀
     await js(`localStorage.setItem('${STORE}', '[{"id":"mine","text":"x","subs":[]}]')`); await wait(6500);
-    check('서버 것으로 바뀜', JSON.stringify(await localTodos(js)) === '["srv2"]', await localTodos(js));
-    check('save 두 번 이하', await saves(js) <= 2, await saves(js));
+    check('서버 것 + 이 기기에만 있던 todo', JSON.stringify(await localTodos(js)) === '["srv2","mine"]', await localTodos(js));
+    check('save 세 번 이하 (무한 재시도 없음)', await saves(js) <= 3, await saves(js));
     check(':syncRev 6 이상', Number(await js(`localStorage.getItem('${STORE}:syncRev')`)) >= 6);
   },
   '서버 데이터 없는 계정: 로컬을 지우지 않고 올려요': async ({ js, fresh, check, wait }) => {
@@ -54,7 +54,9 @@ run({
   },
   '창으로 돌아오면 새 데이터를 받아요': async ({ js, fresh, check, wait }) => {
     await fresh({ db:base({ data:{ u1:{ data:{ [STORE]:'[{"id":"old","text":"x","subs":[]}]' }, rev:1 } } }), ls:{ ...ME, ':syncRev':'1', '':[{ id:'old', text:"x", subs:[] }] } });
-    await js(`__fake.patch({ data:{ u1:{ data:{ ['${STORE}']:'[{"id":"remote","text":"x","subs":[]}]' }, rev:3 } } })`);
+    await wait(4000);   // 켤 때 한 번 올리는 건 지나가고
+    const rev = (await js(`__fake.get()`)).data.u1.rev;
+    await js(`__fake.patch({ data:{ u1:{ data:{ ['${STORE}']:'[{"id":"remote","text":"x","subs":[]}]' }, rev:` + (rev + 1) + ` } } })`);
     await js(`window.dispatchEvent(new Event('focus'))`); await wait(3500);
     check('서버 것으로 바뀜', JSON.stringify(await localTodos(js)) === '["remote"]', await localTodos(js));
   },
@@ -63,5 +65,35 @@ run({
     await wait(2500);
     check(':acct 채워짐', await js(`__acct.acct && __acct.acct.login`) === 'snowfan');
     check('서버 + 이 PC todo', JSON.stringify(await localTodos(js)) === '["srv","pc2"]', await localTodos(js));
+  },
+  'C1: 같은 값을 다시 써도 안 보냄': async ({ js, fresh, check, wait }) => {
+    await fresh({ db:base(), ls:{ ...ME, '':[{ id:'t1', text:'x', subs:[] }] } }); await wait(4000);
+    const n = await saves(js);
+    await js(`localStorage.setItem('${STORE}', localStorage.getItem('${STORE}'))`); await wait(3800);
+    check('save 없음', await saves(js) === n, [n, await saves(js)]);
+  },
+  'C1: 저장 끝난 뒤 다른 기기 새 rev 는 충돌 없이 받아요': async ({ js, fresh, check, wait }) => {
+    await fresh({ db:base(), ls:ME });
+    await js(`localStorage.setItem('${STORE}', '[{"id":"a1","text":"x","subs":[]}]')`); await wait(4000);
+    const n = await saves(js), rev = (await js(`__fake.get()`)).data.u1.rev;
+    await js(`__fake.patch({ data:{ u1:{ data:{ ['${STORE}']:'[{"id":"other","text":"x","subs":[]}]' }, rev:${'${rev + 1}'} } } })`.replace('${rev + 1}', rev + 1));
+    await js(`window.dispatchEvent(new Event('focus'))`); await wait(3500);
+    check('충돌 없이 받음 (save 는 다시 연 뒤 많아야 한 번)', await saves(js) <= n + 1, [n, await saves(js)]);
+    check('서버 것 받음', JSON.stringify(await localTodos(js)) === '["other"]', await localTodos(js));
+  },
+  'C1: 숲 읽은 위치만 바뀌면 안 보내고, 받을 때 이 기기 위치는 그대로': async ({ js, fresh, check, wait }) => {
+    const fs = (evt, unread) => JSON.stringify({ v:2, active:null, list:[{ forestId:'f1', code:'SNOW-X', name:'숲', nick:'Snowfan', color:'#14b8a6', share:true, lastEvt:evt, chatSeen:evt, unread }] });
+    await fresh({ db:base(), ls:{ ...ME, ':forests':fs(10, false) } }); await wait(4000);
+    const n = await saves(js);
+    await js(`localStorage.setItem('${STORE}:forests', ${JSON.stringify(fs(99, true))})`); await wait(3800);
+    check('save 없음', await saves(js) === n, [n, await saves(js)]);
+    await js(`__fake.patch({ data:{ u1:{ data:{ ['${STORE}:forests']:${JSON.stringify(fs(5, false))}, ['${STORE}']:'[]' }, rev:50 } } })`);
+    await js(`__acct.pullAndApply({ mergeLocal:false })`);
+    check('이 기기 lastEvt 유지', await js(`JSON.parse(localStorage.getItem('${STORE}:forests')).list[0].lastEvt`) === 99);
+  },
+  'I1: 합친 뒤 올리기가 실패해도 저장이 멈추지 않아요': async ({ js, fresh, check }) => {
+    await fresh({ db:base({ data:{ u1:{ data:{ [STORE]:'[{"id":"a","text":"x","subs":[]}]' }, rev:2 } }, saveFail:true }), ls:{ ...ME, ':syncRev':'2', '':[{ id:'c', text:'x', subs:[] }] } });
+    const r = await js(`__acct.pullAndApply({ mergeLocal:true }).then(() => 'ok', e => 'throw ' + e.message)`);
+    check('pullAndApply 가 던지지 않음', r === 'ok', r);
   },
 });

@@ -2815,7 +2815,7 @@ async function sbToken(){
   const hd = { apikey:SUPA_KEY, 'Content-Type':'application/json' }; let r = null;
   if (sess && sess.r) r = await fetch(SUPA_URL + '/auth/v1/token?grant_type=refresh_token', { method:'POST', headers:hd, body:JSON.stringify({ refresh_token:sess.r }) });
   // 아이디가 있는 계정은 몰래 새 익명 계정으로 바꾸지 않아요 → 다시 로그인
-  if (acct && (!r || r.status === 400 || r.status === 401)) { if (!WALL && typeof openAcct === 'function') later(0, () => openAcct('login', acct.login)); throw new Error('NEED_LOGIN'); }
+  if (acct && (!r || r.status === 400 || r.status === 401)) { if (!WALL && typeof openAcct === 'function' && !$('acctModal').classList.contains('open')) later(0, () => { if (!$('acctModal').classList.contains('open')) openAcct('login', acct.login); }); throw new Error('NEED_LOGIN'); }
   if (acct && !r.ok) throw new Error('HTTP ' + r.status);
   if (!r || !r.ok) r = await fetch(SUPA_URL + '/auth/v1/signup', { method:'POST', headers:hd, body:'{}' });
   return setSess(await r.json());
@@ -2900,7 +2900,11 @@ async function acSubmit(){
 async function afterLogin(beforeUid){   // 다른 계정으로 들어왔어요 → 서버 데이터로 바꾸고 다시 열기
   if (typeof pullAndApply === 'function') {
     const n = todos.length, changed = beforeUid && beforeUid !== (sess && sess.uid);
-    const merge = changed && n > 0 ? confirm(`이 기기에 있던 todo ${n}개를 ${acct.login} 에 합칠까요?\n\n취소하면 이 기기의 todo는 지우고 ${acct.login} 의 것만 보여요.`) : n > 0;
+    if (!changed) {   // 같은 계정에 다시 로그인 (토큰 만료 등): 이 기기가 더 최신일 수 있으니 먼저 올려요
+      try { await pushNow(true); } catch (e) { if (/REV_CONFLICT/.test(String(e && e.message))) await pullAndApply({ mergeLocal:true }); }
+      return location.reload();
+    }
+    const merge = n > 0 && confirm(`이 기기에 있던 todo ${n}개를 ${acct.login} 에 합칠까요?\n\n취소하면 이 기기의 todo는 지우고 ${acct.login} 의 것만 보여요.`);
     await pullAndApply({ mergeLocal:merge });
   }
   location.reload();
@@ -2914,25 +2918,33 @@ $('acSwitch').onclick = () => {
   else { AC.stage = 'id'; $('acLogin').value = ''; $('acPin').value = ''; $('acErr').textContent = ''; renderAcct(); $('acLogin').focus(); }
 };
 /* ---- 내 데이터 서버 저장 (user_data): 바뀌면 3초 모아서 올리고, 다른 기기가 먼저 썼으면 서버 것을 받아요 ---- */
-const SYNC_REV = STORE + ':syncRev', SYNC_AT = STORE + ':syncAt';
+const SYNC_REV = STORE + ':syncRev', SYNC_AT = STORE + ':syncAt', SYNC_HASH = STORE + ':syncHash', FS_KEY = STORE + ':forests';
 let syncTimer = 0, syncApplying = false, syncBusy = false;
-{ // localStorage 에 쓰는 모든 길(lsSet, removeItem 직접 호출)을 잡아요
+{ // localStorage 에 쓰는 모든 길(lsSet, removeItem 직접 호출)을 잡아요 · 값이 실제로 바뀔 때만
   const st = Object.getPrototypeOf(localStorage), set0 = st.setItem, del0 = st.removeItem;
-  st.setItem = function (k, v){ set0.call(this, k, v); if (this === localStorage) onLsChange(k); };
-  st.removeItem = function (k){ del0.call(this, k); if (this === localStorage) onLsChange(k); };
+  st.setItem = function (k, v){ const mine = this === localStorage, old = mine ? this.getItem(k) : null; set0.call(this, k, v); if (mine && old !== String(v)) onLsChange(k); };
+  st.removeItem = function (k){ const mine = this === localStorage, had = mine && this.getItem(k) !== null; del0.call(this, k); if (had) onLsChange(k); };
 }
 function onLsChange(k){ if (!syncApplying && Acct.isSynced(String(k), STORE)) markDirty(); }
-function markDirty(){ if (!acct || WALL) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => pushNow().catch(() => {}), 3000); }
-const syncSnapshot = () => { const e = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); e.push([k, localStorage.getItem(k)]); } return Acct.pickSync(e, STORE); };
+function markDirty(){ if (!acct || WALL) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => { syncTimer = 0; pushNow().catch(() => {}); }, 3000); }
+// 숲 목록에서 기기마다 다른 값(지금 보는 숲, 읽은 위치, 빨간 점)은 서버에 안 올려요
+const FS_LOCAL = ['lastEvt', 'chatSeen', 'unread', 'lastLevel'];
+function stripForests(v){ try { const f = JSON.parse(v); f.active = null; (f.list || []).forEach(x => FS_LOCAL.forEach(k => delete x[k])); return JSON.stringify(f); } catch { return v; } }
+const syncSnapshot = () => { const e = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); e.push([k, localStorage.getItem(k)]); }
+  const d = Acct.pickSync(e, STORE); if (d[FS_KEY]) d[FS_KEY] = stripForests(d[FS_KEY]); return d; };
+const hashOf = d => { const str = JSON.stringify(d); let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + str.length; };
 async function pushNow(retried = false){
-  if (!acct || WALL) return; clearTimeout(syncTimer);
-  if (syncBusy) { markDirty(); return; } syncBusy = true;
+  if (!acct || WALL) return; clearTimeout(syncTimer); syncTimer = 0;
+  if (syncBusy) { markDirty(); return; }
+  const data = syncSnapshot(), hash = hashOf(data);
+  if (hash === lsGet(SYNC_HASH)) return;   // 마지막으로 올린 것과 같으면 안 보내요
+  syncBusy = true;
   try {
-    const rev = await sb('POST', '/rest/v1/rpc/save_user_data', { p_data:syncSnapshot(), p_base_rev:Number(lsGet(SYNC_REV)) || 0 });
-    localStorage.setItem(SYNC_REV, String(rev)); localStorage.setItem(SYNC_AT, String(Date.now()));
+    const rev = await sb('POST', '/rest/v1/rpc/save_user_data', { p_data:data, p_base_rev:Number(lsGet(SYNC_REV)) || 0 });
+    localStorage.setItem(SYNC_REV, String(rev)); localStorage.setItem(SYNC_AT, String(Date.now())); localStorage.setItem(SYNC_HASH, hash);
   } catch (e) {
     if (!/REV_CONFLICT/.test(String(e && e.message)) || retried) throw e;
-    await pullAndApply({ mergeLocal:false }); syncNote(); location.reload();
+    syncBusy = false; await pullAndApply({ mergeLocal:true }); syncNote(); location.reload();   // 이 기기에만 있던 todo 는 살려요
   } finally { syncBusy = false; }
 }
 async function fetchUserData(sel){ const rows = await sb('GET', '/rest/v1/user_data?select=' + sel); return (rows && rows[0]) || null; }
@@ -2941,6 +2953,7 @@ async function pullAndApply({ mergeLocal }){
   const row = await fetchUserData('data,rev');
   if (!row) { await pushNow(true); return false; }
   const local = (() => { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch { return []; } })();
+  const localFs = jparse(localStorage.getItem(FS_KEY), null);
   syncApplying = true; clearTimeout(syncTimer);
   try {   // 이 뒤로는 부른 쪽이 곧 새로고침해요 → 그 전까지 앱의 예전 상태 저장(lsSet)을 막아요
     Object.keys(syncSnapshot()).forEach(k => localStorage.removeItem(k));
@@ -2949,9 +2962,14 @@ async function pullAndApply({ mergeLocal }){
     let server = []; try { server = JSON.parse(localStorage.getItem(STORE) || '[]'); } catch {}
     const merged = mergeLocal ? Acct.mergeTodos(server, local) : server;
     localStorage.setItem(STORE, JSON.stringify(merged));
+    const fsNew = jparse(localStorage.getItem(FS_KEY), null);   // 이 기기의 읽은 위치·보던 숲은 그대로
+    if (fsNew && localFs && Array.isArray(fsNew.list)) { fsNew.active = (localFs.list || []).some(x => x.forestId === localFs.active) && fsNew.list.some(x => x.forestId === localFs.active) ? localFs.active : null;
+      fsNew.list.forEach(x => { const o = (localFs.list || []).find(y => y.forestId === x.forestId); if (o) FS_LOCAL.forEach(k => { if (k in o) x[k] = o[k]; }); });
+      localStorage.setItem(FS_KEY, JSON.stringify(fsNew)); }
     localStorage.setItem(SYNC_REV, String(row.rev)); localStorage.setItem(SYNC_AT, String(Date.now()));
+    if (merged.length === server.length) localStorage.setItem(SYNC_HASH, hashOf(syncSnapshot()));
     window.__syncFrozen = true;
-    if (merged.length !== server.length) { syncApplying = false; await pushNow(true); }
+    if (merged.length !== server.length) { syncApplying = false; try { await pushNow(true); } catch {} }   // 실패해도 다음에 켤 때 다시 올려요 (해시가 달라서)
   } finally { syncApplying = false; }
   return true;
 }
@@ -2966,6 +2984,8 @@ async function checkRemote(){   // 다른 기기가 새로 저장했으면 받�
 if (!WALL) { setInterval(checkRemote, 60000); window.addEventListener('focus', checkRemote); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkRemote(); }); }
 try { if (sessionStorage.getItem('ts-syncNote')) { sessionStorage.removeItem('ts-syncNote'); later(1, () => toast('☁️ 다른 기기에서 바뀐 내용을 불러왔어요')); } } catch {}
 Object.assign(window.__acct, { pushNow, pullAndApply, checkRemote });
+// 지난번에 다 못 올리고 꺼졌으면(3초 안에 끔, 오프라인 등) 켤 때 올려요
+if (acct && !WALL && hashOf(syncSnapshot()) !== lsGet(SYNC_HASH)) markDirty();
 
 async function startAccountGate(){
   if (WALL) return;

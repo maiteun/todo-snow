@@ -4,7 +4,7 @@
   const DOMAIN = 'todosnow.invalid';
   // 기기에 묶인 키 (서버에 안 올려요). 모두 STORE 뒤에 붙는 이름
   const SKIP = [':sb', ':acct', ':device', ':pingDay', ':drawerPos', ':widgetAlpha', ':chatOpen', ':sound', ':updLatest', ':seenVersion', ':updNotes',
-    ':workDay', ':seenAt', ':jiraSyncedAt', ':jiraDigestAt', ':focus', ':syncRev', ':syncAt'];
+    ':workDay', ':seenAt', ':jiraSyncedAt', ':jiraDigestAt', ':focus', ':syncRev', ':syncAt', ':syncHash'];
   const normLogin = s => String(s == null ? '' : s).trim().toLowerCase();
   const validLogin = s => s != null && /^[0-9a-z가-힣_.]{2,16}$/.test(normLogin(s));
   const validPin = s => /^\d{4}$/.test(String(s == null ? '' : s));
