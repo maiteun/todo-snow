@@ -1,21 +1,21 @@
 // 아이디 로그인 점검: npx electron scripts/test-login.js
 const { run } = require('./test-harness');
 const SECRET = 's'.repeat(40);
-const SNOWFAN = { users:{ u1:{ secret:SECRET } }, accounts:{ snowfan:{ uid:'u1', pin:'1234', fails:0 } } };
+const SNOWFAN = { users:{ u1:{ secret:SECRET } }, accounts:{ snowfan:{ uid:'u1', pin:'123456', fails:0 } } };
 const calls = js => js(`__fake.get().calls`);
 const tryJs = (js, code) => js(`(async () => { try { return { ok:true, v:await (${code}) }; } catch (e) { return { ok:false, e:String(e && e.message || e) }; } })()`);
 
 run({
   '세션: 아이디+PIN 로그인': async ({ js, fresh, check }) => {
     await fresh({ db:SNOWFAN });
-    const r = await tryJs(js, `__acct.loginWithPin('Snowfan', '1234')`);
+    const r = await tryJs(js, `__acct.loginWithPin('Snowfan', '123456')`);
     check('로그인 성공', r.ok, r);
     check('세션 uid = u1', await js(`__acct.sess && __acct.sess.uid`) === 'u1');
     check(':acct = snowfan', await js(`__acct.acct && __acct.acct.login`) === 'snowfan');
   },
   '세션: 틀린 PIN': async ({ js, fresh, check }) => {
     await fresh({ db:SNOWFAN });
-    const r = await tryJs(js, `__acct.loginWithPin('snowfan', '0000')`);
+    const r = await tryJs(js, `__acct.loginWithPin('snowfan', '000000')`);
     check('BAD_PIN 오류', !r.ok && /BAD_PIN:/.test(r.e), r);
     check(':acct 그대로 없음', await js(`__acct.acct`) === null);
   },
@@ -32,7 +32,7 @@ run({
   },
   '세션: 등록하면 :acct 저장, 같은 uid 유지': async ({ js, fresh, check }) => {
     await fresh({ db:{ users:{ me:{} } }, ls:{ ':sb':{ a:'tok-me', r:'r-me', exp:9e9, uid:'me' } } });
-    const r = await tryJs(js, `__acct.registerLogin(' Snowfan ', '4321')`);
+    const r = await tryJs(js, `__acct.registerLogin(' Snowfan ', '654321')`);
     check('등록 성공', r.ok, r);
     const db = await js(`__fake.get()`);
     check('서버 계정 snowfan → me', db.accounts.snowfan && db.accounts.snowfan.uid === 'me', db.accounts);
@@ -52,7 +52,7 @@ run({
     await js(`(() => { acLogin.value = 'Snowfan'; acOk.click(); })()`); await wait(600);
     check('PIN 칸 보임', await js(`getComputedStyle(document.getElementById('acPinRow')).display !== 'none'`));
     check('확인 칸 숨김', await js(`getComputedStyle(document.getElementById('acPin2Row')).display === 'none'`));
-    await js(`(() => { acPin.value = '1234'; acOk.click(); })()`); await wait(3500);
+    await js(`(() => { acPin.value = '123456'; acOk.click(); })()`); await wait(3500);
     check('다시 열린 뒤 로그인 상태', await js(`__acct.acct && __acct.acct.login`) === 'snowfan');
     check('화면 닫힘', !(await js(`document.getElementById('acctModal').classList.contains('open')`)));
   },
@@ -60,9 +60,9 @@ run({
     await fresh({ flags:false });
     await js(`(() => { acLogin.value = 'newbie'; acOk.click(); })()`); await wait(600);
     check('확인 칸 보임(가입)', await js(`getComputedStyle(document.getElementById('acPin2Row')).display !== 'none'`));
-    await js(`(() => { acPin.value = '1111'; acPin2.value = '2222'; acOk.click(); })()`); await wait(400);
+    await js(`(() => { acPin.value = '111111'; acPin2.value = '222222'; acOk.click(); })()`); await wait(400);
     check('비번 불일치 문구', /달라요/.test(await js(`acErr.textContent`)));
-    await js(`(() => { acPin.value = '1111'; acPin2.value = '1111'; acOk.click(); })()`); await wait(1500);
+    await js(`(() => { acPin.value = '111111'; acPin2.value = '111111'; acOk.click(); })()`); await wait(1500);
     check('가입됨', (await js(`__fake.get()`)).accounts.newbie !== undefined);
     await wait(1200); check('가입 뒤 길라잡이', await js(`tourModal.classList.contains('open')`));
     check('화면 닫힘', !(await js(`document.getElementById('acctModal').classList.contains('open')`)));
@@ -79,7 +79,7 @@ run({
     check('아이디 칸 비어 있음', await js(`acLogin.value`) === '');
   },
   '화면: 이미 아이디 있는 uid 는 조용히 로그인 상태': async ({ js, fresh, check }) => {
-    await fresh({ db:{ users:{ me:{ secret:SECRET } }, accounts:{ snowfan:{ uid:'me', pin:'1234', fails:0 } } }, ls:{ ':sb':{ a:'tok-me', r:'r-me', exp:9e9, uid:'me' } } });
+    await fresh({ db:{ users:{ me:{ secret:SECRET } }, accounts:{ snowfan:{ uid:'me', pin:'123456', fails:0 } } }, ls:{ ':sb':{ a:'tok-me', r:'r-me', exp:9e9, uid:'me' } } });
     check('화면 안 열림', !(await js(`acctModal.classList.contains('open')`)));
     check(':acct 채워짐', await js(`__acct.acct && __acct.acct.login`) === 'snowfan');
   },
@@ -89,7 +89,7 @@ run({
   },
   '화면: 이미 있는 아이디로 등록 → 막고 로그인 길': async ({ js, fresh, check, wait }) => {
     await fresh({ db:{ ...SNOWFAN, users:{ ...SNOWFAN.users, me:{} } }, ls:{ ':sb':{ a:'tok-me', r:'r-me', exp:9e9, uid:'me' }, ':nick':'snowfan' } });
-    await js(`(() => { acPin.value = '9999'; acPin2.value = '9999'; acOk.click(); })()`); await wait(1200);
+    await js(`(() => { acPin.value = '999999'; acPin2.value = '999999'; acOk.click(); })()`); await wait(1200);
     check('이미 있는 아이디 문구', /이미 있는 아이디예요/.test(await js(`acErr.textContent`)), await js(`acErr.textContent`));
     check('로그인 전환 버튼 보임', await js(`getComputedStyle(acSwitch).display !== 'none' && /로그인/.test(acSwitch.textContent)`));
   },
@@ -139,7 +139,7 @@ run({
       ls:{ ':acct':{ login:'snowfan' }, ':sb':{ a:'x', r:'r-u1', exp:0, uid:'u1' }, ':syncRev':'1', '':[{ id:'old', text:'x', subs:[] }, { id:'new', text:'x', subs:[] }], ':game2':G9 } });
     await js(`__acct.sbToken().catch(() => {})`); await wait(500);
     check('다시 로그인 창', await js(`acctModal.classList.contains('open') && acLogin.value === 'snowfan'`));
-    await js(`(() => { acPin.value = '1234'; acOk.click(); })()`);
+    await js(`(() => { acPin.value = '123456'; acOk.click(); })()`);
     await wait(4000);
     const d = (await js(`__fake.get()`)).data.u1;
     check('서버 별가루 = 이 기기 9', JSON.parse(d.data[STORE + ':game2']).dust === 9, d.data[STORE + ':game2']);

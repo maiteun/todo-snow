@@ -266,7 +266,7 @@ body.throwing .tag.mtn,body.placing .tag.mtn{display:none!important}
 .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
 /* 아이디 로그인 (#acctModal): 다른 창보다 위, 바깥을 눌러도 안 닫혀요 */
 #acctModal{z-index:60;background:rgba(5,8,22,.72)}
-#acctModal .pin{letter-spacing:14px;font-size:22px;text-align:center;font-family:ui-monospace,Menlo,monospace}
+#acctModal .pin{letter-spacing:10px;font-size:22px;text-align:center;font-family:ui-monospace,Menlo,monospace}
 #acctModal .acerr{color:#ff9aa8;font-size:12px;min-height:16px;margin:10px 0 0}
 #acctModal .actions{justify-content:space-between;align-items:center}
 #acOk{margin-left:auto}
@@ -796,8 +796,8 @@ body.wall .tag:not(.me){display:none}
     <h3 id="acTitle">🔑 로그인</h3>
     <p class="sub" id="acSub"></p>
     <input class="text" id="acLogin" maxlength="16" placeholder="아이디 (2–16자 한글·영문·숫자)" autocomplete="off" spellcheck="false">
-    <div class="field" id="acPinRow"><label id="acPinLbl">비번 4자리</label><input class="text pin" id="acPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
-    <div class="field" id="acPin2Row"><label>비번 한 번 더</label><input class="text pin" id="acPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+    <div class="field" id="acPinRow"><label id="acPinLbl">비번 6자리</label><input class="text pin" id="acPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+    <div class="field" id="acPin2Row"><label>비번 한 번 더</label><input class="text pin" id="acPin2" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
     <p class="acerr" id="acErr"></p>
     <div class="actions"><button class="linkbtn" id="acSwitch" type="button"></button><button class="btn cta" id="acOk">다음</button></div>
   </div>
@@ -2589,14 +2589,18 @@ function openData(){
 async function logout(){
   if (!acct || !confirm(`로그아웃할까요?\n\n이 기기의 데이터는 지워지고, ${acct.login} 로 다시 로그인하면 그대로 돌아와요.`)) return;
   $('acLogout').disabled = true;
-  try { await pushNow(); } catch (e) { $('acLogout').disabled = false; return toast('☁️ 저장이 안 돼서 로그아웃을 멈췄어요 · 인터넷 연결을 확인해 주세요'); }
+  try { await pushNow(false, { strict:true }); }
+  catch (e) { $('acLogout').disabled = false;
+    if (/REV_CONFLICT/.test(String(e && e.message))) { toast('☁️ 다른 기기에서 바뀐 내용이 있어서 먼저 합칠게요 · 다시 로그아웃해 주세요'); try { await pullAndApply({ mergeLocal:true }); } catch {} return location.reload(); }
+    return toast('☁️ 저장이 안 돼서 로그아웃을 멈췄어요 · 인터넷 연결을 확인해 주세요'); }
   window.__syncFrozen = true; clearTimeout(syncTimer);
   try { Object.keys(localStorage).filter(k => k.startsWith(STORE)).forEach(k => localStorage.removeItem(k)); } catch {}
   location.reload();
 }
 function resetData(){
   if (!confirm(`정말 처음부터 다시 할까요?\n\n지금 todo ${todos.length}개, 칠한 트리, 눈덩이 ${G.balls}개, 별가루 ${G.dust}개, 산 물건이 모두 지워져요.${acct ? '\n아이디(' + acct.login + ')에 저장된 것도 같이 지워져서 다른 기기에서도 처음부터 시작해요.' : ''}`)) return;
-  try { [STORE, GKEY, STORE + ':jiraSyncedAt'].forEach(k => localStorage.removeItem(k)); } catch {}
+  try { [STORE, GKEY, STORE + ':jiraSyncedAt'].forEach(k => localStorage.removeItem(k));
+    localStorage.setItem(STORE, '[]'); localStorage.setItem(GKEY, JSON.stringify({ flakes:0, balls:0, dust:0, done:0, paints:['white'], paint:'white', decor:[], inv:{}, placed:[], splats:[], ballSrc:[], flakeSrc:[], wear:[], look:{}, homeOwned:[], home:[], resetAt:Date.now() })); } catch {}
   location.reload(); // 소리·Jira 주소 설정과 Jira 로그인은 그대로 둬요
 }
 $('dataResetBtn').onclick = resetData;
@@ -2826,7 +2830,7 @@ function setSess(j){
   lsSet(SKEY, JSON.stringify(sess)); return sess.a;
 }
 
-/* ---- 아이디 + 비번 4자리 (supabase/accounts.sql · 설계 docs/superpowers/specs/2026-12-12-login-design.md) ---- */
+/* ---- 아이디 + 비번 6자리 (supabase/accounts.sql · 설계 docs/superpowers/specs/2026-12-12-login-design.md) ---- */
 function setAcct(login){ acct = login ? { login } : null; acct ? lsSet(ACKEY, JSON.stringify(acct)) : localStorage.removeItem(ACKEY); }
 async function rpcAnon(fn, body){   // 로그인 전에도 부를 수 있는 함수 (공개 키만)
   const r = await fetch(SUPA_URL + '/rest/v1/rpc/' + fn, { method:'POST', headers:{ apikey:SUPA_KEY, 'Content-Type':'application/json' }, body:JSON.stringify(body) });
@@ -2862,10 +2866,10 @@ function openAcct(mode, prefill = ''){
 function renderAcct(){
   const reg = AC.mode === 'register', pin = AC.stage === 'pin';
   $('acTitle').textContent = reg ? '🔑 아이디 만들기' : '🔑 로그인';
-  $('acSub').textContent = reg ? (AC.isNew ? '처음 오셨네요 · 비번 4자리를 정해 주세요' : '이제 아이디로 어디서든 이어 써요 · 지금 쓰던 todo와 숲은 그대로예요')
-    : '아이디와 비번 4자리로 어느 기기에서든 이어 써요';
+  $('acSub').textContent = reg ? (AC.isNew ? '처음 오셨네요 · 비번 6자리를 정해 주세요' : '이제 아이디로 어디서든 이어 써요 · 지금 쓰던 todo와 숲은 그대로예요')
+    : '아이디와 비번 6자리로 어느 기기에서든 이어 써요';
   $('acPinRow').style.display = pin ? '' : 'none'; $('acPin2Row').style.display = reg && pin ? '' : 'none';
-  $('acPinLbl').textContent = reg ? '비번 4자리 정하기 (숫자)' : '비번 4자리';
+  $('acPinLbl').textContent = reg ? '비번 6자리 정하기 (숫자)' : '비번 6자리';
   $('acOk').textContent = !pin ? '다음' : reg ? '만들기' : '로그인';
   const sw = AC.mode === 'login' && pin ? '다른 아이디' : AC.mode === 'register' && AC.taken ? '내 아이디라면 로그인' : '';
   $('acSwitch').textContent = sw; $('acSwitch').style.display = sw ? '' : 'none';
@@ -2904,22 +2908,29 @@ async function afterLogin(beforeUid){   // 다른 계정으로 들어왔어요 �
       try { await pushNow(true); } catch (e) { if (/REV_CONFLICT/.test(String(e && e.message))) await pullAndApply({ mergeLocal:true }); }
       return location.reload();
     }
-    const merge = n > 0 && confirm(`이 기기에 있던 todo ${n}개를 ${acct.login} 에 합칠까요?\n\n취소하면 이 기기의 todo는 지우고 ${acct.login} 의 것만 보여요.`);
-    await pullAndApply({ mergeLocal:merge });
+    const fsN = (jparse(lsGet(FS_KEY), null)?.list || []).length, hasLocal = n > 0 || G.done > 0 || (G.dust || 0) > 0 || (G.wear || []).length > 0 || fsN > 0;
+    const what = [n ? 'todo ' + n + '개' : '', (G.dust || G.wear?.length || G.decor?.length) ? '별가루·산 물건' : '', fsN ? '숲 ' + fsN + '개' : ''].filter(Boolean).join(', ');
+    const merge = hasLocal && confirm(`이 기기에 있던 ${what || '기록'}을(를) ${acct.login} 에 합칠까요?\n\n확인: 합쳐요 (산 물건은 모두 갖고, 별가루는 많은 쪽으로 · 숲에도 다시 들어가요)\n취소: 이 기기 것은 지우고 ${acct.login} 의 것만 보여요`);
+    const r = await pullAndApply({ mergeLocal:merge, switched:true });
+    for (const f of (r && r.addedForests) || []) {   // 이 기기에서 들어가 있던 숲에 새 계정으로 다시 들어가요
+      try { await sb('POST', '/rest/v1/rpc/join_forest', { p_code:f.code, p_nickname:f.nick || acct.login, p_color:f.color || '#14b8a6' }); }
+      catch (e) { const all = jparse(localStorage.getItem(FS_KEY), null); if (all && Array.isArray(all.list)) { all.list = all.list.filter(x => x.forestId !== f.forestId); localStorage.setItem(FS_KEY, JSON.stringify(all)); } }
+    }
+    if (r && r.addedForests && r.addedForests.length) { try { await pushNow(true); } catch {} }   // 다시 들어간 숲 목록도 올려요
   }
   location.reload();
 }
 $('acOk').onclick = acSubmit;
 ['acLogin', 'acPin', 'acPin2'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); acSubmit(); } e.stopPropagation(); }));
-['acPin', 'acPin2'].forEach(id => $(id).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); }));
+['acPin', 'acPin2'].forEach(id => $(id).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, Acct.PIN_LEN); }));
 $('acLogin').addEventListener('input', () => { if (AC.mode === 'login' && AC.stage === 'pin') { AC.stage = 'id'; renderAcct(); } });
 $('acSwitch').onclick = () => {
   if (AC.mode === 'register' && AC.taken) { AC.mode = 'login'; AC.stage = 'pin'; AC.taken = false; $('acPin').value = $('acPin2').value = ''; $('acErr').textContent = ''; renderAcct(); $('acPin').focus(); }
   else { AC.stage = 'id'; $('acLogin').value = ''; $('acPin').value = ''; $('acErr').textContent = ''; renderAcct(); $('acLogin').focus(); }
 };
 /* ---- 내 데이터 서버 저장 (user_data): 바뀌면 3초 모아서 올리고, 다른 기기가 먼저 썼으면 서버 것을 받아요 ---- */
-const SYNC_REV = STORE + ':syncRev', SYNC_AT = STORE + ':syncAt', SYNC_HASH = STORE + ':syncHash', FS_KEY = STORE + ':forests';
-let syncTimer = 0, syncApplying = false, syncBusy = false;
+const SYNC_REV = STORE + ':syncRev', SYNC_AT = STORE + ':syncAt', SYNC_HASH = STORE + ':syncHash', SYNC_BASE = STORE + ':syncBase', FS_KEY = STORE + ':forests';
+let syncTimer = 0, syncApplying = false, syncBusy = false, syncRun = null;   // syncRun: 지금 올리는 중인 저장 (로그아웃이 기다려요)
 { // localStorage 에 쓰는 모든 길(lsSet, removeItem 직접 호출)을 잡아요 · 값이 실제로 바뀔 때만
   const st = Object.getPrototypeOf(localStorage), set0 = st.setItem, del0 = st.removeItem;
   st.setItem = function (k, v){ const mine = this === localStorage, old = mine ? this.getItem(k) : null; set0.call(this, k, v); if (mine && old !== String(v)) onLsChange(k); };
@@ -2933,49 +2944,59 @@ function stripForests(v){ try { const f = JSON.parse(v); f.active = null; (f.lis
 const syncSnapshot = () => { const e = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); e.push([k, localStorage.getItem(k)]); }
   const d = Acct.pickSync(e, STORE); if (d[FS_KEY]) d[FS_KEY] = stripForests(d[FS_KEY]); return d; };
 const hashOf = d => { const str = JSON.stringify(d); let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + str.length; };
-async function pushNow(retried = false){
+/* strict: 충돌 나도 받아서 새로고침하지 않고 던져요 (로그아웃처럼 부른 쪽이 정해야 할 때) */
+async function pushNow(retried = false, { strict = false } = {}){
   if (!acct || WALL) return; clearTimeout(syncTimer); syncTimer = 0;
-  if (syncBusy) { markDirty(); return; }
+  if (syncBusy) { if (strict) { try { await syncRun; } catch {} return pushNow(retried, { strict }); } markDirty(); return; }
   const data = syncSnapshot(), hash = hashOf(data);
   if (hash === lsGet(SYNC_HASH)) return;   // 마지막으로 올린 것과 같으면 안 보내요
-  syncBusy = true;
+  syncBusy = true; let done;
+  syncRun = new Promise(r => { done = r; });
   try {
     const rev = await sb('POST', '/rest/v1/rpc/save_user_data', { p_data:data, p_base_rev:Number(lsGet(SYNC_REV)) || 0 });
     localStorage.setItem(SYNC_REV, String(rev)); localStorage.setItem(SYNC_AT, String(Date.now())); localStorage.setItem(SYNC_HASH, hash);
+    localStorage.setItem(SYNC_BASE, JSON.stringify(data));   // 서버와 같이 본 마지막 내용 (다음 충돌 때 기준)
   } catch (e) {
-    if (!/REV_CONFLICT/.test(String(e && e.message)) || retried) throw e;
-    syncBusy = false; await pullAndApply({ mergeLocal:true }); syncNote(); location.reload();   // 이 기기에만 있던 todo 는 살려요
-  } finally { syncBusy = false; }
+    if (!/REV_CONFLICT/.test(String(e && e.message)) || retried || strict) throw e;
+    syncBusy = false; done(); await pullAndApply({ mergeLocal:true }); syncNote(); location.reload();   // 양쪽에서 바꾼 것을 합쳐요
+  } finally { syncBusy = false; done(); }
 }
 async function fetchUserData(sel){ const rows = await sb('GET', '/rest/v1/user_data?select=' + sel); return (rows && rows[0]) || null; }
-// 서버 것으로 이 기기 저장소를 바꿔요. mergeLocal 이면 이 기기에만 있던 todo 를 더해요. 서버에 아직 없으면 로컬을 올려요.
-async function pullAndApply({ mergeLocal }){
+// 서버 것으로 이 기기 저장소를 바꿔요. 서버에 아직 없으면 로컬을 올려요.
+//  mergeLocal: 이 기기에서 바꾼 것도 살려요 (같은 계정이면 마지막으로 같이 본 내용 기준 세 갈래 합치기)
+//  switched: 다른 계정으로 들어가면서 합치기 (todo·산 물건·숲을 더해요)
+async function pullAndApply({ mergeLocal, switched = false }){
   const row = await fetchUserData('data,rev');
   if (!row) { await pushNow(true); return false; }
-  const local = (() => { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch { return []; } })();
-  const localFs = jparse(localStorage.getItem(FS_KEY), null);
+  const localData = syncSnapshot(), localFs = jparse(localStorage.getItem(FS_KEY), null), server = row.data || {};
+  let data = server, addedForests = [];
+  if (mergeLocal && switched) { const m = Acct.mergeSwitch(server, localData, STORE); data = m.data; addedForests = m.added || m.addedForests || []; }
+  else if (mergeLocal) data = Acct.merge3Data(jparse(lsGet(SYNC_BASE), null), server, localData, STORE);
+  const needPush = JSON.stringify(data) !== JSON.stringify(server);
   syncApplying = true; clearTimeout(syncTimer);
   try {   // 이 뒤로는 부른 쪽이 곧 새로고침해요 → 그 전까지 앱의 예전 상태 저장(lsSet)을 막아요
-    Object.keys(syncSnapshot()).forEach(k => localStorage.removeItem(k));
-    for (const [k, v] of Object.entries(row.data || {})) if (Acct.isSynced(k, STORE) && typeof v === 'string') localStorage.setItem(k, v);
+    Object.keys(localData).forEach(k => localStorage.removeItem(k));
+    for (const [k, v] of Object.entries(data)) if (Acct.isSynced(k, STORE) && typeof v === 'string') localStorage.setItem(k, v);
     ['seeded', 'cleared-1', 'reset-game-2'].forEach(f => localStorage.setItem(STORE + ':' + f, '1'));   // 받은 데이터를 다시 초기화하지 않게
-    let server = []; try { server = JSON.parse(localStorage.getItem(STORE) || '[]'); } catch {}
-    const merged = mergeLocal ? Acct.mergeTodos(server, local) : server;
-    localStorage.setItem(STORE, JSON.stringify(merged));
     const fsNew = jparse(localStorage.getItem(FS_KEY), null);   // 이 기기의 읽은 위치·보던 숲은 그대로
     if (fsNew && localFs && Array.isArray(fsNew.list)) { fsNew.active = (localFs.list || []).some(x => x.forestId === localFs.active) && fsNew.list.some(x => x.forestId === localFs.active) ? localFs.active : null;
       fsNew.list.forEach(x => { const o = (localFs.list || []).find(y => y.forestId === x.forestId); if (o) FS_LOCAL.forEach(k => { if (k in o) x[k] = o[k]; }); });
       localStorage.setItem(FS_KEY, JSON.stringify(fsNew)); }
     localStorage.setItem(SYNC_REV, String(row.rev)); localStorage.setItem(SYNC_AT, String(Date.now()));
-    if (merged.length === server.length) localStorage.setItem(SYNC_HASH, hashOf(syncSnapshot()));
+    localStorage.setItem(SYNC_BASE, JSON.stringify(server));
+    if (!needPush) localStorage.setItem(SYNC_HASH, hashOf(syncSnapshot()));
     window.__syncFrozen = true;
-    if (merged.length !== server.length) { syncApplying = false; try { await pushNow(true); } catch {} }   // 실패해도 다음에 켤 때 다시 올려요 (해시가 달라서)
+    if (needPush) { syncApplying = false; try { await pushNow(true); } catch {} }   // 실패해도 다음에 켤 때 다시 올려요 (해시가 달라서)
   } finally { syncApplying = false; }
-  return true;
+  return { addedForests };
 }
 function syncNote(){ try { sessionStorage.setItem('ts-syncNote', '1'); } catch {} }
+// 입력 중이거나 창(모달)·카드가 열려 있으면 새로고침을 미뤄요 (쓰던 글이 날아가지 않게)
+function userBusy(){ const a = document.activeElement; return !!(a && (/input|textarea|select/i.test(a.tagName) || a.isContentEditable)) || !!document.querySelector('.modal.open') || !!detailId || !!(typeof pull !== 'undefined' && pull); }
+let remoteWait = 0;
 async function checkRemote(){   // 다른 기기가 새로 저장했으면 받아요
   if (!acct || WALL || syncBusy || syncApplying) return;
+  if (userBusy()) { clearTimeout(remoteWait); remoteWait = setTimeout(checkRemote, 15000); return; }
   try { const row = await fetchUserData('rev'); if (!row || row.rev <= (Number(lsGet(SYNC_REV)) || 0)) return;
     if (syncTimer) { clearTimeout(syncTimer); return pushNow(); }   // 이 기기에도 안 올린 게 있으면 → 충돌 처리로
     await pullAndApply({ mergeLocal:false }); syncNote(); location.reload();
@@ -2983,7 +3004,7 @@ async function checkRemote(){   // 다른 기기가 새로 저장했으면 받�
 }
 if (!WALL) { setInterval(checkRemote, 60000); window.addEventListener('focus', checkRemote); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkRemote(); }); }
 try { if (sessionStorage.getItem('ts-syncNote')) { sessionStorage.removeItem('ts-syncNote'); later(1, () => toast('☁️ 다른 기기에서 바뀐 내용을 불러왔어요')); } } catch {}
-Object.assign(window.__acct, { pushNow, pullAndApply, checkRemote });
+Object.assign(window.__acct, { pushNow, pullAndApply, checkRemote, logout, userBusy, afterLogin });
 // 지난번에 다 못 올리고 꺼졌으면(3초 안에 끔, 오프라인 등) 켤 때 올려요
 if (acct && !WALL && hashOf(syncSnapshot()) !== lsGet(SYNC_HASH)) markDirty();
 

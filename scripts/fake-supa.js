@@ -23,9 +23,9 @@ module.exports = `(() => { const of = window.fetch;
     if (rpc === 'my_login') { const e = Object.entries(db.accounts).find(([, a]) => a.uid === me); return J(e ? e[0] : null); }
     if (rpc === 'register_login') { const l = norm(body.p_login);
       if (!me) return E('NOT_SIGNED_IN'); if (Object.values(db.accounts).some(a => a.uid === me)) return E('ALREADY_HAS_LOGIN');
-      if (db.accounts[l]) return E('LOGIN_TAKEN'); if (!/^\\d{4}$/.test(body.p_pin)) return E('BAD_PIN_FORMAT');
+      if (db.accounts[l]) return E('LOGIN_TAKEN'); if (!/^\\d{6}$/.test(body.p_pin)) return E('BAD_PIN_FORMAT');
       db.accounts[l] = { uid:me, pin:body.p_pin, fails:0 }; db.users[me] = { secret:body.p_secret }; save(); return J(null); }
-    if (rpc === 'login_secret') { const a = db.accounts[norm(body.p_login)]; if (!a) return J({ error:'NO_LOGIN' });
+    if (rpc === 'login_secret') { if (!/^\\d{6}$/.test(body.p_pin || '')) return J({ error:'BAD_PIN_FORMAT' }); const a = db.accounts[norm(body.p_login)]; if (!a) return J({ error:'NO_LOGIN' });
       if (a.locked) return J({ error:'LOCKED:600' });
       if (a.pin === body.p_pin) { a.fails = 0; save(); return J({ user_id:a.uid, secret:db.users[a.uid].secret }); }
       a.fails++; if (a.fails % 5 === 0) { a.locked = true; save(); return J({ error:'LOCKED:600' }); } save(); return J({ error:'BAD_PIN:' + (5 - a.fails % 5) }); }

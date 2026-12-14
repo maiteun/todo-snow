@@ -1,11 +1,13 @@
--- 아이디 + 비번 4자리 로그인, 내 데이터 서버 저장
+-- 아이디 + 비번 6자리 로그인, 내 데이터 서버 저장
 -- Supabase SQL Editor 에 전체를 붙여넣고 Run. 여러 번 실행해도 괜찮아요.
 -- 설계: docs/superpowers/specs/2026-12-12-login-design.md
 --
 -- 방식: 아이디를 만들면 지금 쓰던 (익명) Auth 계정을 그대로 정식 계정으로 바꿔요.
 --   Auth 비밀번호는 사람이 모르는 긴 무작위 값(secret)이고, 그 값은 accounts 표에 잠겨 있어요.
---   비번 4자리(PIN)가 맞을 때만 login_secret 이 secret 을 돌려줘요 → 앱이 그걸로 로그인.
---   PIN 을 계속 틀리면 잠겨요 (5·10·15·20번째에 10분·1시간·6시간·24시간, 그 뒤 5번마다 24시간).
+--   비번 6자리(PIN)가 맞을 때만 login_secret 이 secret 을 돌려줘요 → 앱이 그걸로 로그인.
+--   PIN 을 틀리면 5번마다 잠겨요: 15분 → 1시간 → 그 뒤로는 3시간씩.
+--   마지막으로 틀린 지 24시간이 지나면 틀린 횟수가 0 으로 돌아가요 (가끔 하는 오타가 쌓여서 잠기지 않게,
+--   남이 일부러 틀려도 길어야 3시간만 막히게). 6자리 + 이 속도면 한 계정을 1년 내내 노려도 맞힐 확률이 1~2% 수준이에요.
 
 create extension if not exists pgcrypto with schema extensions;
 
@@ -18,6 +20,7 @@ create table if not exists public.accounts (
   locked_until timestamptz,
   created_at   timestamptz not null default now()
 );
+alter table public.accounts add column if not exists last_fail_at timestamptz;
 alter table public.accounts enable row level security;   -- 정책 없음: 아무도 직접 못 읽어요 (아래 함수로만)
 revoke all on public.accounts from anon, authenticated;
 
@@ -53,7 +56,7 @@ declare v_uid uuid := auth.uid(); v_login text := public.norm_login(p_login); v_
 begin
   if v_uid is null then raise exception 'NOT_SIGNED_IN'; end if;
   if v_login !~ '^[0-9a-z가-힣_.]{2,16}$' then raise exception 'BAD_LOGIN'; end if;
-  if coalesce(p_pin, '') !~ '^[0-9]{4}$' then raise exception 'BAD_PIN_FORMAT'; end if;
+  if coalesce(p_pin, '') !~ '^[0-9]{6}$' then raise exception 'BAD_PIN_FORMAT'; end if;
   if length(coalesce(p_secret, '')) < 32 then raise exception 'BAD_SECRET'; end if;
   if exists (select 1 from public.accounts where user_id = v_uid) then raise exception 'ALREADY_HAS_LOGIN'; end if;
   if exists (select 1 from public.accounts where login = v_login) then raise exception 'LOGIN_TAKEN'; end if;
@@ -77,23 +80,24 @@ create or replace function public.login_secret(p_login text, p_pin text) returns
 language plpgsql security definer set search_path = public, extensions as $$
 declare a public.accounts%rowtype; v_fails int; v_lock interval;
 begin
-  if coalesce(p_pin, '') !~ '^[0-9]{4}$' then return json_build_object('error', 'BAD_PIN_FORMAT'); end if;
+  if coalesce(p_pin, '') !~ '^[0-9]{6}$' then return json_build_object('error', 'BAD_PIN_FORMAT'); end if;
   select * into a from public.accounts where login = public.norm_login(p_login) for update;
   if not found then return json_build_object('error', 'NO_LOGIN'); end if;
   if a.locked_until is not null and a.locked_until > now() then
     return json_build_object('error', 'LOCKED:' || ceil(extract(epoch from a.locked_until - now()))::int);
   end if;
   if a.pin_hash = crypt(p_pin, a.pin_hash) then
-    update public.accounts set fails = 0, locked_until = null where login = a.login;
+    update public.accounts set fails = 0, locked_until = null, last_fail_at = null where login = a.login;
     return json_build_object('user_id', a.user_id, 'secret', a.secret);
   end if;
-  v_fails := a.fails + 1;
+  -- 마지막으로 틀린 지 24시간이 지났으면 처음부터 다시 세요
+  v_fails := case when a.last_fail_at is null or a.last_fail_at < now() - interval '24 hours' then 1 else a.fails + 1 end;
   if v_fails % 5 = 0 then
-    v_lock := case v_fails / 5 when 1 then interval '10 minutes' when 2 then interval '1 hour' when 3 then interval '6 hours' else interval '24 hours' end;
-    update public.accounts set fails = v_fails, locked_until = now() + v_lock where login = a.login;
+    v_lock := case v_fails / 5 when 1 then interval '15 minutes' when 2 then interval '1 hour' else interval '3 hours' end;
+    update public.accounts set fails = v_fails, locked_until = now() + v_lock, last_fail_at = now() where login = a.login;
     return json_build_object('error', 'LOCKED:' || extract(epoch from v_lock)::int);
   end if;
-  update public.accounts set fails = v_fails where login = a.login;
+  update public.accounts set fails = v_fails, last_fail_at = now() where login = a.login;
   return json_build_object('error', 'BAD_PIN:' || (5 - v_fails % 5));
 end $$;
 
@@ -123,12 +127,12 @@ grant execute on function public.my_login(), public.register_login(text, text, t
 
 -- ── 관리자: 비번 초기화 (아이디와 새 PIN 을 바꿔서 실행) ──────────────────────
 -- 잠금을 풀고, 안쪽 비밀번호(secret)도 새로 만들어요. 그 사람 기기들은 다음 토큰 갱신 때까지는 그대로 쓰여요.
--- do $$ declare v_login text := 'snowfan'; v_pin text := '0000'; v_secret text := encode(extensions.gen_random_bytes(24), 'hex'); v_uid uuid;
+-- do $$ declare v_login text := 'snowfan'; v_pin text := '000000'; v_secret text := encode(extensions.gen_random_bytes(24), 'hex'); v_uid uuid;
 -- begin
---   update public.accounts set pin_hash = extensions.crypt(v_pin, extensions.gen_salt('bf')), secret = v_secret, fails = 0, locked_until = null
+--   update public.accounts set pin_hash = extensions.crypt(v_pin, extensions.gen_salt('bf')), secret = v_secret, fails = 0, locked_until = null, last_fail_at = null
 --   where login = v_login returning user_id into v_uid;
 --   update auth.users set encrypted_password = extensions.crypt(v_secret, extensions.gen_salt('bf')) where id = v_uid;
 -- end $$;
 --
 -- ── 관리자: 잠금만 풀기 ──
--- update public.accounts set fails = 0, locked_until = null where login = 'snowfan';
+-- update public.accounts set fails = 0, locked_until = null, last_fail_at = null where login = 'snowfan';
