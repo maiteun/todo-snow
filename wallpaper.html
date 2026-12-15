@@ -204,6 +204,24 @@ body.wall #chat{display:none!important}
 .ftab:hover{background:rgba(255,255,255,.13)}.ftab.on{background:var(--gold);color:#3a2a06;border-color:transparent}
 .ftab .tdot,.iconbtn .rdot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#ff4b4b;box-shadow:0 0 0 2px rgba(10,16,41,.9)}
 .iconbtn .rdot{top:2px;right:2px}
+/* 🔔 최근 알림함 */
+#notifBtn .ncount{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#ff4b4b;color:#fff;font:700 10.5px/17px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px rgba(10,16,41,.9)}
+#notifPanel{position:fixed;top:64px;right:16px;z-index:12;width:min(340px,calc(100vw - 32px));max-height:min(480px,calc(100vh - 90px));display:flex;flex-direction:column;border-radius:18px;overflow:hidden}
+#notifPanel[hidden]{display:none}
+#notifPanel .nph{display:flex;align-items:center;gap:8px;padding:12px 14px 10px;border-bottom:1px solid var(--line)}
+#notifPanel .nph b{font:400 15px 'Jua';margin-right:auto}
+#notifPanel .nph button{background:rgba(255,255,255,.08);border:1px solid var(--line);color:inherit;border-radius:99px;padding:4px 10px;font-size:11.5px;cursor:pointer}
+#notifPanel .nph button:hover{background:rgba(255,255,255,.16)}
+#notifList{overflow:auto;padding:6px}
+#notifList .ni{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:9px 10px;border-radius:12px;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+#notifList .ni:hover{background:rgba(255,255,255,.08)}
+#notifList .ni.new{background:rgba(255,190,120,.12)}
+#notifList .ni .nic{font-size:18px;line-height:1.2;flex:none;width:22px;text-align:center}
+#notifList .ni .nt{flex:1;min-width:0}
+#notifList .ni .nt b{display:block;font-size:13px;font-weight:600;line-height:1.35}
+#notifList .ni .nt span{display:block;font-size:12px;color:var(--muted);line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#notifList .ni time{flex:none;font-size:11px;color:var(--muted);margin-top:2px}
+#notifList .nempty{padding:26px 12px;text-align:center;color:var(--muted);font-size:13px}
 .tag.meet{pointer-events:auto;cursor:pointer;background:linear-gradient(180deg,#ffe08a,#f2b33d);color:#3a2a06;border:0;font:400 12.5px 'Jua';padding:6px 13px;box-shadow:0 6px 16px rgba(0,0,0,.35);animation:meetpop .25s ease-out}
 @keyframes meetpop{from{opacity:0;margin-top:8px}to{opacity:1;margin-top:0}}
 .trip{cursor:pointer;font:inherit;color:inherit;border:1px solid rgba(255,215,120,.55)!important;animation:tripGlow 2.4s ease-in-out 3}
@@ -537,6 +555,7 @@ body.wall .tag:not(.me){display:none}
   </div>
   <button class="chip glass" id="pubChip" hidden title="이 숲을 다른 이웃이 구경할 수 있는지 · 누르면 바꿔요"><span id="pubTxt">🌐 이웃에게 공개</span></button>
   <button class="chip glass trip" id="tripBtn" title="이웃 숲이나 내 다른 숲으로 바로 놀러가요">🧭 <b id="tripTxt">이웃 숲 놀러가기</b></button>
+  <div class="glass" id="notifPanel" hidden><div class="nph"><b>🔔 최근 알림</b><button id="notifSound" title="효과음 켜기/끄기">🔊 소리 켬</button><button id="notifClear">모두 지우기</button></div><div id="notifList"></div></div>
   <div class="glass" id="tripMenu" hidden><div class="tmh">어느 숲에 놀러갈까요?</div><div id="tripList"></div><div class="tmf">둘레 산 위 이름표를 눌러도 가요</div></div>
   <div class="chip glass res" title="todo 1개를 끝내면 눈덩이 1개 · 트리를 맞히면 별가루 +1">
     <span id="rFlake" hidden>❄️ 0</span><span id="rBall">⚪ 0</span><span id="rDust">✨ 0</span><span id="rGift" title="선물 상자 · 눌러서 보내기 / 받은 선물 보기">🎁 0</span>
@@ -548,7 +567,7 @@ body.wall .tag:not(.me){display:none}
   <button class="iconbtn glass" id="pinBtn" data-tip="플로팅 todo 창 · 화면 오른쪽에 띄우기" style="display:none">📌</button>
   <button class="iconbtn glass" id="forestBtn" data-tip="친구 숲 · 동료와 함께">🌲</button>
   <button class="iconbtn glass" id="helpBtn" data-tip="사용법 다시 보기">❓</button>
-  <button class="iconbtn glass" id="soundBtn" data-tip="소리 켜기/끄기">🔔</button>
+  <button class="iconbtn glass" id="notifBtn" data-tip="최근 알림">🔔</button>
   <button class="iconbtn glass" id="dataBtn" data-tip="내 데이터 백업 · 다른 PC로 옮기기">💾</button>
   <button class="iconbtn glass" id="listBtn" data-tip="todo 바구니 (L)">🧺</button>
   <button class="iconbtn glass" id="fsBtn" data-tip="전체화면">⛶</button>
@@ -2455,8 +2474,8 @@ $('throwBtn').onclick = () => { if (mode === 'throw') { setMode('view'); return;
   setMode('throw'); };
 $('shopBtn').onclick = openShop;
 $('fsBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); };
-const syncSoundBtn = () => $('soundBtn').textContent = soundOn ? '🔔' : '🔕';
-$('soundBtn').onclick = () => { soundOn = !soundOn; lsSet(STORE + ':sound', soundOn ? 'on' : 'off'); syncSoundBtn(); if (soundOn) chime([1568]); };
+const syncSoundBtn = () => { $('notifSound').textContent = soundOn ? '🔊 소리 켬' : '🔇 소리 끔'; };
+$('notifSound').onclick = e => { e.stopPropagation(); soundOn = !soundOn; lsSet(STORE + ':sound', soundOn ? 'on' : 'off'); syncSoundBtn(); if (soundOn) chime([1568]); };
 syncSoundBtn();
 document.querySelectorAll('[data-emote]').forEach(b => b.onclick = () => emote(b.dataset.emote));
 const HELLOS = ['안녕!', 'Hello!', 'こんにちは!', '你好!', 'Hola!', 'Bonjour!', 'Ciao!', 'Hallo!', 'Olá!', 'Привет!', 'Xin chào!', 'สวัสดี!',
@@ -2870,17 +2889,47 @@ function applyHouses(){
 const seenNow = () => { if (!document.hidden && document.hasFocus()) lsSet(STORE + ':seenAt', String(Date.now())); };
 addEventListener('focus', seenNow); document.addEventListener('visibilitychange', seenNow); document.addEventListener('pointerdown', seenNow, true); seenNow();
 const seenAt = () => Number(lsGet(STORE + ':seenAt')) || 0;
-function osNotify(title, body, act){ if (!window.desktop || !window.desktop.notify) return; if (!document.hidden && document.hasFocus()) return; window.desktop.notify(title, body, act || null); }
-window.desktop && window.desktop.onNotifyClick && window.desktop.onNotifyClick(act => { if (!act) return;
-  const go = () => { if (act.talk) openTalk(act.talk); else if (act.list && !$('drawer').classList.contains('open')) $('listBtn').click(); };
-  if (act.forest && (!F || F.forestId !== act.forest) && FS.list.some(f => f.forestId === act.forest)) { switchForest(act.forest).then(() => setTimeout(go, 2500)); } else go(); });
+/* 🔔 최근 알림함: 언급·선물·메시지·콕 찌르기·집중 끝 같은 알림을 기기에 7일(최대 60개) 남겨요. 놓쳐도 🔔 에서 다시 보고, 누르면 그곳으로 가요 */
+const NKEY = STORE + ':notifs', NSEEN = STORE + ':notifSeen';
+let notifs = (jparse(lsGet(NKEY), []) || []).filter(n => n && Date.now() - n.at < 7*86400000);
+function logNotif(title, body, act){ notifs.unshift({ id:Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title:String(title || ''), body:String(body || ''), act:act || null, at:Date.now() });
+  notifs = notifs.slice(0, 60); lsSet(NKEY, JSON.stringify(notifs)); renderNotifBadge(); if (!$('notifPanel').hidden) renderNotifs(); }
+function osNotify(title, body, act, opts){ if (!(opts && opts.nolog)) logNotif(title, body, act);
+  if (!window.desktop || !window.desktop.notify) return; if (!document.hidden && document.hasFocus()) return; window.desktop.notify(title, body, act || null); }
+const notifSeen = () => Number(lsGet(NSEEN)) || 0;
+function renderNotifBadge(){ const b = $('notifBtn'); if (!b) return; const n = notifs.filter(x => x.at > notifSeen()).length; let c = b.querySelector('.ncount');
+  if (n && !c) { c = document.createElement('i'); c.className = 'ncount'; b.appendChild(c); } if (c) { if (n) c.textContent = n > 9 ? '9+' : n; else c.remove(); }
+  b.dataset.tip = n ? '새 알림 ' + n + '개' : '최근 알림'; }
+const nAgo = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전'; };
+function renderNotifs(){ const box = $('notifList'), seen = Number($('notifPanel').dataset.seen) || 0; box.innerHTML = '';
+  if (!notifs.length) { box.append(h('div', 'nempty', '아직 온 알림이 없어요 ☃️', h('br'), '언급·선물·메시지가 오면 여기 모여요')); return; }
+  for (const n of notifs) { const m = /^\p{Extended_Pictographic}\uFE0F?/u.exec(n.title), icon = m ? m[0] : '🔔', title = m ? n.title.slice(m[0].length).trim() : n.title;
+    const b = h('button', 'ni' + (n.at > seen ? ' new' : ''), h('span', 'nic', icon), h('span', 'nt', h('b', '', title), n.body ? h('span', '', n.body) : ''), h('time', '', nAgo(n.at)));
+    b.title = n.act ? '눌러서 바로 가기' : ''; b.onclick = () => { closeNotifs(); runNotifyAct(n.act); }; box.append(b); } }
+function openNotifs(){ const p = $('notifPanel'); p.dataset.seen = String(notifSeen()); renderNotifs(); p.hidden = false; lsSet(NSEEN, String(Date.now())); renderNotifBadge(); syncSoundBtn(); }
+function closeNotifs(){ $('notifPanel').hidden = true; }
+$('notifBtn').onclick = e => { e.stopPropagation(); $('notifPanel').hidden ? openNotifs() : closeNotifs(); };
+$('notifPanel').addEventListener('click', e => e.stopPropagation());
+$('notifClear').onclick = () => { notifs = []; lsSet(NKEY, '[]'); renderNotifs(); renderNotifBadge(); };
+addEventListener('click', () => { if (!$('notifPanel').hidden) closeNotifs(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('notifPanel').hidden) closeNotifs(); });
+addEventListener('storage', e => { if (e.key === NKEY) { notifs = jparse(e.newValue, []) || []; renderNotifBadge(); } });
+renderNotifBadge();
+// OS 알림을 누르거나 알림함 항목을 누르면 같은 곳으로 가요
+function runNotifyAct(act){ if (!act) return;
+  if (act.gift) { setTimeout(() => { try { openGift(act.gift); } catch {} }, 600); return; }
+  if (act.focus) { try { $('focusChip').click(); } catch {} return; }
+  const go = () => { if (act.talk) openTalk(act.talk); else if (act.list && !$('drawer').classList.contains('open')) $('listBtn').click(); else if (act.chat) { lsSet(STORE + ':chatOpen', '1'); try { renderChat(); const l = $('chatLog'); l.scrollTop = l.scrollHeight; } catch {} } };
+  if (act.forest && (!F || F.forestId !== act.forest) && FS.list.some(f => f.forestId === act.forest)) { switchForest(act.forest).then(() => setTimeout(go, 2500)); } else go(); }
+window.desktop && window.desktop.onNotifyClick && window.desktop.onNotifyClick(runNotifyAct);
+window.__notif = { osNotify, logNotif, get notifs(){ return notifs; } };
 // 매일 오후 2시가 지났는데 오늘 한 번도 안 들어왔으면 한 번 알려요
 function dailyNudge(){
   const now = new Date(), today = now.toDateString(); if (now.getHours() < 14 || now.getDay() === 0 || now.getDay() === 6) return;
   if (lsGet(STORE + ':nudgeDay') === today || new Date(seenAt()).toDateString() === today) return; lsSet(STORE + ':nudgeDay', today);
   const left = todos.filter(t => !t.done).length;
-  if (left) osNotify('⛄ 오늘 todo ' + left + '개 남았어요', (G.balls ? '눈덩이 ⚪ ' + G.balls + '개로 트리를 칠하러 와요' : '하나 끝내면 눈덩이 ⚪ 1개가 생겨요') + ' · 누르면 바구니가 열려요', { list:1 });
-  else osNotify('🎄 트리가 기다려요', F ? F.name + ' 숲 동료들이 와 있어요 · 오늘 할 일을 담아 볼까요?' : '오늘 할 일을 담고 하나씩 끝내 봐요', { list:1 });
+  if (left) osNotify('⛄ 오늘 todo ' + left + '개 남았어요', (G.balls ? '눈덩이 ⚪ ' + G.balls + '개로 트리를 칠하러 와요' : '하나 끝내면 눈덩이 ⚪ 1개가 생겨요') + ' · 누르면 바구니가 열려요', { list:1 }, { nolog:true });
+  else osNotify('🎄 트리가 기다려요', F ? F.name + ' 숲 동료들이 와 있어요 · 오늘 할 일을 담아 볼까요?' : '오늘 할 일을 담고 하나씩 끝내 봐요', { list:1 }, { nolog:true });
 }
 setInterval(dailyNudge, 60000); setTimeout(dailyNudge, 20000);
 const ago = t => { const d = Math.floor((Date.now() - t) / 86400000); return d >= 1 ? d + '일 전' : Math.floor((Date.now() - t) / 3600000) >= 1 ? Math.floor((Date.now() - t) / 3600000) + '시간 전' : '방금'; };
@@ -3277,7 +3326,6 @@ renderKeep();
 function jparseLS(k){ try { return JSON.parse(lsGet(STORE + k) || '{}') || {}; } catch { return {}; } }
 setTimeout(syncGifts, 8000); setInterval(syncGifts, 30000);
 ['santaModal', 'giftModal', 'giftOpenModal'].forEach(id => $(id).addEventListener('click', e => { if (e.target === $(id) || e.target.hasAttribute('data-close')) $(id).classList.remove('open'); }));
-window.desktop && window.desktop.onNotifyClick && window.desktop.onNotifyClick(act => { if (act && act.gift) setTimeout(() => openGift(act.gift), 600); });
 $('rGift').addEventListener('click', e => { e.stopPropagation(); openGifts('home'); });
 
 let giftView = 'home', giftPeople = null;
@@ -3595,7 +3643,7 @@ function addChatEvent(ev, live){
     if (p.k === 'chat' && n) floatText(n.s.position.clone().add(new THREE.Vector3(0, 2.7, 0)), mentionsMe(p) ? '📣' : '💬');
     if (p.k === 'chat' && mentionsMe(p)) { const from = ev.from_user, txt = String(p.text || '').slice(0, 80);
       toast('📣 ' + nameOf(from) + ' 님이 나를 불렀어요: ' + short(txt, 30), { label:'채팅 보기', fn:() => { lsSet(STORE + ':chatOpen', '1'); renderChat(); const l = $('chatLog'); l.scrollTop = l.scrollHeight; } });
-      chime([1318.5, 1760, 2093]); osNotify('📣 ' + nameOf(from) + ' 님이 나를 언급했어요', txt, { forest:F && F.forestId }); if (n) playAnim(n.s, 'wave'); }
+      chime([1318.5, 1760, 2093]); osNotify('📣 ' + nameOf(from) + ' 님이 나를 언급했어요', txt, { forest:F && F.forestId, chat:1 }); if (n) playAnim(n.s, 'wave'); }
     if (p.k === 'reply' && ev.to_user === myUid()) { const from = ev.from_user, open = $('threadModal').classList.contains('open') && thMode === 'dm' && thUid === from;
       osNotify(p.mid === 'dm' ? '💬 ' + nameOf(from) : '💬 ' + nameOf(from) + ' 님이 내 한마디에 댓글', String(p.text || '').slice(0, 80), { forest:F && F.forestId, talk:p.mid === 'dm' ? from : null });
       if (p.mid === 'dm') { if (!open) toast('💬 ' + nameOf(from) + ': ' + String(p.text || '').slice(0, 40), { label:'답하기', fn:() => openTalk(from) }); if (n) floatText(n.s.position.clone().add(new THREE.Vector3(0, 2.7, 0)), '💬'); }
